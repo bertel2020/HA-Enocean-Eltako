@@ -740,6 +740,22 @@
                 "status_channel": "Welche Statustelegramme zu diesem Gerät gehören. Befehle laufen über seine eigenen Sender-IDs."
               }
             },
+            "running_settings": {
+              "name": "Läuft",
+              "description": "Optional. Ein Binärsensor „Läuft“, der an ist, solange die Last Strom zieht, z. B. eine Waschmaschine oder ein Trockner. Er geht erst aus, wenn die Leistung die Nachlaufzeit lang unter der Schwelle blieb, damit Pausen im Programm den Lauf nicht beenden.",
+              "data": {
+                "running": "Sensor „Läuft“",
+                "running_power": "An ab Leistung",
+                "running_power_off": "Aus unter Leistung",
+                "running_hold": "Fertig nach"
+              },
+              "data_description": {
+                "running": "Fügt diesem Zähler den Binärsensor „Läuft“ hinzu.",
+                "running_power": "Ab dieser Leistung gilt die Last als laufend.",
+                "running_power_off": "Unter dieser Leistung kann der Lauf enden (nach der Zeit darunter). Zwischen beiden Stufen läuft ein begonnener Lauf weiter. Nicht höher als die Einschaltstufe.",
+                "running_hold": "Minuten, die die Leistung unter der Schwelle bleiben darf, bevor der Lauf als beendet gilt."
+              }
+            },
             "thermostat_settings": {
               "name": "Thermostat",
               "description": "Optional. Home Assistant regelt eine Raumtemperatur um einen Sollwert und schaltet das Relais dieses Kanals; mit einem Zähler, der auf „Gehört zu Gerät“ diesen Aktor steht, heißt „Heizt“, dass die Last wirklich Leistung aufnimmt. Der eigene Regler des Konvektors bleibt die Sicherheitsgrenze: oberhalb des höchsten Sollwerts hier einstellen.",
@@ -894,6 +910,22 @@
                 "status_channel": "Welche Statustelegramme zu diesem Gerät gehören. Befehle laufen über seine eigenen Sender-IDs."
               }
             },
+            "running_settings": {
+              "name": "Läuft",
+              "description": "Optional. Ein Binärsensor „Läuft“, der an ist, solange die Last Strom zieht, z. B. eine Waschmaschine oder ein Trockner. Er geht erst aus, wenn die Leistung die Nachlaufzeit lang unter der Schwelle blieb, damit Pausen im Programm den Lauf nicht beenden.",
+              "data": {
+                "running": "Sensor „Läuft“",
+                "running_power": "An ab Leistung",
+                "running_power_off": "Aus unter Leistung",
+                "running_hold": "Fertig nach"
+              },
+              "data_description": {
+                "running": "Fügt diesem Zähler den Binärsensor „Läuft“ hinzu.",
+                "running_power": "Ab dieser Leistung gilt die Last als laufend.",
+                "running_power_off": "Unter dieser Leistung kann der Lauf enden (nach der Zeit darunter). Zwischen beiden Stufen läuft ein begonnener Lauf weiter. Nicht höher als die Einschaltstufe.",
+                "running_hold": "Minuten, die die Leistung unter der Schwelle bleiben darf, bevor der Lauf als beendet gilt."
+              }
+            },
             "thermostat_settings": {
               "name": "Thermostat",
               "description": "Optional. Home Assistant regelt eine Raumtemperatur um einen Sollwert und schaltet das Relais dieses Kanals; mit einem Zähler, der auf „Gehört zu Gerät“ diesen Aktor steht, heißt „Heizt“, dass die Last wirklich Leistung aufnimmt. Der eigene Regler des Konvektors bleibt die Sicherheitsgrenze: oberhalb des höchsten Sollwerts hier einstellen.",
@@ -1034,6 +1066,7 @@
         "weather_no_source": "Mindestens eine Entität für die Wetterstation wählen.",
         "wall_switch_invalid_id": "Keine gültige Wandtaster-ID. Vier Hex-Bytes, zum Beispiel FE-D8-12-34.",
         "thermostat_no_sensor": "Das Thermostat braucht einen Raumtemperatursensor.",
+        "running_power_range": "Die Ausschaltstufe darf nicht höher als die Einschaltstufe sein.",
         "thermostat_setpoint_range": "Die niedrigste Solltemperatur muss unter der höchsten liegen.",
         "thermostat_no_cooldown": "Mit einer Höchstlaufzeit muss die Abkühlzeit größer als 0 sein."
       },
@@ -1277,6 +1310,9 @@
       },
       "relay": {
         "name": "Relais"
+      },
+      "running": {
+        "name": "Läuft"
       },
       "pump": {
         "name": "Pumpe"

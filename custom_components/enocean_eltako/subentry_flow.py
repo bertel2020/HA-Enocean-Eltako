@@ -69,6 +69,10 @@ from .catalog import (
     OPT_ROCKER_OFF,
     OPT_ROCKER_ON,
     OPT_ROUTING,
+    OPT_RUNNING,
+    OPT_RUNNING_HOLD,
+    OPT_RUNNING_POWER,
+    OPT_RUNNING_POWER_OFF,
     OPT_SEND_INTERVAL,
     OPT_SETPOINT_MAX,
     OPT_SETPOINT_MIN,
@@ -98,6 +102,8 @@ from .catalog import (
     OPT_WEATHER_WIND,
     OPT_WHEN_UNAVAILABLE,
     PLATFORM_IMPULSE,
+    RUNNING_DEFAULTS,
+    RUNNING_OPTIONS,
     THERMOSTAT_DEFAULTS,
     THERMOSTAT_OPTIONS,
     WEATHER_SOURCES,
@@ -245,6 +251,7 @@ OPTION_KEYS = (
     OPT_ROCKER_OFF,
     OPT_STATUS_CHANNEL,
     OPT_PART_OF,
+    *RUNNING_OPTIONS,
     *THERMOSTAT_OPTIONS,
     *WEATHER_SOURCES,
 )
@@ -255,11 +262,13 @@ SECTION_ROCKER = "rocker_buttons"
 SECTION_WALL = "wall_switch_settings"
 SECTION_STATUS = "status_channel_settings"
 SECTION_THERMOSTAT = "thermostat_settings"
+SECTION_RUNNING = "running_settings"
 SECTIONS = {
     SECTION_ROCKER: (OPT_ROCKER_ON, OPT_ROCKER_OFF),
     SECTION_WALL: (OPT_WALL_SWITCH, OPT_WALL_ON, OPT_WALL_OFF),
     SECTION_STATUS: (OPT_STATUS_CHANNEL,),
     SECTION_THERMOSTAT: THERMOSTAT_OPTIONS,
+    SECTION_RUNNING: RUNNING_OPTIONS,
 }
 
 
@@ -341,6 +350,37 @@ def _thermostat_section() -> section:
         fields[field] = selector
     fields[vol.Optional(OPT_THERMOSTAT_ATTRS, default=True)] = BooleanSelector()
     fields[vol.Optional(OPT_THERMOSTAT_ENTITIES, default=True)] = BooleanSelector()
+    return section(vol.Schema(fields), {"collapsed": True})
+
+
+def _running_section() -> section:
+    """The optional "running" binary sensor of a meter: on while the load draws power."""
+    fields: dict[Any, Any] = {
+        vol.Optional(OPT_RUNNING, default=RUNNING_DEFAULTS[OPT_RUNNING]): BooleanSelector(),
+        vol.Optional(
+            OPT_RUNNING_POWER, default=RUNNING_DEFAULTS[OPT_RUNNING_POWER]
+        ): NumberSelector(
+            NumberSelectorConfig(
+                min=1,
+                max=5000,
+                step=1,
+                unit_of_measurement="W",
+                mode=NumberSelectorMode.BOX,
+            )
+        ),
+        vol.Optional(
+            OPT_RUNNING_POWER_OFF, default=RUNNING_DEFAULTS[OPT_RUNNING_POWER_OFF]
+        ): NumberSelector(
+            NumberSelectorConfig(
+                min=0, max=5000, step=1, unit_of_measurement="W", mode=NumberSelectorMode.BOX
+            )
+        ),
+        vol.Optional(OPT_RUNNING_HOLD, default=RUNNING_DEFAULTS[OPT_RUNNING_HOLD]): NumberSelector(
+            NumberSelectorConfig(
+                min=0, max=240, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX
+            )
+        ),
+    }
     return section(vol.Schema(fields), {"collapsed": True})
 
 
@@ -647,6 +687,8 @@ class DeviceForm:
             )
         if OPT_THERMOSTAT in model.options:
             schema[vol.Optional(SECTION_THERMOSTAT, default={})] = _thermostat_section()
+        if OPT_RUNNING in model.options:
+            schema[vol.Optional(SECTION_RUNNING, default={})] = _running_section()
         return schema
 
     async def _async_save(
@@ -683,6 +725,10 @@ class DeviceForm:
             user_input.get(key) for key in WEATHER_SOURCES
         ):
             errors["base"] = "weather_no_source"
+        if user_input.get(OPT_RUNNING) and float(
+            user_input.get(OPT_RUNNING_POWER_OFF, RUNNING_DEFAULTS[OPT_RUNNING_POWER_OFF])
+        ) > float(user_input.get(OPT_RUNNING_POWER, RUNNING_DEFAULTS[OPT_RUNNING_POWER])):
+            errors["base"] = "running_power_range"
         if wall_switch := (user_input.get(OPT_WALL_SWITCH) or "").strip():
             try:
                 user_input = {**user_input, OPT_WALL_SWITCH: format_id(parse_id(wall_switch))}

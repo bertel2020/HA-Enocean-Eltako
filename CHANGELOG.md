@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### New
+
+- **Meters:** an optional binary sensor "Running" for an electricity meter (washing machine, dryer, ...). It is on while the load draws power, from a configurable power (default 10 W), and goes off only when the power stayed below a lower off level (default 5 W) for a configurable time (default 2 minutes); between the two levels a run goes on, so pauses in a program do not end the run early. Switched on in the meter's settings, section "Running".
+
 ## 1.14.0 - 2026-11-19
 
 ### New

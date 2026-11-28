@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Neu
+
+- **Zähler:** optionaler Binärsensor „Läuft“ für einen Stromzähler (Waschmaschine, Trockner, ...). Er ist an, solange die Last Strom zieht, ab einer einstellbaren Leistung (Standard 10 W), und geht erst aus, wenn die Leistung eine einstellbare Zeit lang (Standard 2 Minuten) unter einer niedrigeren Ausschaltstufe (Standard 5 W) blieb; zwischen beiden Stufen läuft ein Lauf weiter, damit Pausen im Programm den Lauf nicht vorzeitig beenden. Eingeschaltet in den Einstellungen des Zählers, Abschnitt „Läuft“.
+
 ## 1.14.0 - 2026-11-19
 
 ### Neu

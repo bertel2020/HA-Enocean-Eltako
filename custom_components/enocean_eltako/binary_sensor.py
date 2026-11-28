@@ -26,6 +26,11 @@ from .catalog import (
     OPT_OFF_BUTTON,
     OPT_ON_BUTTON,
     OPT_RAIN_HOLD,
+    OPT_RUNNING,
+    OPT_RUNNING_HOLD,
+    OPT_RUNNING_POWER,
+    OPT_RUNNING_POWER_OFF,
+    RUNNING_DEFAULTS,
     custom_definition,
     custom_key,
 )
@@ -198,6 +203,8 @@ async def async_setup_entry(
             async_add_entities(thermostat_binary_sensors(device), config_subentry_id=subentry_id)
         if device.impulse:
             async_add_entities([ImpulseRelaySensor(device)], config_subentry_id=subentry_id)
+        if device.model.kind == "meter" and device.options.get(OPT_RUNNING):
+            async_add_entities([MeterRunningSensor(device)], config_subentry_id=subentry_id)
         if Platform.BINARY_SENSOR not in device.model.platforms:
             continue
         descriptions = model_binary_descriptions(device)
@@ -276,6 +283,72 @@ class ImpulseRelaySensor(EnOceanEntity, BinarySensorEntity, RestoreEntity):
             return False
         self._attr_is_on = on
         return True
+
+
+class MeterRunningSensor(EnOceanEntity, BinarySensorEntity, RestoreEntity):
+    """Optional on a meter: on while the load draws power (a washing machine, a dryer).
+    It comes on at once from the on level; it goes off only when the power has stayed below the
+    off level for the hold time, so the pauses of a program do not end the run early."""
+
+    _attr_translation_key = "running"
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+
+    def __init__(self, device: EnOceanDevice) -> None:
+        super().__init__(device, "running")
+        self._threshold = float(
+            device.options.get(OPT_RUNNING_POWER, RUNNING_DEFAULTS[OPT_RUNNING_POWER])
+        )
+        self._threshold_off = float(
+            device.options.get(OPT_RUNNING_POWER_OFF, RUNNING_DEFAULTS[OPT_RUNNING_POWER_OFF])
+        )
+        minutes = float(device.options.get(OPT_RUNNING_HOLD, RUNNING_DEFAULTS[OPT_RUNNING_HOLD]))
+        self._hold = minutes * 60
+        self._cancel: CALLBACK_TYPE | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self._stop)
+        if (last := await self.async_get_last_state()) is not None and last.state in ("on", "off"):
+            self._attr_is_on = last.state == "on"
+        if self._attr_is_on:  # restored as on: done after the hold unless power is reported
+            self._start()
+
+    def _start(self) -> None:
+        self._stop()
+        self._cancel = async_call_later(self.hass, max(self._hold, 1), self._done)
+
+    @callback
+    def _stop(self) -> None:
+        if self._cancel is not None:
+            self._cancel()
+            self._cancel = None
+
+    @callback
+    def _done(self, _now: Any) -> None:
+        self._cancel = None
+        self._attr_is_on = False
+        self.async_write_ha_state()
+
+    def _apply(self, values: dict[str, Any]) -> bool:
+        if values.get("DT") != 1:  # only the current power (W), not a counter reading
+            return False
+        power = values["MR"]
+        if power >= self._threshold:  # on level
+            self._stop()
+            changed = not self._attr_is_on
+            self._attr_is_on = True
+            return changed
+        if not self._attr_is_on:
+            return False
+        if power >= self._threshold_off:  # between the levels: a run in progress goes on
+            self._stop()
+            return False
+        if self._hold <= 0:
+            self._attr_is_on = False
+            return True
+        if self._cancel is None:  # the hold counts from the first low reading, not from each
+            self._start()
+        return False
 
 
 class EnOceanRainRecent(EnOceanBinarySensor):

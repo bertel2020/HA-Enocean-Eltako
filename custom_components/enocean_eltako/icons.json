@@ -1,6 +1,12 @@
 {
   "entity": {
     "binary_sensor": {
+      "running": {
+        "default": "mdi:power-plug-off-outline",
+        "state": {
+          "on": "mdi:power-plug-outline"
+        }
+      },
       "pump": {
         "default": "mdi:pump-off",
         "state": {

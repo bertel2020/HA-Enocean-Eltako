@@ -740,6 +740,22 @@
                 "status_channel": "Which status telegrams belong to this device. Commands go through its own sender IDs."
               }
             },
+            "running_settings": {
+              "name": "Running",
+              "description": "Optional. A binary sensor “Running” that is on while the load takes power, e.g. a washing machine or dryer. It goes off only when the power stayed below the threshold for the hold time, so pauses in a program do not end the run.",
+              "data": {
+                "running": "Running sensor",
+                "running_power": "On from power",
+                "running_power_off": "Off below power",
+                "running_hold": "Done after"
+              },
+              "data_description": {
+                "running": "Adds the binary sensor “Running” to this meter.",
+                "running_power": "From this power the load counts as running.",
+                "running_power_off": "Below this power the run can end (after the time below). Between the two levels a run in progress goes on. Not higher than the on level.",
+                "running_hold": "Minutes the power may stay below the threshold before the run counts as done."
+              }
+            },
             "thermostat_settings": {
               "name": "Thermostat",
               "description": "Optional. Home Assistant regulates a room temperature around a setpoint and switches this channel's relay; with a meter set to “Belongs to device” this actuator, “heating” means the load really takes power. The thermostat of the convector itself stays the safety limit: set it above the highest setpoint here.",
@@ -894,6 +910,22 @@
                 "status_channel": "Which status telegrams belong to this device. Commands go through its own sender IDs."
               }
             },
+            "running_settings": {
+              "name": "Running",
+              "description": "Optional. A binary sensor “Running” that is on while the load takes power, e.g. a washing machine or dryer. It goes off only when the power stayed below the threshold for the hold time, so pauses in a program do not end the run.",
+              "data": {
+                "running": "Running sensor",
+                "running_power": "On from power",
+                "running_power_off": "Off below power",
+                "running_hold": "Done after"
+              },
+              "data_description": {
+                "running": "Adds the binary sensor “Running” to this meter.",
+                "running_power": "From this power the load counts as running.",
+                "running_power_off": "Below this power the run can end (after the time below). Between the two levels a run in progress goes on. Not higher than the on level.",
+                "running_hold": "Minutes the power may stay below the threshold before the run counts as done."
+              }
+            },
             "thermostat_settings": {
               "name": "Thermostat",
               "description": "Optional. Home Assistant regulates a room temperature around a setpoint and switches this channel's relay; with a meter set to “Belongs to device” this actuator, “heating” means the load really takes power. The thermostat of the convector itself stays the safety limit: set it above the highest setpoint here.",
@@ -1034,6 +1066,7 @@
         "weather_no_source": "Choose at least one entity for the weather station.",
         "wall_switch_invalid_id": "Not a valid wall switch ID. Four hex bytes, for example FE-D8-12-34.",
         "thermostat_no_sensor": "The thermostat needs a room temperature sensor.",
+        "running_power_range": "The off level must not be higher than the on level.",
         "thermostat_setpoint_range": "The lowest setpoint must be below the highest.",
         "thermostat_no_cooldown": "With a longest run, the forced pause must be longer than 0."
       },
@@ -1277,6 +1310,9 @@
       },
       "relay": {
         "name": "Relay"
+      },
+      "running": {
+        "name": "Running"
       },
       "pump": {
         "name": "Pump"

@@ -84,6 +84,18 @@ OPT_BLOCKED_AFTER = "blocked_after"  # min relay on without power before the blo
 OPT_STALE_AFTER = "stale_after"  # min without a room temperature before the relay goes off
 OPT_THERMOSTAT_ATTRS = "thermostat_attributes"  # extra readings as attributes of the thermostat
 OPT_THERMOSTAT_ENTITIES = "thermostat_entities"  # extra readings as entities of their own
+# meter: the optional "running" binary sensor (on while the load draws power)
+OPT_RUNNING = "running"  # on: the meter gets a "running" binary sensor
+OPT_RUNNING_POWER = "running_power"  # W from which the load counts as running (on level)
+OPT_RUNNING_POWER_OFF = "running_power_off"  # W below which the run can end (off level)
+OPT_RUNNING_HOLD = "running_hold"  # min the power may stay below that before it counts as done
+RUNNING_DEFAULTS: dict[str, float | bool] = {
+    OPT_RUNNING: False,
+    OPT_RUNNING_POWER: 10,
+    OPT_RUNNING_POWER_OFF: 5,
+    OPT_RUNNING_HOLD: 2,
+}
+RUNNING_OPTIONS = (OPT_RUNNING, OPT_RUNNING_POWER, OPT_RUNNING_POWER_OFF, OPT_RUNNING_HOLD)
 THERMOSTAT_DEFAULTS: dict[str, float | bool] = {
     OPT_HYSTERESIS: 0.3,
     OPT_SETPOINT_MIN: 16.0,
@@ -388,7 +400,7 @@ CATALOG: dict[str, DeviceModel] = {
             (Platform.SENSOR,),
             category="meters",
             interval=600,
-            options=(OPT_PART_OF,),
+            options=(OPT_PART_OF, *RUNNING_OPTIONS),
             examples="F3Z14D, FWZ12, FSDG14, DSZ14",
             models=("F3Z14D", "FWZ12-65A", "FWZ14-65A", "FSDG14", "DSZ14DRS", "DSZ14WDRS"),
         ),
