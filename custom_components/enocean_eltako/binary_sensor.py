@@ -310,6 +310,8 @@ class MeterRunningSensor(EnOceanEntity, BinarySensorEntity, RestoreEntity):
         self.async_on_remove(self._stop)
         if (last := await self.async_get_last_state()) is not None and last.state in ("on", "off"):
             self._attr_is_on = last.state == "on"
+        else:  # a new sensor: an idle meter sends rarely, and "not running" is almost always true
+            self._attr_is_on = False
         if self._attr_is_on:  # restored as on: done after the hold unless power is reported
             self._start()
 

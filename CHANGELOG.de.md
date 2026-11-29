@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Geändert
+
+- **Zähler:** der Sensor „Läuft“ startet auf „aus“ statt „Unbekannt“ und zeigt „Läuft“ / „Läuft nicht“ statt „In Betrieb“ / „Außer Betrieb“ von Home Assistant. Nach einem Neustart wird der gespeicherte Zustand wie bisher wiederhergestellt.
+- **Zähler:** der Sensor „Seriennummer“ ist jetzt standardmäßig deaktiviert, wie die übrigen Geräte-Diagnosen (EnOcean-ID, Signalstärke, Zuletzt gehört): die Nummer ändert sich nie. Bereits angelegte Sensoren behalten ihre Einstellung; bei Bedarf auf der Seite der Entität einschalten.
+
 ## 1.15.0 - 2026-11-28
 
 ### Neu

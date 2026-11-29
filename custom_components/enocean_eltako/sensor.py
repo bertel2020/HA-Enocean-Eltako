@@ -726,6 +726,7 @@ class MeterSerialSensor(EnOceanEntity, RestoreSensor):
 
     _attr_translation_key = "serial_number"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False  # never changes: switched on when wanted
 
     def __init__(self, device: EnOceanDevice) -> None:
         super().__init__(device, "serial_number")

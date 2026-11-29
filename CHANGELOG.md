@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Changed
+
+- **Meters:** the "Running" sensor starts as off (not running) instead of unknown, and shows "Running" / "Not running" (German "Läuft" / "Läuft nicht") instead of Home Assistant's "In Betrieb" / "Außer Betrieb". After a restart the stored state is restored as before.
+- **Meters:** the serial number sensor is now disabled by default, like the other device diagnostics (EnOcean ID, signal strength, last heard): the number never changes. Sensors already created keep their setting; enable it on the entity's page when wanted.
+
 ## 1.15.0 - 2026-11-28
 
 ### New

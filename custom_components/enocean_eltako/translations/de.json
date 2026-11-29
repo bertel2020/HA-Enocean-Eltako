@@ -1312,7 +1312,11 @@
         "name": "Relais"
       },
       "running": {
-        "name": "Läuft"
+        "name": "Läuft",
+        "state": {
+          "on": "Läuft",
+          "off": "Läuft nicht"
+        }
       },
       "pump": {
         "name": "Pumpe"

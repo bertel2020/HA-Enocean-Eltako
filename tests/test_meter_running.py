@@ -40,6 +40,8 @@ async def test_running_follows_power_with_hold(hass: HomeAssistant, gateway) -> 
     running = _entity(hass, "binary_sensor", f"{BASE}_05-00-00-12_1_running")
     assert running is not None
     assert _entity(hass, "binary_sensor", f"{BASE}_05-00-00-13_1_running") is None
+    # a new sensor starts as "not running": an idle meter sends only rarely
+    assert hass.states.get(running).state == "off"
 
     _push(server, BS4, _power(2000), SENDER)
     await _settle(hass)

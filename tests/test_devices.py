@@ -2596,16 +2596,27 @@ async def test_blind_tilt(hass: HomeAssistant, gateway) -> None:
     "gateway", [[_subentry("meter", "05-00-00-15", "Zähler Küche")]], indirect=True
 )
 async def test_meter_serial_number(hass: HomeAssistant, gateway) -> None:
-    _entry, server = gateway
+    entry, server = gateway
     prefix = f"{BASE}_05-00-00-15_1"
+    registry = er.async_get(hass)
     # no serial entity before a meter has sent one (F3Z14D and the actuators never do)
-    assert (
-        er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{prefix}_serial_number") is None
-    )
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{prefix}_serial_number") is None
     _push(server, 0x07, bytes.fromhex("1200008F"), 0x05000015)  # DB3 = AA, DB1 = 0
     _push(server, 0x07, bytes.fromhex("5634018F"), 0x05000015)  # DB3 = CC, DB2 = BB, DB1 = 1
     await _settle(hass)
-    serial = hass.states.get(_entity(hass, "sensor", f"{prefix}_serial_number"))
+    # it is created by the first serial telegram, but disabled: it never changes
+    serial_id = _entity(hass, "sensor", f"{prefix}_serial_number")
+    assert registry.async_get(serial_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(serial_id) is None
+    # switched on, it shows the serial number
+    registry.async_update_entity(serial_id, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await server.connected.wait()
+    await _settle(hass)
+    _push(server, 0x07, bytes.fromhex("1200008F"), 0x05000015)
+    _push(server, 0x07, bytes.fromhex("5634018F"), 0x05000015)
+    await _settle(hass)
+    serial = hass.states.get(serial_id)
     assert serial.state == "S-123456"
     power = hass.states.get(_entity(hass, "sensor", f"{prefix}_power"))
     assert power.state == "unknown"  # the serial telegrams are no power readings

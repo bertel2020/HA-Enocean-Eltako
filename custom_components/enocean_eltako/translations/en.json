@@ -1312,7 +1312,11 @@
         "name": "Relay"
       },
       "running": {
-        "name": "Running"
+        "name": "Running",
+        "state": {
+          "on": "Running",
+          "off": "Not running"
+        }
       },
       "pump": {
         "name": "Pump"
