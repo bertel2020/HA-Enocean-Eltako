@@ -1819,6 +1819,28 @@ async def test_meter_tariffs_total_and_backward_jump(hass: HomeAssistant, gatewa
 
 
 @pytest.mark.parametrize(
+    "gateway", [[_subentry("meter", "05-00-00-13", "Proxon TWWP")]], indirect=True
+)
+async def test_meter_jump_needs_confirmation(hass: HomeAssistant, gateway) -> None:
+    """One corrupt reading far above the last must not freeze the meter; a repeated one is real."""
+    _entry, server = gateway
+    meter = 0x05000013
+    entity = _entity(hass, "sensor", f"{BASE}_05-00-00-13_1_energy")
+
+    async def send(data: str) -> float:
+        _push(server, 0x07, bytes.fromhex(data), meter)
+        await asyncio.sleep(0.25)
+        await _settle(hass)
+        return float(hass.states.get(entity).state)
+
+    assert await send("00100009") == pytest.approx(409.6)
+    assert await send("10000009") == pytest.approx(409.6)  # 104857.6 kWh: held back
+    assert await send("00100109") == pytest.approx(409.7)  # the next real reading goes on
+    assert await send("10000009") == pytest.approx(409.7)  # held back again
+    assert await send("10000009") == pytest.approx(104857.6)  # repeated: taken as real
+
+
+@pytest.mark.parametrize(
     "gateway",
     [
         [

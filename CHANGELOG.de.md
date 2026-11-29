@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Behoben
+
+- **Zähler:** ein einzelner fehlerhafter Zählerstand weit über dem letzten (mehr als 50 kWh, bei Wasser 5 m³) lässt den Sensor nicht mehr einfrieren. Bisher wurde ein solcher Wert als neuer Stand übernommen und jeder echte Wert danach als „darunter“ verworfen. Jetzt wird er mit einer Warnung im Log zurückgehalten und erst übernommen, wenn das nächste Telegramm denselben Wert trägt.
+
 ### Geändert
 
 - **Zähler:** der Sensor „Läuft“ startet auf „aus“ statt „Unbekannt“ und zeigt „Läuft“ / „Läuft nicht“ statt „In Betrieb“ / „Außer Betrieb“ von Home Assistant. Nach einem Neustart wird der gespeicherte Zustand wie bisher wiederhergestellt.

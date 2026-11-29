@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Meters:** a single corrupt meter reading far above the last one (more than 50 kWh, or 5 m³ for water) no longer freezes the sensor. Before, such a reading was taken as the new value and every real reading after it was dropped as "below". Now it is held back with a warning in the log and only taken when the next telegram carries the same value.
+
 ### Changed
 
 - **Meters:** the "Running" sensor starts as off (not running) instead of unknown, and shows "Running" / "Not running" (German "Läuft" / "Läuft nicht") instead of Home Assistant's "In Betrieb" / "Außer Betrieb". After a restart the stored state is restored as before.

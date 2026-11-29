@@ -637,6 +637,14 @@ async def async_setup_entry(
             _add_meter_serial(hass, entry, async_add_entities, subentry_id, device)
 
 
+# A meter reading this far above the last one is held back until a second telegram carries the same
+# value: a single corrupt telegram must not make the sensor drop every real reading after it.
+_JUMP_LIMIT: dict[Any, float] = {
+    UnitOfEnergy.KILO_WATT_HOUR: 50.0,
+    UnitOfVolume.CUBIC_METERS: 5.0,
+}
+
+
 class EnOceanSensor(EnOceanEntity, RestoreSensor):
     entity_description: EnOceanSensorDescription
 
@@ -645,6 +653,7 @@ class EnOceanSensor(EnOceanEntity, RestoreSensor):
         self.entity_description = description
         self._primary_seen = False
         self._upside_down = description.key == "handle" and bool(device.options.get(OPT_INVERT))
+        self._pending_jump: Any = None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -659,6 +668,14 @@ class EnOceanSensor(EnOceanEntity, RestoreSensor):
             value = self.entity_description.fallback_value_fn(values)
         if self._upside_down and value is not None:
             value = HANDLE_UPSIDE_DOWN[value]
+        if self.entity_description.monotonic:
+            _LOGGER.debug(
+                "%s: values %s -> %s (current %s)",
+                self.entity_id,
+                values,
+                value,
+                self._attr_native_value,
+            )
         if value is None or value == self._attr_native_value:
             return False
         if self.entity_description.monotonic and _decreases(self._attr_native_value, value):
@@ -669,7 +686,31 @@ class EnOceanSensor(EnOceanEntity, RestoreSensor):
                 self._attr_native_value,
             )
             return False
+        if self.entity_description.monotonic and self._jump_unconfirmed(value):
+            return False
+        self._pending_jump = None
         self._attr_native_value = value
+        return True
+
+    def _jump_unconfirmed(self, value: Any) -> bool:
+        """True for a reading far above the last one that no second telegram has confirmed yet."""
+        limit = _JUMP_LIMIT.get(self.entity_description.native_unit_of_measurement)
+        if limit is None or self._attr_native_value is None:
+            return False
+        try:
+            step = float(value) - float(self._attr_native_value)
+        except (TypeError, ValueError):
+            return False
+        if step <= limit or self._pending_jump == value:
+            return False
+        self._pending_jump = value
+        _LOGGER.warning(
+            "%s: meter reading %s is %s above %s, waiting for confirmation",
+            self.entity_id,
+            value,
+            round(step, 3),
+            self._attr_native_value,
+        )
         return True
 
 
