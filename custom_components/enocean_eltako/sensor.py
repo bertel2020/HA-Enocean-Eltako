@@ -7,7 +7,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 from homeassistant.components.sensor import (
     RestoreSensor,
@@ -698,7 +698,7 @@ class EnOceanSensor(EnOceanEntity, RestoreSensor):
         if limit is None or self._attr_native_value is None:
             return False
         try:
-            step = float(value) - float(self._attr_native_value)
+            step = float(value) - float(cast(Any, self._attr_native_value))
         except (TypeError, ValueError):
             return False
         if step <= limit or self._pending_jump == value:
