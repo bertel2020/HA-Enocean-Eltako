@@ -72,3 +72,14 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ github.token }}
+
+      - name: Attach the HACS ZIP to the release
+        if: steps.version.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          # HACS (zip_release) installs this asset; its download count is the
+          # number shown in the HACS "Downloads" column.
+          (cd custom_components/enocean_eltako && zip -r -q "$GITHUB_WORKSPACE/enocean_eltako.zip" . -x "*__pycache__*" "*.pyc")
+          gh release upload "$TAG" "enocean_eltako.zip" --clobber
