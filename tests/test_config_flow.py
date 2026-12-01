@@ -38,6 +38,11 @@ async def _start(hass: HomeAssistant, model: str):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["proxy_app", "direct"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "direct"}
+    )
     assert result["type"] is FlowResultType.FORM
     return await hass.config_entries.flow.async_configure(result["flow_id"], {"model": model})
 
@@ -390,7 +395,9 @@ async def test_gateway_gets_the_entered_name(hass: HomeAssistant, fake_esp2) -> 
     assert result["title"] == "Funk Erdgeschoss"
 
 
-def _configured(port: int, base_id: str = "FF-B7-44-80", model: str = "fam_usb") -> MockConfigEntry:
+def _configured(
+    port: int, base_id: str = "FF-B7-44-80", model: str = "fam_usb", host: str = "10.0.0.9"
+) -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         title="Funk",
@@ -399,7 +406,7 @@ def _configured(port: int, base_id: str = "FF-B7-44-80", model: str = "fam_usb")
         minor_version=2,
         data={
             "model": model,
-            "device": {"type": "tcp", "host": "10.0.0.9", "port": port},
+            "device": {"type": "tcp", "host": host, "port": port},
             "base_id": base_id,
         },
     )
@@ -918,3 +925,114 @@ async def test_zeroconf_known_host_by_name_aborts(hass: HomeAssistant) -> None:
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def _start_proxy_app(hass: HomeAssistant):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "proxy_app"}
+    )
+
+
+async def test_add_a_gateway_through_the_device_proxy_app(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    server = await FakeGateway(Protocol.ESP2).start()
+    status = {
+        "gateways": [
+            {"name": "FAM-USB", "port": server.port, "base_id": "FF-B7-44-80", "protocol": "esp2"}
+        ]
+    }
+    aioclient_mock.get("http://127.0.0.1:9199/api/status", json=status)
+    result = await _start_proxy_app(hass)
+    assert result["step_id"] == "proxy_app"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"host": "127.0.0.1", "proxy_status_port": 9199}
+    )
+    assert result["step_id"] == "proxy_app_gateway"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"port": str(server.port)}
+    )
+    assert result["step_id"] == "proxy_confirm"
+    with patch(
+        "custom_components.enocean_eltako.config_flow.probe_gateway",
+        AsyncMock(return_value=0xFFB74480),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"model": "fam_usb"}
+        )
+    result = await _name(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["device"] == {"type": "tcp", "host": "127.0.0.1", "port": server.port}
+    assert result["data"]["proxy_status_port"] == 9199
+    assert result["options"]["proxy_replay"] is True
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        await hass.config_entries.async_unload(entry.entry_id)
+    await server.stop()
+
+
+async def test_add_through_the_device_proxy_app_must_be_reachable(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    aioclient_mock.get("http://127.0.0.1:9199/api/status", exc=TimeoutError)
+    result = await _start_proxy_app(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"host": "127.0.0.1", "proxy_status_port": 9199}
+    )
+    assert result["step_id"] == "proxy_app"
+    assert result["errors"] == {"base": "proxy_unreachable"}
+
+
+async def test_add_through_the_device_proxy_app_skips_configured_gateways(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    status = {
+        "gateways": [
+            {"name": "One", "port": 9100, "base_id": "FF-B7-44-80"},
+            {"name": "Two", "port": 9106, "base_id": "FF-B7-44-81"},
+        ]
+    }
+    aioclient_mock.get("http://127.0.0.1:9199/api/status", json=status)
+    _configured(9100, host="127.0.0.1").add_to_hass(hass)
+    result = await _start_proxy_app(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"host": "127.0.0.1", "proxy_status_port": 9199}
+    )
+    assert result["step_id"] == "proxy_app_gateway"
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    assert [o["value"] for o in options] == ["9106"]
+
+
+async def test_add_through_the_device_proxy_app_all_configured(
+    hass: HomeAssistant, aioclient_mock
+) -> None:
+    aioclient_mock.get(
+        "http://127.0.0.1:9199/api/status",
+        json={"gateways": [{"name": "One", "port": 9100, "base_id": "FF-B7-44-80"}]},
+    )
+    _configured(9100, host="127.0.0.1").add_to_hass(hass)
+    result = await _start_proxy_app(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"host": "127.0.0.1", "proxy_status_port": 9199}
+    )
+    assert result["step_id"] == "proxy_app"
+    assert result["errors"] == {"base": "proxy_all_configured"}
+
+
+async def test_add_through_the_device_proxy_app_suggests_the_known_app(
+    hass: HomeAssistant,
+) -> None:
+    entry = _configured(9100)
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "proxy_status_port": 9299}, options={"proxy_replay": True}
+    )
+    result = await _start_proxy_app(hass)
+    suggested = {
+        str(k): k.description["suggested_value"]
+        for k in result["data_schema"].schema
+        if k.description
+    }
+    assert suggested == {"host": "10.0.0.9", "proxy_status_port": 9299}

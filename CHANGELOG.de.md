@@ -2,6 +2,12 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## Unreleased
+
+### Neu
+
+- **Gateway hinzufügen:** der erste Schritt fragt, wie das Gateway angeschlossen ist. „Über die App Device Proxy“ nimmt Host und Status-Port der App (vorbelegt von einem vorhandenen Proxy-Hub), listet ihre noch nicht eingerichteten Gateways und fügt das gewählte mit den Proxy-Einstellungen (Status-Port, Nachliefern verpasster Telegramme) hinzu, genau wie bei der Meldung durch die App. „Direkt angeschlossen“ ist die bisherige Modellauswahl.
+
 ## 1.17.0 - 2026-12-01
 
 ### Behoben

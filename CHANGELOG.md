@@ -2,6 +2,12 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## Unreleased
+
+### New
+
+- **Add gateway:** the first step asks how the gateway is connected. "Through the Device Proxy app" takes the host and status port of the app (suggested from an existing proxy hub), lists its gateways that are not set up yet and adds the chosen one with the proxy settings (status port, replay of missed telegrams), the same as when the app announces it. "Connected directly" is the former model selection.
+
 ## 1.17.0 - 2026-12-01
 
 ### Fixed

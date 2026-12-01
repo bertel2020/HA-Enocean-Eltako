@@ -4,9 +4,32 @@
     "step": {
       "user": {
         "title": "Gateway hinzufügen",
+        "description": "Wie ist das Gateway angeschlossen?",
+        "menu_options": {
+          "proxy_app": "Über die App Device Proxy",
+          "direct": "Direkt angeschlossen (USB oder Netzwerk)"
+        }
+      },
+      "direct": {
+        "title": "Gateway hinzufügen",
         "description": "Welches Gateway möchtest du hinzufügen?",
         "data": {
           "model": "Gateway"
+        }
+      },
+      "proxy_app": {
+        "title": "App Device Proxy",
+        "description": "Wo die App Device Proxy läuft. Ihre Gateways werden von ihrer Statusseite gelesen.",
+        "data": {
+          "host": "Host",
+          "proxy_status_port": "Status-Port"
+        }
+      },
+      "proxy_app_gateway": {
+        "title": "Gateway der App",
+        "description": "Welches Gateway der App (nach Port) hinzugefügt wird. Bereits eingerichtete Gateways fehlen in der Liste.",
+        "data": {
+          "port": "Gateway"
         }
       },
       "reconfigure": {
@@ -139,7 +162,8 @@
       "sender_pool_exhausted": "Keine freie Sender-ID mehr.",
       "no_buttons": "Mindestens eine Taste wählen.",
       "weather_no_source": "Mindestens eine Entität für die Wetterstation wählen.",
-      "wall_switch_invalid_id": "Keine gültige Wandtaster-ID. Vier Hex-Bytes, zum Beispiel FE-D8-12-34."
+      "wall_switch_invalid_id": "Keine gültige Wandtaster-ID. Vier Hex-Bytes, zum Beispiel FE-D8-12-34.",
+      "proxy_all_configured": "Alle Gateways der App sind schon eingerichtet."
     },
     "abort": {
       "already_configured": "Ein Gateway mit dieser Base-ID ist schon eingerichtet.",
@@ -444,8 +468,7 @@
     "abort": {
       "gateway_not_loaded": "Das Gateway ist nicht geladen. Geräte lassen sich hinzufügen, sobald es verbunden ist."
     },
-    "error": {
-    }
+    "error": {}
   },
   "config_subentries": {
     "device": {

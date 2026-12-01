@@ -153,13 +153,18 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
         self._device_model: DeviceModel | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """How the gateway is reached: through the Device Proxy app or connected directly."""
+        return self.async_show_menu(step_id="user", menu_options=["proxy_app", "direct"])
+
+    async def async_step_direct(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """A gateway connected directly (USB or network): pick its model."""
         if user_input is not None:
             self._model = MODELS[user_input[CONF_MODEL]]
             if self._model.usb:
                 return await self.async_step_connection()
             return await self.async_step_tcp()
         return self.async_show_form(
-            step_id="user",
+            step_id="direct",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_MODEL): SelectSelector(
@@ -172,6 +177,15 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
                 }
             ),
         )
+
+    async def async_step_proxy_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Through the Device Proxy app: where it runs; its status lists the gateways."""
+        errors: dict[str, str] = {}
+        if user_input is not None and await self._async_read_proxy_app(user_input, errors):
+            return await self.async_step_proxy_app_gateway()
+        return self._proxy_app_form("proxy_app", user_input, errors, {})
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -242,22 +256,63 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
         """Through the Device Proxy app: where it runs; its status lists the gateways."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
+        if user_input is not None and await self._async_read_proxy_app(user_input, errors):
+            return await self.async_step_reconfigure_proxy_gateway()
+        return self._proxy_app_form(
+            "reconfigure_proxy",
+            user_input,
+            errors,
+            {"model": MODELS[entry.data[CONF_MODEL]].name},
+            first=entry,
+        )
+
+    async def _async_read_proxy_app(
+        self, user_input: dict[str, Any], errors: dict[str, str]
+    ) -> bool:
+        """Read the app's gateways into self._proxy_gateways; False with an error otherwise."""
+        host = str(user_input[CONF_HOST]).strip()
+        status_port = int(user_input[CONF_PROXY_STATUS_PORT])
+        gateways = await self._async_proxy_gateways(host, status_port)
+        if gateways and self.source != SOURCE_RECONFIGURE:
+            # a gateway that is already an entry is not offered again
+            configured = {
+                (
+                    entry.data.get(CONF_DEVICE, {}).get(CONF_HOST),
+                    entry.data.get(CONF_DEVICE, {}).get(CONF_PORT),
+                )
+                for entry in self._async_current_entries(include_ignore=False)
+            }
+            free = [g for g in gateways if (host, g["port"]) not in configured]
+            if not free:
+                errors["base"] = "proxy_all_configured"
+                return False
+            gateways = free
+        if gateways:
+            self._proxy_gateways = {"host": host, "status_port": status_port, "list": gateways}
+            return True
+        errors["base"] = "proxy_unreachable" if gateways is None else "proxy_no_gateways"
+        return False
+
+    def _proxy_app_form(
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        errors: dict[str, str],
+        placeholders: dict[str, str],
+        first: ConfigEntry | None = None,
+    ) -> ConfigFlowResult:
+        """Host and status port of the app; an entry that already goes through it suggests them."""
         known = next(
             (
                 e
-                for e in [entry, *self._async_current_entries(include_ignore=False)]
+                for e in [
+                    *([first] if first else []),
+                    *self._async_current_entries(include_ignore=False),
+                ]
                 if self._through_proxy(e) and e.data.get(CONF_DEVICE, {}).get(CONF_HOST)
             ),
             None,
         )
-        if user_input is not None:
-            host = str(user_input[CONF_HOST]).strip()
-            status_port = int(user_input[CONF_PROXY_STATUS_PORT])
-            gateways = await self._async_proxy_gateways(host, status_port)
-            if gateways:
-                self._proxy_gateways = {"host": host, "status_port": status_port, "list": gateways}
-                return await self.async_step_reconfigure_proxy_gateway()
-            errors["base"] = "proxy_unreachable" if gateways is None else "proxy_no_gateways"
         suggested = user_input or {
             CONF_HOST: known.data[CONF_DEVICE][CONF_HOST] if known else "",
             CONF_PROXY_STATUS_PORT: (known.data.get(CONF_PROXY_STATUS_PORT) if known else None)
@@ -272,10 +327,10 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(
-            step_id="reconfigure_proxy",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
-            description_placeholders={"model": MODELS[entry.data[CONF_MODEL]].name},
+            description_placeholders=placeholders,
         )
 
     async def _async_proxy_gateways(
@@ -299,7 +354,20 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Which gateway of the app (its port) this entry talks to."""
-        entry = self._get_reconfigure_entry()
+        device = self._get_reconfigure_entry().data.get(CONF_DEVICE, {})
+        found = self._proxy_gateways
+        current = str(device.get(CONF_PORT)) if device.get(CONF_HOST) == found["host"] else None
+        return await self._async_proxy_gateway("reconfigure_proxy_gateway", user_input, current)
+
+    async def async_step_proxy_app_gateway(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Which gateway of the app (its port) the new entry talks to."""
+        return await self._async_proxy_gateway("proxy_app_gateway", user_input, None)
+
+    async def _async_proxy_gateway(
+        self, step_id: str, user_input: dict[str, Any] | None, current: str | None
+    ) -> ConfigFlowResult:
         found = self._proxy_gateways
         gateways = {str(g["port"]): g for g in found["list"]}
         if user_input is not None:
@@ -315,14 +383,19 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
             if model is not None and model.protocol.value == (gateway.get("protocol") or "esp2"):
                 return await self.async_step_proxy_confirm({CONF_MODEL: model.key})
             return await self.async_step_proxy_confirm()
-        device = entry.data.get(CONF_DEVICE, {})
-        current = str(device.get(CONF_PORT)) if device.get(CONF_HOST) == found["host"] else None
         options = [
-            SelectOptionDict(value=port, label=f"{g['port']} · {g.get('name') or found['host']}")
+            SelectOptionDict(
+                value=port,
+                label=" · ".join(
+                    str(part)
+                    for part in (g["port"], g.get("name") or found["host"], g.get("base_id"))
+                    if part
+                ),
+            )
             for port, g in gateways.items()
         ]
         return self.async_show_form(
-            step_id="reconfigure_proxy_gateway",
+            step_id=step_id,
             data_schema=vol.Schema(
                 {
                     vol.Required(

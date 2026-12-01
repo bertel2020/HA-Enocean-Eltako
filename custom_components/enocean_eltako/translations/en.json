@@ -4,9 +4,32 @@
     "step": {
       "user": {
         "title": "Add gateway",
+        "description": "How is the gateway connected?",
+        "menu_options": {
+          "proxy_app": "Through the Device Proxy app",
+          "direct": "Connected directly (USB or network)"
+        }
+      },
+      "direct": {
+        "title": "Add gateway",
         "description": "Which gateway do you want to add?",
         "data": {
           "model": "Gateway"
+        }
+      },
+      "proxy_app": {
+        "title": "Device Proxy app",
+        "description": "Where the Device Proxy app runs. Its gateways are read from its status page.",
+        "data": {
+          "host": "Host",
+          "proxy_status_port": "Status port"
+        }
+      },
+      "proxy_app_gateway": {
+        "title": "Gateway of the app",
+        "description": "Which gateway of the app (by port) to add. Gateways that are already set up are not listed.",
+        "data": {
+          "port": "Gateway"
         }
       },
       "reconfigure": {
@@ -139,7 +162,8 @@
       "sender_pool_exhausted": "No free sender ID left.",
       "no_buttons": "Choose at least one button.",
       "weather_no_source": "Choose at least one entity for the weather station.",
-      "wall_switch_invalid_id": "Not a valid wall switch ID. Four hex bytes, for example FE-D8-12-34."
+      "wall_switch_invalid_id": "Not a valid wall switch ID. Four hex bytes, for example FE-D8-12-34.",
+      "proxy_all_configured": "All gateways of the app are already set up."
     },
     "abort": {
       "already_configured": "A gateway with this base ID is already set up.",
@@ -444,8 +468,7 @@
     "abort": {
       "gateway_not_loaded": "The gateway is not loaded. Devices can be added once it is connected."
     },
-    "error": {
-    }
+    "error": {}
   },
   "config_subentries": {
     "device": {
