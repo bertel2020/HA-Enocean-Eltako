@@ -171,3 +171,22 @@ def test_generic_sensor_keys_are_unique() -> None:
         assert len(keys) == len(set(keys)), eep
     keys = [key for key, _f, _c in generic_entries("D2-34-10")]
     assert "eep_temperature" in keys and "eep_temperature_2" in keys
+
+
+_INTEGRATION = (
+    __import__("pathlib").Path(__file__).parent.parent / "custom_components" / "enocean_eltako"
+)
+
+
+def test_every_sender_id_sensor_has_a_name_and_an_icon() -> None:
+    """A virtual device's sender ID sensor takes its name from sender_id_<profile>: a profile
+    without an entry gets a nameless sensor that looks like the device's main entity."""
+    strings = json.loads((_INTEGRATION / "strings.json").read_text(encoding="utf-8"))
+    icons = json.loads((_INTEGRATION / "icons.json").read_text(encoding="utf-8"))
+    names = strings["entity"]["sensor"]
+    glyphs = icons["entity"]["sensor"]
+    for model in CATALOG.values():
+        for profile in model.senders:
+            key = f"sender_id_{profile.id}"
+            assert key in names, key
+            assert key in glyphs, key

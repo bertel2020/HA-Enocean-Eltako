@@ -186,3 +186,36 @@ async def test_weather_warning(
         return
     assert notices and notices[-1].data["reason"] == expected
     assert "Fenstergriff Essen" in notices[-1].data["message"]
+
+
+async def test_a_restored_gesture_does_not_run_the_rocker_blueprints_again(
+    hass: HomeAssistant,
+) -> None:
+    """A reload makes the event entity unavailable and then restores its last event: that is not
+    a new press, the light must not be switched on a second time."""
+    calls = async_mock_service(hass, "light", "turn_on")
+    up = _entity(hass, "event", "taster_oben")
+    down = _entity(hass, "event", "taster_unten")
+    light = _entity(hass, "light", "flur")
+    hass.states.async_set(up, "unknown")
+    hass.states.async_set(down, "unknown")
+    await _setup(
+        hass,
+        "rocker_light",
+        {"up_button": up, "down_button": down, "light_target": {"entity_id": light}, "step": 20},
+    )
+
+    pressed = {"event_type": "short_press"}
+    hass.states.async_set(up, "2026-12-01T10:00:00.000+00:00", pressed)  # a real press
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+
+    hass.states.async_set(up, "unavailable")  # the entry reloads ...
+    await hass.async_block_till_done()
+    hass.states.async_set(up, "2026-12-01T10:00:00.000+00:00", pressed)  # ... and restores it
+    await hass.async_block_till_done()
+    assert len(calls) == 1  # still the one press
+
+    hass.states.async_set(up, "2026-12-01T10:05:00.000+00:00", pressed)  # a new press counts
+    await hass.async_block_till_done()
+    assert len(calls) == 2

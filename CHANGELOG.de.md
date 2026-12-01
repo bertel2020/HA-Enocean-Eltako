@@ -22,6 +22,8 @@
 - **Thermostat, Heizungs-Climate, virtuelle Sensoren:** ein Quellzustand `nan` oder `inf` gilt als kein Messwert. Bisher behielt der Thermostat sein Relais auf Dauer, wie es war, und die beiden anderen lösten in jedem Zyklus einen Fehler aus.
 - **Reparaturen:** der Hinweis, dass die alte Eltako-Integration das Gateway mitnutzt, wird aktualisiert, sobald dieser Eintrag hinzugefügt, ein- oder ausgeschaltet oder entfernt wird, nicht erst bei der nächsten Neuverbindung dieses Gateways.
 - **Eltako-Bewegungs-/Helligkeitssensoren (FBH65, FBH65S, FBH65TF, FABH65S):** die Beleuchtungsstärke reicht jetzt bis 2048 lx (Rohwert 0...255) statt bis 510 lx. Diese Sensoren messen bis 2000 lx, die Werte waren also etwa ein Viertel der echten. Der FBH65SB und das Standardprofil A5-08-01 (Thermokon SR-MDS) behalten 0...510 lx.
+- **Blueprints (Wippe Licht, Wippe Rollladen, Doppeldruck-Szene):** die letzte Geste wird beim Neuladen des Eintrags (zum Beispiel nach dem Hinzufügen eines Geräts) nicht mehr erneut ausgeführt. Die Event-Entität stellt ihr letztes Ereignis nach einem Neuladen wieder her; die Blueprints ignorieren jetzt eine Änderung, die von `unavailable` kommt. Vorhandene Automationen übernehmen das beim nächsten Neuladen des Blueprints in Home Assistant.
+- **Virtuelle Helligkeits- und Wettersensoren:** der Sensor mit der Sender-ID hat einen Namen (`Sender-ID Helligkeit` / `Sender-ID Wetter`) und ein Symbol. Bisher war er namenlos und sah wie die Haupt-Entität des Geräts aus.
 
 ### Geändert
 

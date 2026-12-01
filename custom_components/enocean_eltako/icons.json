@@ -285,6 +285,12 @@
       "sender_id_vld": {
         "default": "mdi:card-account-details-outline"
       },
+      "sender_id_brightness": {
+        "default": "mdi:card-account-details-outline"
+      },
+      "sender_id_weather": {
+        "default": "mdi:card-account-details-outline"
+      },
       "sent_contact": {
         "default": "mdi:send",
         "state": {

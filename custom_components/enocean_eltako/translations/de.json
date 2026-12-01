@@ -1256,6 +1256,12 @@
       "sender_id_vld": {
         "name": "Sender-ID VLD"
       },
+      "sender_id_brightness": {
+        "name": "Sender-ID Helligkeit"
+      },
+      "sender_id_weather": {
+        "name": "Sender-ID Wetter"
+      },
       "raw_data": {
         "name": "Rohdaten"
       },
