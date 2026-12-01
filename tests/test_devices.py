@@ -3394,3 +3394,27 @@ async def test_meter_total_holds_back_a_jump(hass: HomeAssistant, gateway) -> No
     assert await send("00100009") == pytest.approx(409.6)
     assert await send("10000009") == pytest.approx(409.6)  # 104857.6 kWh: held back
     assert await send("00100109") == pytest.approx(409.7)  # real readings still count
+
+
+@pytest.mark.parametrize(
+    "gateway", [[_subentry("enocean_motion", "05-00-00-31", "Bewegung SR-MDS")]], indirect=True
+)
+async def test_thermokon_motion_sensor_has_an_optional_temperature(
+    hass: HomeAssistant, gateway
+) -> None:
+    """Only the "Temp" variant of the SR-MDS has a temperature sensor: off until switched on."""
+    entry, server = gateway
+    prefix = f"{BASE}_05-00-00-31_1"
+    registry = er.async_get(hass)
+    temperature = _entity(hass, "sensor", f"{prefix}_temperature")
+    assert temperature is not None
+    assert registry.async_get(temperature).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert _entity(hass, "sensor", f"{prefix}_illuminance") is not None  # the others stay on
+    registry.async_update_entity(temperature, disabled_by=None)
+    server.connected.clear()
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await server.connected.wait()
+    _push(server, 0x07, bytes.fromhex("007D7D08"), 0x05000031)  # 25.0 °C, 250 lx
+    await _settle(hass)
+    assert float(hass.states.get(temperature).state) == pytest.approx(25.0)

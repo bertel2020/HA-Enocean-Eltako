@@ -259,6 +259,16 @@ SENSORS: dict[str, tuple[EnOceanSensorDescription, ...]] = {
             value_fn=_field("SVC", 2),
         ),
     ),
+    # Thermokon SR-MDS (standard A5-08-01): only the "Temp" variant has a temperature sensor, the
+    # others send a fixed value there, so the sensor is off until the user switches it on
+    "enocean_motion": (
+        EnOceanSensorDescription(
+            key="temperature",
+            **TEMPERATURE,
+            entity_registry_enabled_default=False,
+            value_fn=_field("TMP"),
+        ),
+    ),
     "brightness": (
         EnOceanSensorDescription(
             key="illuminance", **ILLUMINANCE, value_fn=_field("illuminance", 0)

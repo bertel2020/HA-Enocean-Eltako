@@ -13,6 +13,7 @@
 - **Dienst `capture`:** eine unbekannte `config_entry_id` wird mit einer Meldung abgelehnt, statt nichts aufzuzeichnen; zwei gleichzeitig gestartete Aufzeichnungen bekommen verschiedene Dateien; eine Aufzeichnung, die durch das Beenden von Home Assistant abgebrochen wird, wird trotzdem geschrieben; und die Aufzeichnung endet bei 200.000 Telegrammen.
 - **Dokumentation (Panel):** eine Modulposition `nan` oder `inf` wird als ungültiger Platz abgelehnt, statt einen Fehler auszulösen, und ein Ortstext, der länger als das Ortsfeld der Notizen ist (120 Zeichen), wird für die Kopie in den Notizen gekürzt, statt sie veralten zu lassen.
 - **Reparaturen:** die Meldung „Verbindung instabil“ nennt einen anderen Eintrag nur dann als Mitnutzer des Ports, wenn er genau diesen Port nutzt, nicht `/dev/ttyUSB10` für `/dev/ttyUSB1`.
+- **Thermokon SR-MDS (Standard A5-08-01):** der Bewegungsmelder hat jetzt einen Temperatursensor, standardmäßig ausgeschaltet. Nur die Variante „Temp“ der SR-MDS misst eine Temperatur; die anderen senden einen festen Wert, schalte den Sensor also nur ein, wenn deiner dazu gehört.
 
 ## 1.16.0 - 2026-12-01
 

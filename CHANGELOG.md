@@ -13,6 +13,7 @@
 - **Service `capture`:** an unknown `config_entry_id` is rejected with a message instead of recording nothing; two captures started together get different files; a capture that is cut short by Home Assistant stopping is still written; and the recording stops at 200,000 telegrams.
 - **Documentation panel:** a module position of `nan` or `inf` is rejected as an invalid slot instead of raising an error, and a place text longer than the notes' location field (120 characters) is cut for the notes' copy instead of leaving it out of date.
 - **Repairs:** the "connection unstable" message names another entry as sharing the port only when it uses exactly that port, not `/dev/ttyUSB10` for `/dev/ttyUSB1`.
+- **Thermokon SR-MDS (standard A5-08-01):** the motion sensor now has a temperature sensor, switched off by default. Only the "Temp" variant of the SR-MDS measures a temperature; the other variants send a fixed value, so enable the sensor only if yours is one.
 
 ## 1.16.0 - 2026-12-01
 
