@@ -69,6 +69,17 @@ def test_eltako_fbh_drops_temperature_and_occupancy() -> None:
     assert "TMP" in std
 
 
+def test_eltako_fbh_illuminance_reaches_2048_lx() -> None:
+    """The Eltako sensors measure up to 2000 lx: DB2 = 0xFF is 2048 lx, not the official 510."""
+    ref = EEPRef("A5-08-01", "eltako")
+    assert decode_telegram(ref, tg(Rorg.BS4, "00FF0009"))["ILL"] == pytest.approx(2048.0)
+    assert decode_telegram(ref, tg(Rorg.BS4, "00800009"))["ILL"] == pytest.approx(1029.0, abs=1)
+    assert decode_telegram(ref, tg(Rorg.BS4, "00000009"))["ILL"] == 0
+    # the standard profile (Thermokon SR-MDS) keeps its official 0...510 lx
+    std = decode_telegram(EEPRef("A5-08-01", "std"), tg(Rorg.BS4, "00FF0009"))
+    assert std["ILL"] == pytest.approx(510.0)
+
+
 def test_eltako_solar_sensor_adds_the_supply_voltage() -> None:
     values = decode_telegram(EEPRef("A5-04-02", "eltako"), tg(Rorg.BS4, "80B14A08"))
     assert values["supply_voltage"] == pytest.approx(3.2)  # DB3 x 0.025 V

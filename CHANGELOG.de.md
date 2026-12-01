@@ -21,6 +21,7 @@
 - **Erkennung des MGW-ETH:** ein von Hand mit seinem Hostnamen eingerichtetes Gateway (zum Beispiel `mgw.local`) wird erkannt, wenn es sich mit seiner Adresse meldet, statt eine zweite Verbindung zu öffnen und es erneut anzubieten.
 - **Thermostat, Heizungs-Climate, virtuelle Sensoren:** ein Quellzustand `nan` oder `inf` gilt als kein Messwert. Bisher behielt der Thermostat sein Relais auf Dauer, wie es war, und die beiden anderen lösten in jedem Zyklus einen Fehler aus.
 - **Reparaturen:** der Hinweis, dass die alte Eltako-Integration das Gateway mitnutzt, wird aktualisiert, sobald dieser Eintrag hinzugefügt, ein- oder ausgeschaltet oder entfernt wird, nicht erst bei der nächsten Neuverbindung dieses Gateways.
+- **Eltako-Bewegungs-/Helligkeitssensoren (FBH65, FBH65S, FBH65TF, FABH65S):** die Beleuchtungsstärke reicht jetzt bis 2048 lx (Rohwert 0...255) statt bis 510 lx. Diese Sensoren messen bis 2000 lx, die Werte waren also etwa ein Viertel der echten. Der FBH65SB und das Standardprofil A5-08-01 (Thermokon SR-MDS) behalten 0...510 lx.
 
 ### Geändert
 

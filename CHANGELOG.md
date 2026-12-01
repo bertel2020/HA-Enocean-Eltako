@@ -21,6 +21,7 @@
 - **Discovery of the MGW-ETH:** a gateway set up by hand with its host name (for example `mgw.local`) is recognised when it announces itself by address, instead of opening a second connection and offering it again.
 - **Thermostat, heating climate, virtual sensors:** a source state of `nan` or `inf` is taken as no reading. Before, the thermostat kept its relay as it was for good and the other two raised an error in every cycle.
 - **Repairs:** the note about the old Eltako integration sharing the gateway is updated as soon as that entry is added, switched on or off or removed, not only at the next reconnect of this gateway.
+- **Eltako motion/brightness sensors (FBH65, FBH65S, FBH65TF, FABH65S):** the illuminance now reaches 2048 lx (raw 0...255) instead of 510 lx. These sensors measure up to 2000 lx, so the values were about a quarter of the real ones. The FBH65SB and the standard A5-08-01 profile (Thermokon SR-MDS) keep 0...510 lx.
 
 ### Changed
 

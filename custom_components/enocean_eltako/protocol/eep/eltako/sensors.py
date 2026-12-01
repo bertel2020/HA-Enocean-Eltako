@@ -14,7 +14,11 @@ A5-06-02:eltako (FHD65SB): DB3 = supply voltage 0...5.1 V over 0...255, DB2 = il
 
 A5-08-01:eltako (FBH65, FBH65S, FABH65S, FBH65TF): as official, but DB1 carries no
     temperature (official 0...51 degC) and the occupancy button bit is always "released";
-    both are left out.
+    both are left out. DB2 = illuminance 0...2048 lx over 0...255 (official: 0...510 lx).
+    Source: Eltako, "Inhalte der Eltako-Funktelegramme", entry for these four devices as read in
+    a search excerpt of its Dutch edition (the PDF itself could not be fetched); the FBH65TF
+    manual (03/2019) agrees: it measures 10...2000 lx and sets its threshold in that range.
+    The FBH65SB manual names 0...510 lx; that model is not in this entry.
 
 A5-10-06:eltako (FUTH, FTR65HS, FTAF55D): DB3 = night setback 0...5 K
     (0x00, 0x06, 0x0C, 0x13, 0x19, 0x1F; official: reserved), DB2 = setpoint 0...40 degC
@@ -42,12 +46,16 @@ from typing import Any
 from ..model import decode
 from ..std.profiles import PROFILES
 
+FBH_LUX_FULL_SCALE = 2048.0  # lx at DB2 = 0xFF (official A5-08-01: 510 lx)
+
 
 def decode_fbh(data: bytes) -> dict[str, Any] | None:
     if len(data) != 4 or not data[3] & 0x08:
         return None
     values = decode(PROFILES["A5-08-01"], data)
-    return {k: v for k, v in values.items() if k not in ("TMP", "OCC", "LRNB")}
+    values = {k: v for k, v in values.items() if k not in ("TMP", "OCC", "LRNB")}
+    values["ILL"] = data[1] * FBH_LUX_FULL_SCALE / 255
+    return values
 
 
 def decode_brightness(data: bytes) -> dict[str, Any] | None:
