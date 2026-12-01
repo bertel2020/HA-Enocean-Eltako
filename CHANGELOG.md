@@ -27,6 +27,11 @@
 - **Panel, Takeover:** a reload of the view (a registry change, switching back to the browser tab) no longer ticks all devices again. Before, unticking 7 of 10 devices, switching tabs and pressing "Take over" created all 10.
 - **Panel, telegrams:** a recording of a device started from an opened telegram row now contains the telegrams that came in while the row was open. Before, it was always empty.
 - **Panel, bus:** "Document" on a heard bus address opens a new module with that address instead of failing with an error.
+- **Panel, bus view:** a module that the server refuses to save (for example an overlapping slot) keeps what was typed instead of showing the stored values again, and a discarded draft no longer comes back when the module is opened again.
+- **Panel, installation view:** a bulk edit or paste whose save failed no longer shows the new values as if they were saved. A link to an actuator known by name only is saved with that name. Links added or removed in quick succession no longer overwrite each other.
+- **Panel, takeover:** the devices go to the gateway they were chosen for, even if another gateway is picked while the call is running.
+- **Panel, look:** a stored look with a value such as `toString` is replaced by the default instead of being accepted.
+- **Thermostat entities:** the extra entities (run time, heating, blocked) write their state only when what they show has changed, not on every change of the controller.
 
 ### Changed
 

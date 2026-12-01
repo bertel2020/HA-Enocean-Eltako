@@ -949,6 +949,7 @@ export const takeover = {
     const laters = chosen.filter((d) => !d.ready && (missing[d.id] || []).some((o) => tk.carry.has(o))).map((d) => d.id);
     if (!news.length && !laters.length) return;
     tk.busy = true;
+    const entry = tk.entry; // the gateway the devices belong to, whatever is chosen meanwhile
     this._renderTakeover();
     let created = 0;
     let carried = 0;
@@ -956,12 +957,12 @@ export const takeover = {
     let failed = false;
     try {
       if (news.length) {
-        const result = await this._hass.callWS({ type: "enocean_eltako/takeover/run", entry_id: tk.entry, devices: news, carry: [...tk.carry], prefix_ids: !!(tk.prefixIds && tk.preview?.prefix) });
+        const result = await this._hass.callWS({ type: "enocean_eltako/takeover/run", entry_id: entry, devices: news, carry: [...tk.carry], prefix_ids: !!(tk.prefixIds && tk.preview?.prefix) });
         created = result.count;
         skipped = result.skipped;
       }
       if (laters.length) {
-        ({ carried } = await this._hass.callWS({ type: "enocean_eltako/takeover/carry", entry_id: tk.entry, carry: [...tk.carry], devices: laters }));
+        ({ carried } = await this._hass.callWS({ type: "enocean_eltako/takeover/carry", entry_id: entry, carry: [...tk.carry], devices: laters }));
       }
     } catch (err) {
       failed = true;

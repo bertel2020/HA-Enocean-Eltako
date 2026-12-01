@@ -2271,13 +2271,32 @@ export const installation = {
     if (!(await this._instSetLinks(gw, this._instEntered(gw)))) field.classList.add("bad");
   },
 
+  _instLinkWrite(entryId, build) {
+    // links are written one after the other, each from the list as the server has it by then:
+    // two quick clicks must not both start from the same stale list
+    const run = async () => {
+      const gw = gateways(this._in.doc).find((g) => g.entry_id === entryId);
+      if (!gw) return false;
+      const next = build(this._instEntered(gw));
+      if (!next || !(await this._instSetLinks(gw, next))) return false;
+      await this._loadInstallation();
+      return true;
+    };
+    this._linkChain = (this._linkChain ?? Promise.resolve()).then(run, run);
+    return this._linkChain;
+  },
+
   async _instLinkAdd(form) {
     // a link written down: from a known device or an ID, to an actuator, with its role and learn position
     const state = this._in;
     const gw = gateways(state.doc).find((g) => g.entry_id === form.dataset.inGw);
     if (!gw) return;
     const get = (name) => form.querySelector(`[data-in-new="${name}"]`).value.trim();
-    const [side, ref] = get("other").split("|");
+    // "a|name|Garage": the part after the first bar is the reference, bars in it included
+    const other = get("other");
+    const cut = other.indexOf("|");
+    const side = cut < 0 ? other : other.slice(0, cut);
+    const ref = cut < 0 ? "" : other.slice(cut + 1);
     const mode = form.dataset.inLinkmode;
     const link = { id: Math.random().toString(36).slice(2, 10), from_id: "", from_name: "", to_key: "", to_name: "", role: get("role"), learn: get("learn") };
     const fixed = form.dataset.inLinkform.slice(2);
@@ -2302,7 +2321,7 @@ export const installation = {
       return;
     }
     state.linkAdd = "";
-    if (await this._instSetLinks(gw, [...this._instEntered(gw), link])) await this._loadInstallation();
+    await this._instLinkWrite(gw.entry_id, (entered) => [...entered, link]);
   },
 
   async _instMatrixAdd(entryId, actuatorKey, senderKey) {
@@ -2314,7 +2333,7 @@ export const installation = {
     const sender = model.senders.find((x) => x.key === senderKey);
     if (!actuator || !sender) return;
     const link = { id: Math.random().toString(36).slice(2, 10), from_id: sender.id ?? "", from_name: sender.name ?? "", to_key: actuator.device ? actuator.key : "", to_name: actuator.device ? "" : actuator.name, role: "", learn: "" };
-    if (await this._instSetLinks(gw, [...this._instEntered(gw), link])) await this._loadInstallation();
+    await this._instLinkWrite(gw.entry_id, (entered) => [...entered, link]);
   },
 
   async _instTest(entryId, key) {
@@ -2355,8 +2374,7 @@ export const installation = {
   },
 
   async _instRemoveLink(entryId, id) {
-    const gw = gateways(this._in.doc).find((g) => g.entry_id === entryId);
-    if (gw && (await this._instSetLinks(gw, this._instEntered(gw).filter((l) => l.id !== id)))) await this._loadInstallation();
+    await this._instLinkWrite(entryId, (entered) => entered.filter((l) => l.id !== id));
   },
 
   async _instBulk() {
@@ -2374,7 +2392,7 @@ export const installation = {
       const reply = await this._instSend(entryId, keys.map((device) => ({ device, values: { [field]: value } })));
       for (const key of keys) {
         const device = this._instDevice(entryId, key);
-        if (device && !reply?.rejected.includes(key)) device[field] = value;
+        if (device && reply && !reply.rejected.includes(key)) device[field] = value; // no reply: nothing was saved
       }
       saved += reply?.saved ?? 0;
     }
@@ -2414,10 +2432,10 @@ export const installation = {
     for (const [entryId, list] of items) {
       const reply = await this._instSend(entryId, list);
       saved += reply?.saved ?? 0;
-      rejected += reply?.rejected.length ?? 0;
+      rejected += reply ? reply.rejected.length : list.length; // no reply: all of them failed
       for (const item of list) {
         const device = this._instDevice(entryId, item.device);
-        if (device && !reply?.rejected.includes(item.device)) Object.assign(device, item.values);
+        if (device && reply && !reply.rejected.includes(item.device)) Object.assign(device, item.values);
       }
     }
     state.pasteResult = this._t.inst.pasteDone(saved, missing, rejected);

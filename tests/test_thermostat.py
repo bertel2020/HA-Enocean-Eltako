@@ -463,3 +463,39 @@ async def test_a_steady_room_sensor_of_ours_is_not_stale(
     )  # the state has not been rewritten for two hours: the value did not change
     age = controller._temperature_age()
     assert age is not None and age < 60  # but the device sent a moment ago
+
+
+@pytest.mark.parametrize(
+    "gateway",
+    [[_subentry("switch", "05-10-A2-B9", "Konvektor Bad", **THERMOSTAT)]],
+    indirect=True,
+)
+async def test_followers_write_only_when_what_they_show_changes(
+    hass: HomeAssistant,
+    gateway,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The controller reports every change of its snapshot: a follower entity that shows the
+    same value as before must not write its state again."""
+    from custom_components.enocean_eltako.thermostat_entities import _Follower
+
+    entry, _server = gateway
+    controller = next(
+        d.thermostat for d in entry.runtime_data.devices.values() if d.thermostat is not None
+    )
+    hass.states.async_set("sensor.room_temperature", "20")
+    await _settle(hass)
+    written: list[str] = []
+    original = _Follower._async_write_ha_state
+
+    def counting(self) -> None:
+        written.append(self.entity_id)
+        original(self)
+
+    monkeypatch.setattr(_Follower, "_async_write_ha_state", counting)
+    controller.humidity = 55.0  # in the controller's snapshot, but no follower shows it
+    controller._notify()
+    assert written == []
+    controller.status = Status.BLOCKED  # the "blocked" entity shows this
+    controller._notify()
+    assert written != []

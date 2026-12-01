@@ -1239,6 +1239,7 @@ export const busView = {
     const B = this._t.inst.busv;
     if (!(await this._bvAsk({ title: B.discardTitle, text: B.discardText, ok: B.discard, cancel: B.keepEditing }))) return false;
     state.dirty = false;
+    state.draft = null; // discarded: reopening the module shows what is stored, not the draft
     return true;
   },
 
@@ -1531,6 +1532,8 @@ export const busView = {
     const module = this._bvReadModule();
     if (!module) return;
     const { id, ...item } = module;
+    // what was typed stays in the form if the server refuses it (the error redraws from the draft)
+    state.draft = { key: state.drawer?.id ?? "new", module };
     const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "module", item: id ? module : item });
     if (!result) return;
     state.draft = null;

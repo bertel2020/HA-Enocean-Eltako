@@ -27,6 +27,11 @@
 - **Panel, Übernahme:** ein Neuladen der Ansicht (eine Änderung in der Registry, Zurückwechseln zum Browser-Tab) hakt nicht mehr alle Geräte wieder an. Bisher legte das Abwählen von 7 von 10 Geräten, ein Tab-Wechsel und „Übernehmen“ alle 10 an.
 - **Panel, Telegramme:** eine Aufnahme eines Geräts, die aus einer aufgeklappten Telegrammzeile gestartet wird, enthält jetzt die Telegramme, die während der aufgeklappten Zeile eingingen. Bisher war sie immer leer.
 - **Panel, Bus:** „Dokumentieren“ bei einer gehörten Busadresse öffnet ein neues Modul mit dieser Adresse, statt mit einem Fehler abzubrechen.
+- **Panel, Busansicht:** ein Modul, das der Server nicht speichert (zum Beispiel wegen eines überlappenden Platzes), behält die Eingaben, statt wieder die gespeicherten Werte zu zeigen, und ein verworfener Entwurf kommt beim erneuten Öffnen des Moduls nicht zurück.
+- **Panel, Installationsansicht:** eine Sammelbearbeitung oder ein Einfügen, deren Speichern fehlschlug, zeigt die neuen Werte nicht mehr, als wären sie gespeichert. Eine Verknüpfung zu einem Aktor, der nur mit Namen bekannt ist, wird mit diesem Namen gespeichert. Kurz nacheinander hinzugefügte oder entfernte Verknüpfungen überschreiben sich nicht mehr.
+- **Panel, Übernahme:** die Geräte gehen an das Gateway, für das sie gewählt wurden, auch wenn während des Aufrufs ein anderes Gateway gewählt wird.
+- **Panel, Aussehen:** ein gespeichertes Aussehen mit einem Wert wie `toString` wird durch den Standard ersetzt, statt angenommen zu werden.
+- **Thermostat-Entitäten:** die zusätzlichen Entitäten (Laufzeit, Heizen, Gesperrt) schreiben ihren Zustand nur, wenn sich ändert, was sie zeigen, nicht bei jeder Änderung des Reglers.
 
 ### Geändert
 

@@ -34,6 +34,7 @@ def wanted(device: EnOceanDevice) -> bool:
 
 class _Follower(EnOceanEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _written: tuple[Any, ...] | None = None
 
     def __init__(self, device: EnOceanDevice, key: str) -> None:
         super().__init__(device, key)
@@ -46,9 +47,22 @@ class _Follower(EnOceanEntity):
         self.async_on_remove(self._ctl.stop)
         self.async_on_remove(self._ctl.add_listener(self._changed))
 
+    def _shown(self) -> tuple[Any, ...]:
+        return (self.state, self.available, self.extra_state_attributes)
+
+    @callback
+    def _async_write_ha_state(self) -> None:
+        # async_write_ha_state is final: this is what it calls. Whatever wrote the state, this
+        # is what Home Assistant has now
+        self._written = self._shown()
+        super()._async_write_ha_state()
+
     @callback
     def _changed(self) -> None:
-        self.async_write_ha_state()
+        # the controller reports every snapshot change (run minutes, ...): write only when what
+        # this entity shows has changed
+        if self._shown() != self._written:
+            self.async_write_ha_state()
 
     def _apply(self, values: dict[str, Any]) -> bool:
         return False

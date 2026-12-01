@@ -896,6 +896,100 @@ for (const lang of ["en", "de"]) {
     expect("the new module has the heard address", panel._in.bus.draft?.module.first_address, 7);
     expect("the drawer is open", !!root.querySelector("#installation aside.bv-drawer"), true);
   });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // the bus drawer: a refused save keeps what was typed, a discarded draft does not come back
+    await view("installation");
+    root.querySelector('#installation [data-in-view="bus"]').click();
+    await settle();
+    const module = panel._bv().modules[0];
+    await panel._bvOpen("module", module.id);
+    const name = () => root.querySelector('#installation [data-bv-form] [data-bvf="name"]');
+    name().value = "Eingegeben";
+    const realCall = panel._hass.callWS;
+    panel._hass.callWS = async (msg) => {
+      if (msg.type === "enocean_eltako/installation/set") throw { code: "other" };
+      return realCall.call(panel._hass, msg);
+    };
+    await panel._bvSaveModule();
+    panel._hass.callWS = realCall;
+    expect("a refused save keeps the typed name", name()?.value, "Eingegeben");
+    panel._in.bus.draft = { key: module.id, module: { ...module, name: "Entwurf" } };
+    panel._in.bus.dirty = true;
+    panel._bvAsk = async () => true; // "Discard"
+    expect("discarding is allowed", await panel._bvGuard(), true);
+    expect("a discarded draft is gone", panel._in.bus.draft, null);
+  });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // the installation view: bulk edit and links
+    await view("installation");
+    const gw = panel._in.doc.gateways[0];
+    const device = gw.devices[0];
+    // a failed save (no reply) must not show the new value
+    const before = device.circuit;
+    panel._instSend = async () => null;
+    panel._in.selected = new Set([`${gw.entry_id}|${device.key}`]);
+    const field = document.createElement("select");
+    field.dataset.inBulkField = "";
+    field.innerHTML = '<option value="circuit">circuit</option>';
+    const value = document.createElement("input");
+    value.dataset.inBulkValue = "";
+    value.value = "NEU";
+    root.append(field, value);
+    await panel._instBulk();
+    field.remove();
+    value.remove();
+    expect("a failed bulk edit does not show the new value", device.circuit, before);
+    // links: a name-only actuator keeps its name, quick writes do not lose each other
+    let stored = gw.links.filter((l) => l.source === "entered");
+    panel._instSetLinks = async (g, next) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      stored = next;
+      return true;
+    };
+    panel._loadInstallation = async () => {
+      gw.links = [...gw.links.filter((l) => l.source !== "entered"), ...stored.map((l) => ({ ...l, source: "entered" }))];
+    };
+    const one = { id: "n1", from_id: "00-00-00-21", from_name: "", to_key: "", to_name: "A", role: "", learn: "" };
+    const two = { id: "n2", from_id: "00-00-00-22", from_name: "", to_key: "", to_name: "B", role: "", learn: "" };
+    const first = stored.length;
+    await Promise.all([panel._instLinkWrite(gw.entry_id, (e) => [...e, one]), panel._instLinkWrite(gw.entry_id, (e) => [...e, two])]);
+    expect("two quick link writes both stay", stored.length, first + 2);
+    const sender = panel._instLinkModel(gw).senders[0];
+    const form = document.createElement("form");
+    form.dataset.inGw = gw.entry_id;
+    form.dataset.inLinkmode = "sender";
+    form.dataset.inLinkform = `s|${sender.key}`;
+    form.innerHTML = '<input data-in-new="other" value="a|name|Garage"><input data-in-new="role" value=""><input data-in-new="learn" value=""><input data-in-new="id" value=""><input data-in-new="name" value="">';
+    await panel._instLinkAdd(form);
+    expect("a link to an actuator known by name only keeps the name", stored.at(-1)?.to_name, "Garage");
+    expect("and has no key", stored.at(-1)?.to_key, "");
+  });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // the takeover goes to the gateway the devices were chosen for, even if another is picked meanwhile
+    await view("takeover");
+    const tk = panel._tk;
+    const seen = [];
+    const realCall = panel._hass.callWS;
+    panel._hass.callWS = async (msg) => {
+      if (msg.type.startsWith("enocean_eltako/takeover/run") || msg.type.endsWith("/carry")) {
+        seen.push([msg.type, msg.entry_id]);
+        tk.entry = "other-gateway"; // chosen while the call is on its way
+      }
+      return realCall.call(panel._hass, msg);
+    };
+    const asked = tk.entry;
+    tk.carry = new Set(["area"]);
+    tk.selected = new Set(panel._tkPickable().map((d) => d.id));
+    await panel._takeOver();
+    panel._hass.callWS = realCall;
+    expect("something was sent", seen.length > 0, true);
+    expect("every call names the gateway it was started for", seen.every(([, entry]) => entry === asked), true);
+  });
+  await check(`lang=${lang}`, async ({ expect }) => {
+    const { cleanPrefs, DEFAULTS } = await import(new URL("../custom_components/enocean_eltako/frontend/theme.js?v=render", import.meta.url).href);
+    expect("a stored look named like an object property is not a scheme", cleanPrefs({ scheme: "toString", size: "constructor" }).scheme, DEFAULTS.scheme);
+    expect("nor a size", cleanPrefs({ scheme: "toString", size: "constructor" }).size, DEFAULTS.size);
+  });
   await check(`lang=${lang}&empty`, async ({ root, view, expect }) => {
     await view("telegrams");
     expect("add-a-gateway action", !!root.querySelector("#cards [data-open-integration]"), true);

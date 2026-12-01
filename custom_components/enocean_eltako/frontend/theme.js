@@ -45,9 +45,9 @@ export const DEFAULTS = { scheme: "ocean", mode: "auto", size: "normal" };
 export function cleanPrefs(raw) {
   const p = raw && typeof raw === "object" ? raw : {};
   return {
-    scheme: p.scheme in SCHEMES ? p.scheme : DEFAULTS.scheme,
+    scheme: typeof p.scheme === "string" && Object.hasOwn(SCHEMES, p.scheme) ? p.scheme : DEFAULTS.scheme,
     mode: MODES.includes(p.mode) ? p.mode : DEFAULTS.mode,
-    size: p.size in SIZES ? p.size : DEFAULTS.size,
+    size: typeof p.size === "string" && Object.hasOwn(SIZES, p.size) ? p.size : DEFAULTS.size,
   };
 }
 

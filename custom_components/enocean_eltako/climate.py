@@ -267,6 +267,7 @@ class ThermostatClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
     """A switching actuator channel with its own thermostat (Home Assistant regulates)."""
 
     _attr_translation_key = "thermostat"
+    _written: tuple[Any, ...] | None = None
     _attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
@@ -310,10 +311,21 @@ class ThermostatClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         for issue_id in self._issue_ids.values():
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
+    def _shown(self) -> tuple[Any, ...]:
+        return (self.state, self.available, self.state_attributes, self.extra_state_attributes)
+
+    @callback
+    def _async_write_ha_state(self) -> None:
+        # async_write_ha_state is final: this is what it calls. Whatever wrote the state, this
+        # is what Home Assistant has now
+        self._written = self._shown()
+        super()._async_write_ha_state()
+
     @callback
     def _changed(self) -> None:
         self._sync_issues()
-        self.async_write_ha_state()
+        if self._shown() != self._written:  # else: the controller changed something not shown
+            self.async_write_ha_state()
 
     @callback
     def _sync_issues(self) -> None:
