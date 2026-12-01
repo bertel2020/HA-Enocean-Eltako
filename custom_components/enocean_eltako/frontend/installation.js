@@ -134,7 +134,7 @@ const saveGroup = (group) => {
 
 // the view's state when the panel starts
 export const installationState = () => ({
-  doc: null, error: false, tab: "devices", view: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPg: 0, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", linkFilter: "all", linkSource: "all", linkAdd: "", testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
+  doc: null, error: false, tab: "devices", view: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", linkFilter: "all", linkSource: "all", linkAdd: "", testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
 });
 
 export const INSTALLATION_STYLE = `
@@ -1159,7 +1159,7 @@ export const installation = {
     // one table for all gateways; the gateway is a tag, or the group
     const found = gateways(state.doc).flatMap((gw) => [...gw.devices, ...psus(gw)].filter(pass).map((d) => ({ gw, d })));
     const columns = enabled.filter((f) => found.some(({ d }) => applies(d, f)));
-    const sortValue = (d) => String(state.devSort === "name" ? d.name : state.devSort === "area" ? d.area : d[state.devSort] ?? "");
+    const sortValue = (d) => String((state.devSort === "name" ? d.name : state.devSort === "area" ? d.area : d[state.devSort]) ?? ""); // no area: empty, not "null"
     found.sort((a, b) => {
       const x = sortValue(a.d);
       const y = sortValue(b.d);
@@ -1362,21 +1362,23 @@ export const installation = {
       const rows = a.links.length ? shown.map((l) => this._instLinkRow(gw, l, model, "actuator")).join("") : `<div class="lnone">${esc(L.noLink)}</div>`;
       return `<div class="lcard" data-k="${a.device ? kindOf(a.device) : "aktor"}">${head}${rows}${this._instLinkAddForm(gw, model, key, "actuator")}</div>`;
     }).filter(Boolean);
-    return this._instLinkPage(cards);
+    return this._instLinkPage(cards, gw);
   },
 
-  _instLinkPage(cards) {
+  _instLinkPage(cards, gw) {
     // the cards of one gateway, one page at a time
     const t = this._t;
     const state = this._in;
     const L = t.inst.links;
     if (!cards.length) return `<div class="none">${esc(L.none)}</div>`;
     const pages = Math.max(1, Math.ceil(cards.length / state.linkPs));
-    state.linkPg = Math.min(state.linkPg, pages - 1);
-    const from = state.linkPg * state.linkPs;
+    // each gateway keeps its own page: paging one must not move the others
+    const pg = Math.min(state.linkPgs[gw.entry_id] ?? 0, pages - 1);
+    state.linkPgs[gw.entry_id] = pg;
+    const from = pg * state.linkPs;
     const page = cards.slice(from, from + state.linkPs);
     const sizes = [25, 50, 100].map((n) => `<option${state.linkPs === n ? " selected" : ""}>${n}</option>`).join("");
-    const pager = `<div class="spager" style="border:1px solid var(--line);border-radius:12px"><span>${esc(t.inst.sid.range(from + 1, from + page.length, cards.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-linkps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-linkpg="-1"${state.linkPg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(state.linkPg + 1, pages))}</span><button class="chip" data-in-linkpg="1"${state.linkPg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
+    const pager = `<div class="spager" style="border:1px solid var(--line);border-radius:12px"><span>${esc(t.inst.sid.range(from + 1, from + page.length, cards.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-linkps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-linkpg="-1" data-in-linkgw="${esc(gw.entry_id)}"${pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(pg + 1, pages))}</span><button class="chip" data-in-linkpg="1" data-in-linkgw="${esc(gw.entry_id)}"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
     return page.join("") + pager;
   },
 
@@ -1397,7 +1399,7 @@ export const installation = {
       const head = `<div class="lhead"><div><b>${x.device ? `<a data-in-goto="${esc(x.device.key)}">${esc(title)}</a>` : esc(title)}</b></div><span class="grow"></span>${wallWithoutDevice(x) || (x.kind === "entered" && !x.device && x.id) ? `<button class="chip" data-in-walldoc="${esc(x.id)}" data-in-gw="${esc(gw.entry_id)}" title="${esc(L.documentHint)}">${esc(L.document)}</button>` : ""}<button class="chip" data-in-linkadd="${esc(key)}">${esc(L.addActuator)}</button></div>`;
       return `<div class="lcard" data-k="${x.device ? kindOf(x.device) : x.kind === "ha" ? "virt" : "taster"}">${head}${shown.map((l) => this._instLinkRow(gw, l, model, "sender")).join("")}${this._instLinkAddForm(gw, model, key, "sender")}</div>`;
     });
-    return this._instLinkPage(cards.filter(Boolean));
+    return this._instLinkPage(cards.filter(Boolean), gw);
   },
 
   _instLinkMatrix(gw, model) {
@@ -1417,10 +1419,12 @@ export const installation = {
     // every event of every gateway with the device name split from its detail, newest first
     return gateways(this._in.doc)
       .flatMap((gw) => gw.log.map((e) => {
-        const at = (e.detail || "").indexOf(": ");
+        const d = gw.devices.find((x) => e.device && x.note_key === e.device);
+        // the device's own name first: a title that contains ": " must not be cut in the middle
+        const own = d && (e.detail || "").startsWith(`${d.name}: `) ? d.name.length : -1;
+        const at = own >= 0 ? own : (e.detail || "").indexOf(": ");
         const name = at > 0 ? e.detail.slice(0, at) : e.device && at < 0 && e.kind !== "import" ? e.detail : "";
         const rest = at > 0 ? e.detail.slice(at + 2) : e.kind === "import" ? e.detail : "";
-        const d = gw.devices.find((x) => e.device && x.note_key === e.device);
         return { ...e, gateway: gw.title, entry_id: gw.entry_id, name, rest, goto: d?.key ?? "", ts: Date.parse(e.time) };
       }))
       .sort((a, b) => b.ts - a.ts);
@@ -1566,7 +1570,7 @@ export const installation = {
     const sndlinks = e.target.closest("[data-in-sndlinks]");
     if (sndlinks) {
       // a sender ID: the links it is in, by sender
-      Object.assign(state, { tab: "links", linkView: "sender", q: sndlinks.dataset.inSndlinks, linkFilter: "all", linkSource: "all", linkPg: 0 });
+      Object.assign(state, { tab: "links", linkView: "sender", q: sndlinks.dataset.inSndlinks, linkFilter: "all", linkSource: "all", linkPgs: {} });
       this._renderInstallation();
       return;
     }
@@ -1775,14 +1779,14 @@ export const installation = {
       if (d.inLinksort) Object.assign(state, state.linkSort === d.inLinksort ? { linkDir: -state.linkDir } : { linkSort: d.inLinksort, linkDir: 1 });
       else if (d.inLinklearn) state.linkLearn = !state.linkLearn;
       else if (d.inLinkreset) Object.assign(state, { linkFilter: "all", linkSource: "all", q: "" });
-      else state.linkPg = Math.max(0, state.linkPg + Number(d.inLinkpg));
+      else state.linkPgs[d.inLinkgw] = Math.max(0, (state.linkPgs[d.inLinkgw] ?? 0) + Number(d.inLinkpg));
       this._renderInstallation();
       return;
     }
     const linkFilter = e.target.closest("[data-in-linkfilter]");
     if (linkFilter) {
       state.linkFilter = state.linkFilter === linkFilter.dataset.inLinkfilter ? "all" : linkFilter.dataset.inLinkfilter;
-      state.linkPg = 0;
+      state.linkPgs = {};
       this._renderInstallation();
       return;
     }
@@ -1936,7 +1940,7 @@ export const installation = {
     }
     const linkps = e.target.closest("[data-in-linkps]");
     if (linkps) {
-      Object.assign(this._in, { linkPs: Number(linkps.value), linkPg: 0 });
+      Object.assign(this._in, { linkPs: Number(linkps.value), linkPgs: {} });
       this._renderInstallation();
       return;
     }

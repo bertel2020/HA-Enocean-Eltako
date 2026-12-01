@@ -990,6 +990,50 @@ for (const lang of ["en", "de"]) {
     expect("a stored look named like an object property is not a scheme", cleanPrefs({ scheme: "toString", size: "constructor" }).scheme, DEFAULTS.scheme);
     expect("nor a size", cleanPrefs({ scheme: "toString", size: "constructor" }).size, DEFAULTS.size);
   });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // small things of the installation view and the takeover
+    await view("installation");
+    // the link pages: every gateway has its own
+    panel._in.linkPs = 1;
+    panel._in.linkPgs = { gw1: 2 };
+    const cards = ["<i>a</i>", "<i>b</i>", "<i>c</i>"];
+    expect("the page of the first gateway", panel._instLinkPage(cards, { entry_id: "gw1" }).startsWith("<i>c</i>"), true);
+    expect("another gateway starts on its first page", panel._instLinkPage(cards, { entry_id: "gw2" }).startsWith("<i>a</i>"), true);
+    // the log: a device title with ": " in it is not cut in the middle
+    const gw = panel._in.doc.gateways[0];
+    gw.devices.push({ ...gw.devices[0], name: "Bad: Spiegel", key: "subZ", note_key: "05-00-00-ZZ" });
+    gw.log.push({ time: new Date().toISOString(), kind: "teach_in", device: "05-00-00-ZZ", detail: "Bad: Spiegel: central" });
+    const row = panel._instLogRows().find((e) => e.device === "05-00-00-ZZ");
+    expect("the log keeps a title with a colon whole", `${row?.name}|${row?.rest}`, "Bad: Spiegel|central");
+    // the sort by area: a device without an area is last, not between "K" and "O" as "null"
+    gw.devices.push({ ...gw.devices[0], name: "Ohne Bereich", key: "subY", note_key: "05-00-00-YY", area: null });
+    gw.devices.push({ ...gw.devices[0], name: "Im Zimmer", key: "subX", note_key: "05-00-00-XX", area: "Zimmer" }); // sorts after "null"
+    Object.assign(panel._in, { group: "", devSort: "area", devDir: 1 });
+    panel._renderInstallation();
+    const shown = [...root.querySelectorAll("#installation .itable tbody tr td.name")].map((td) => td.textContent.trim());
+    const at = (name) => shown.findIndex((text) => text.startsWith(name));
+    const lastWithArea = Math.max(...gw.devices.filter((d) => d.area).map((d) => at(d.name)));
+    expect("a device without an area sorts after those with one", at("Ohne Bereich") > lastWithArea, true);
+  });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // a refused strategy change leaves no option chosen
+    await view("takeover");
+    panel._tk.tab = "release";
+    panel._renderTakeover();
+    const realCall = panel._hass.callWS;
+    panel._hass.callWS = async (msg) => {
+      if (msg.type === "enocean_eltako/takeover/strategy") throw { code: "unknown" };
+      return realCall.call(panel._hass, msg);
+    };
+    const radio = root.querySelector('[data-tk-strategy="new"]');
+    if (radio) {
+      radio.checked = true;
+      radio.dispatchEvent(new Event("change", { bubbles: true }));
+      await settle();
+      expect("after a refused change no option is shown as chosen", root.querySelector("[data-tk-strategy]:checked"), null);
+    }
+    panel._hass.callWS = realCall;
+  });
   await check(`lang=${lang}&empty`, async ({ root, view, expect }) => {
     await view("telegrams");
     expect("add-a-gateway action", !!root.querySelector("#cards [data-open-integration]"), true);

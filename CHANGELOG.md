@@ -32,9 +32,12 @@
 - **Panel, takeover:** the devices go to the gateway they were chosen for, even if another gateway is picked while the call is running.
 - **Panel, look:** a stored look with a value such as `toString` is replaced by the default instead of being accepted.
 - **Thermostat entities:** the extra entities (run time, heating, blocked) write their state only when what they show has changed, not on every change of the controller.
+- **Panel, installation view:** each gateway keeps its own page in the links list; the sort by area puts devices without an area last instead of sorting them as the text "null"; the event log no longer cuts a device title that contains a colon in the middle.
+- **Panel, takeover:** after a refused change of the strategy the option that was clicked is no longer shown as chosen.
 
 ### Changed
 
+- **Documentation, learn functions:** [teach_in.md](docs/teach_in.md) has a column for the FUD61NPN radio dimmer (manual 30100835-9): which position of the lower rotary switch belongs to which teach-in button, and that on the FUD61NPN the upper switch goes to LRN.
 - **Requirements:** the integration needs Home Assistant 2026.9.0 or newer (`hacs.json` said 2025.3.0). It uses `probatio` (core since 2026.9), the `SerialPortSelector` and `serialx` of the `usb` integration (core since 2026.5). HACS no longer offers it for older versions, where it would not load.
 
 ## 1.16.0 - 2026-12-01

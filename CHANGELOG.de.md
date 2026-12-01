@@ -32,9 +32,12 @@
 - **Panel, Übernahme:** die Geräte gehen an das Gateway, für das sie gewählt wurden, auch wenn während des Aufrufs ein anderes Gateway gewählt wird.
 - **Panel, Aussehen:** ein gespeichertes Aussehen mit einem Wert wie `toString` wird durch den Standard ersetzt, statt angenommen zu werden.
 - **Thermostat-Entitäten:** die zusätzlichen Entitäten (Laufzeit, Heizen, Gesperrt) schreiben ihren Zustand nur, wenn sich ändert, was sie zeigen, nicht bei jeder Änderung des Reglers.
+- **Panel, Installationsansicht:** jedes Gateway behält in der Verknüpfungsliste seine eigene Seite; die Sortierung nach Bereich stellt Geräte ohne Bereich ans Ende, statt sie als Text „null“ einzusortieren; das Ereignisprotokoll schneidet einen Gerätetitel mit Doppelpunkt nicht mehr in der Mitte durch.
+- **Panel, Übernahme:** nach einer abgelehnten Änderung der Strategie wird die angeklickte Option nicht mehr als gewählt gezeigt.
 
 ### Geändert
 
+- **Dokumentation, Einlernfunktionen:** [teach_in.de.md](docs/teach_in.de.md) hat eine Spalte für den Funk-Dimmer FUD61NPN (Anleitung 30100835-9): welche Stellung des unteren Drehschalters zu welchem Einlern-Button gehört, und dass beim FUD61NPN der obere Drehschalter auf LRN steht.
 - **Voraussetzung:** die Integration braucht Home Assistant 2026.9.0 oder neuer (`hacs.json` nannte 2025.3.0). Sie nutzt `probatio` (im Kern seit 2026.9) sowie den `SerialPortSelector` und `serialx` der Integration `usb` (im Kern seit 2026.5). HACS bietet sie für ältere Versionen nicht mehr an, auf denen sie nicht laden würde.
 
 ## 1.16.0 - 2026-12-01

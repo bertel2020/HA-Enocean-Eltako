@@ -989,6 +989,8 @@ export const takeover = {
       this._notice(this._t.tkErrors[err.code] || this._t.tkErrors.unknown);
     }
     this._renderTakeover();
+    // the radio the user clicked keeps its state when the markup is unchanged: show what is stored
+    for (const radio of this.shadowRoot.querySelectorAll("[data-tk-strategy]")) radio.checked = radio.dataset.tkStrategy === (tk.mapping?.strategy || "");
     this._checkTakeover();
   },
 

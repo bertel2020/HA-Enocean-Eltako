@@ -1400,7 +1400,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       const devLinks = e.target.closest("[data-dev-links]");
       if (devLinks) {
         // the links of this device: its card in the Installation's links tab
-        Object.assign(this._in, { tab: "links", linkView: "actuator", q: devLinks.dataset.devLinks, linkFilter: "all", linkSource: "all", linkPg: 0 });
+        Object.assign(this._in, { tab: "links", linkView: "actuator", q: devLinks.dataset.devLinks, linkFilter: "all", linkSource: "all", linkPgs: {} });
         this._setView("installation");
         return;
       }
