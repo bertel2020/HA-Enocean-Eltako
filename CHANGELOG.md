@@ -2,6 +2,15 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## Unreleased
+
+### Fixed
+
+- **Switches, lights, covers with a rocker sender:** the press of a rocker button is no longer repeated by the send queue when the actuator's status is missing. A repeat arrived without its release: a dimmer ramped, a toggling rocker flipped back and forth.
+- **Meters:** a held-back far-too-high reading is now also taken when the next telegram carries a slightly higher value (a meter that keeps counting), not only the identical one. Before, the sensor could stay frozen with a warning per telegram.
+- **Meters:** the sum of both tariffs holds back a single far-too-high reading like the tariff sensors do, instead of storing it and dropping every real reading after it.
+- **Covers with a direction rocker:** a second open or close command during the run no longer stops the cover, and Stop works for a run started at the wall switch (known from the actuator's moving status).
+
 ## 1.15.1 - 2026-11-29
 
 ### Fixed

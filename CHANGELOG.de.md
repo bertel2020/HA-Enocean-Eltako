@@ -2,6 +2,15 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## Unreleased
+
+### Behoben
+
+- **Schalter, Lichter, Rollläden mit Wippen-Sender:** der Tastendruck einer Wippe wird von der Sendewarteschlange nicht mehr wiederholt, wenn die Statusmeldung des Aktors fehlt. Eine Wiederholung kam ohne Loslassen an: ein Dimmer fuhr hoch oder runter, eine umschaltende Wippe sprang hin und her.
+- **Zähler:** ein zurückgehaltener, viel zu hoher Wert wird jetzt auch übernommen, wenn das nächste Telegramm einen leicht höheren Wert trägt (ein Zähler, der weiterzählt), nicht nur bei genau demselben. Bisher konnte der Sensor mit einer Warnung pro Telegramm eingefroren bleiben.
+- **Zähler:** die Summe beider Tarife hält einen einzelnen viel zu hohen Wert wie die Tarif-Sensoren zurück, statt ihn zu speichern und jeden echten Wert danach zu verwerfen.
+- **Rollläden mit Richtungswippe:** ein zweiter Auf- oder Zu-Befehl während der Fahrt hält den Rollladen nicht mehr an, und Stopp funktioniert auch für eine am Wandschalter gestartete Fahrt (bekannt aus dem Fahrt-Status des Aktors).
+
 ## 1.15.1 - 2026-11-29
 
 ### Behoben

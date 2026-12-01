@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -127,6 +128,7 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
         ] or list(device.senders)
         self._cancel_stop: Callable[[], None] | None = None
         self._rocker_direction: bytes | None = None
+        self._rocker_pressed = 0.0  # monotonic time of the press that set _rocker_direction
         self._anchored = asyncio.Event()
         self._interrupt = asyncio.Event()  # a stop or a new command ends the wait for an anchor
         self._last_calibrated: str | None = None
@@ -179,9 +181,9 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
         for profile in self._via:
             if profile == CONTROLLER.id:
                 self._device.send(shutter.encode_command(shutter.STOP), profile=profile, key="move")
-            elif self._rocker_direction is not None:
+            elif (direction := self._moving_button()) is not None:
                 # the same direction again stops a cover moved by the direction rocker
-                self._device.press(profile, self._rocker_direction)
+                self._device.press(profile, direction)
         self._rocker_direction = None
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
@@ -279,10 +281,30 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
                     key="move",
                 )
             else:
-                self._rocker_direction = self._device.rocker_button(command == shutter.UP)
-                self._device.press(profile, self._rocker_direction)
+                button = self._device.rocker_button(command == shutter.UP)
+                # the same direction again would stop a cover that already moves that way
+                if self._moving_button() != button:
+                    self._device.press(profile, button)
+                self._rocker_direction = button
+                self._rocker_pressed = time.monotonic()
                 if not full:
                     self._cancel_stop = async_call_later(self.hass, seconds, self._timed_stop)
+
+    def _moving_button(self) -> bytes | None:
+        """The rocker button for the direction the cover moves in now, None when it stands.
+
+        From our own last press (as long as a run of that direction can still last) or from
+        the actuator's moving status, so a run started elsewhere is known too.
+        """
+        if self._rocker_direction is not None:
+            up = self._rocker_direction == self._device.rocker_button(True)
+            if time.monotonic() - self._rocker_pressed < self.position.full_run_time(up):
+                return self._rocker_direction
+        if self._attr_is_opening:
+            return self._device.rocker_button(True)
+        if self._attr_is_closing:
+            return self._device.rocker_button(False)
+        return None
 
     @callback
     def _timed_stop(self, _now: Any) -> None:

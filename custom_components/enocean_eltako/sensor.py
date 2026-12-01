@@ -701,7 +701,7 @@ class EnOceanSensor(EnOceanEntity, RestoreSensor):
             step = float(value) - float(cast(Any, self._attr_native_value))
         except (TypeError, ValueError):
             return False
-        if step <= limit or self._pending_jump == value:
+        if _jump_confirmed(self._pending_jump, value, limit, step):
             return False
         self._pending_jump = value
         _LOGGER.warning(
@@ -712,6 +712,22 @@ class EnOceanSensor(EnOceanEntity, RestoreSensor):
             self._attr_native_value,
         )
         return True
+
+
+def _jump_confirmed(pending: Any, value: Any, limit: float, step: float) -> bool:
+    """A reading is taken when its step is small, or when it follows the held reading.
+
+    The follow-up may be the same value or a slightly higher one (a meter that keeps counting
+    after a long gap); a lower or far higher one is another outlier and is held again.
+    """
+    if step <= limit:
+        return True
+    if pending is None:
+        return False
+    try:
+        return bool(0 <= float(value) - float(pending) <= limit)
+    except (TypeError, ValueError):
+        return bool(pending == value)
 
 
 def _decreases(current: Any, new: Any) -> bool:
@@ -807,6 +823,7 @@ class MeterTotalSensor(EnOceanEntity, RestoreSensor):
     def __init__(self, device: EnOceanDevice) -> None:
         super().__init__(device, "energy_total")
         self._tariffs: dict[int, float] = {}
+        self._pending: dict[int, float] = {}  # a far-too-high reading per tariff, held back
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -825,8 +842,22 @@ class MeterTotalSensor(EnOceanEntity, RestoreSensor):
         if values.get("DT") != 0 or values.get("TI") not in (0, 1):
             return False
         tariff, reading = values["TI"], round(values["MR"], 3)
-        if reading < self._tariffs.get(tariff, 0):
+        last = self._tariffs.get(tariff)
+        if last is not None and reading < last:
             return False
+        if last is not None:
+            limit = _JUMP_LIMIT[UnitOfEnergy.KILO_WATT_HOUR]
+            if not _jump_confirmed(self._pending.get(tariff), reading, limit, reading - last):
+                self._pending[tariff] = reading
+                _LOGGER.warning(
+                    "%s: tariff %s reading %s is far above %s, waiting for confirmation",
+                    self.entity_id,
+                    tariff,
+                    reading,
+                    last,
+                )
+                return False
+        self._pending.pop(tariff, None)
         self._tariffs[tariff] = reading
         total = round(sum(self._tariffs.values()), 3)
         if total == self._attr_native_value:

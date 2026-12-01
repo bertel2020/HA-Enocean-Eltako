@@ -3261,3 +3261,127 @@ async def test_impulse_actuator_is_a_button(hass: HomeAssistant, gateway) -> Non
     _push(server, 0x05, b"\x50", 0x05000035, 0x30)  # and falls back after the off delay
     await _settle(hass)
     assert hass.states.get(relay).state == "off"
+
+
+_ROCKER_COVER = [
+    _subentry(
+        "cover",
+        "05-00-00-26",
+        "Rollladen Rocker",
+        senders=[{"profile": "direction_rocker", "sender_id": "FF-B7-44-96"}],
+        routing="direction_rocker",
+        time_opens=20,
+        time_closes=20,
+    )
+]
+
+
+@pytest.mark.parametrize("gateway", [_ROCKER_COVER], indirect=True)
+async def test_rocker_cover_repeated_command_does_not_stop(hass: HomeAssistant, gateway) -> None:
+    """The same direction again stops a rocker-driven cover: a second open must not press."""
+    _entry, server = gateway
+    entity_id = _entity(hass, "cover", f"{BASE}_05-00-00-26_1_cover")
+    up = esp2.encode_radio(RadioTelegram(Rorg.RPS, b"\x70", 0xFFB74496, 0x30))
+    down = esp2.encode_radio(RadioTelegram(Rorg.RPS, b"\x50", 0xFFB74496, 0x30))
+    for _ in range(2):
+        await hass.services.async_call("cover", "open_cover", {"entity_id": entity_id})
+        await _settle(hass)
+    assert bytes(server.received).count(up) == 1
+    await hass.services.async_call("cover", "close_cover", {"entity_id": entity_id})
+    await _settle(hass)
+    assert down in bytes(server.received)  # the other direction still reverses
+
+
+@pytest.mark.parametrize("gateway", [_ROCKER_COVER], indirect=True)
+async def test_rocker_cover_stop_after_run_started_elsewhere(hass: HomeAssistant, gateway) -> None:
+    """A run started at the wall switch is known from the moving status: Stop presses its button."""
+    _entry, server = gateway
+    entity_id = _entity(hass, "cover", f"{BASE}_05-00-00-26_1_cover")
+    _push(server, 0x05, b"\x01", 0x05000026)  # moving up
+    await _settle(hass)
+    server.received.clear()
+    await hass.services.async_call("cover", "stop_cover", {"entity_id": entity_id})
+    await _settle(hass)
+    assert esp2.encode_radio(RadioTelegram(Rorg.RPS, b"\x70", 0xFFB74496, 0x30)) in bytes(
+        server.received
+    )
+
+
+@pytest.mark.parametrize(
+    "gateway",
+    [
+        [
+            _subentry(
+                "switch",
+                "05-10-A2-B8",
+                "Licht Flur",
+                senders=[{"profile": "rocker", "sender_id": "FF-B7-44-97"}],
+                platform="light",
+            )
+        ]
+    ],
+    indirect=True,
+)
+async def test_rocker_press_is_not_retried(hass: HomeAssistant, gateway) -> None:
+    """A repeated press would arrive without its release: the queue must not repeat it."""
+    entry, _server = gateway
+    queue = entry.runtime_data.queue
+    seen: list[tuple[int, int]] = []
+    submit = queue.submit
+
+    def spy(telegram, priority, **kwargs):
+        seen.append((telegram.status, kwargs.get("retries", -1)))
+        return submit(telegram, priority, **kwargs)
+
+    queue.submit = spy
+    light = _entity(hass, "light", f"{BASE}_05-10-A2-B8_1_light")
+    await hass.services.async_call("light", "turn_on", {"entity_id": light})
+    await _settle(hass)
+    assert seen and all(retries == 0 for status, retries in seen if status == 0x30)
+
+
+@pytest.mark.parametrize(
+    "gateway", [[_subentry("meter", "05-00-00-13", "Proxon TWWP")]], indirect=True
+)
+async def test_meter_jump_follow_up_with_advancing_reading(hass: HomeAssistant, gateway) -> None:
+    """A held reading is taken when the next one is slightly higher: the meter kept counting."""
+    _entry, server = gateway
+    meter = 0x05000013
+    entity = _entity(hass, "sensor", f"{BASE}_05-00-00-13_1_energy")
+
+    async def send(data: str) -> float:
+        _push(server, 0x07, bytes.fromhex(data), meter)
+        await asyncio.sleep(0.25)
+        await _settle(hass)
+        return float(hass.states.get(entity).state)
+
+    assert await send("00100009") == pytest.approx(409.6)
+    assert await send("00200009") == pytest.approx(409.6)  # 819.2 kWh: held back
+    assert await send("00200109") == pytest.approx(819.3)  # slightly higher: the meter moved on
+
+
+@pytest.mark.parametrize(
+    "gateway", [[_subentry("meter", "05-00-00-13", "Proxon TWWP")]], indirect=True
+)
+async def test_meter_total_holds_back_a_jump(hass: HomeAssistant, gateway) -> None:
+    """The tariff sum follows the per-tariff sensor: one far-too-high reading is not stored."""
+    _entry, server = gateway
+    meter = 0x05000013
+    prefix = f"{BASE}_05-00-00-13_1"
+    er.async_get(hass).async_update_entity(
+        _entity(hass, "sensor", f"{prefix}_energy_total"), disabled_by=None
+    )
+    server.connected.clear()
+    await hass.config_entries.async_reload(_entry.entry_id)
+    await hass.async_block_till_done()
+    await server.connected.wait()
+
+    async def send(data: str) -> float:
+        _push(server, 0x07, bytes.fromhex(data), meter)
+        await asyncio.sleep(0.25)
+        await _settle(hass)
+        return float(hass.states.get(_entity(hass, "sensor", f"{prefix}_energy_total")).state)
+
+    assert await send("00100009") == pytest.approx(409.6)
+    assert await send("10000009") == pytest.approx(409.6)  # 104857.6 kWh: held back
+    assert await send("00100109") == pytest.approx(409.7)  # real readings still count

@@ -460,8 +460,12 @@ class EnOceanDevice:
         destination: int = BROADCAST,
         rorg: int | None = None,
         target_on: bool | None = None,
+        retries: int | None = None,
     ) -> None:
         """Queue a telegram from the sender ID of a profile without waiting for the actuator.
+
+        retries: how often the queue repeats it when no status answers; None = the default
+        (none for covers and impulses, whose command must not be repeated).
 
         target_on: the relay state the command asks for. A switching status that reports the
         other state (the late answer to an earlier, replaced command) does not confirm it.
@@ -479,7 +483,8 @@ class EnOceanDevice:
             )
         data = self._with_lock(data, profile)
         # a run command or an impulse that is repeated moves the cover / the door again
-        retries = 0 if self.model.kind == "cover" or self.impulse else MAX_RETRIES
+        if retries is None:
+            retries = 0 if self.model.kind == "cover" or self.impulse else MAX_RETRIES
         sender_id = self.senders[profile]
         rorg = rorg or self.model.sender_profile(profile).rorg
         telegram = RadioTelegram(rorg, data, sender_id, status, destination)
@@ -613,13 +618,18 @@ class EnOceanDevice:
     def press(
         self, profile: str, button: bytes, *, confirm: bool = True, target_on: bool | None = None
     ) -> None:
-        """Rocker profile: press and release, like a PTM switch."""
+        """Rocker profile: press and release, like a PTM switch.
+
+        The press is never repeated by the queue: a repeat would arrive without its release
+        (a held button, or a toggling rocker flipping back and forth).
+        """
         self.send(
             button,
             profile=profile,
             status=ROCKER_STATUS_PRESSED,
             confirm=confirm,
             target_on=target_on,
+            retries=0,
         )
         self.send(bytes(1), profile=profile, status=ROCKER_STATUS_RELEASED, confirm=False)
 
