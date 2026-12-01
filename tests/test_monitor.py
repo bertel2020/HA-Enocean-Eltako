@@ -102,6 +102,37 @@ async def test_capture_writes_jsonl(hass: HomeAssistant, setup, tmp_path: Path):
     assert json.loads(lines[0])["data"] == "70"
 
 
+async def test_capture_rejects_an_unknown_gateway_and_never_reuses_a_file(
+    hass: HomeAssistant, setup, tmp_path: Path
+):
+    from homeassistant.exceptions import ServiceValidationError
+
+    entry, _server = setup
+    hass.config.config_dir = str(tmp_path)
+    with pytest.raises(ServiceValidationError):  # a typo would record nothing, silently
+        await hass.services.async_call(
+            DOMAIN,
+            "capture",
+            {"duration": 5, "config_entry_id": "nope"},
+            blocking=True,
+            return_response=True,
+        )
+    paths = set()
+    for _ in range(3):  # three captures started at once get three files
+        response = await hass.services.async_call(
+            DOMAIN,
+            "capture",
+            {"duration": 5, "config_entry_id": entry.entry_id},
+            blocking=True,
+            return_response=True,
+        )
+        paths.add(response["path"])
+    assert len(paths) == 3
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await hass.async_block_till_done()
+    assert all(Path(p).exists() for p in paths)
+
+
 async def test_diagnostics(hass: HomeAssistant, setup):
     entry, server = setup
     server.push(SWITCH)

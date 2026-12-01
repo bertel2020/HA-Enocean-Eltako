@@ -13,6 +13,7 @@ written down here (name, function).
 
 from __future__ import annotations
 
+import math
 import re
 import uuid
 from typing import Any
@@ -60,6 +61,8 @@ def _half(value: Any) -> float | None:
     try:
         number = float(value)
     except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):  # "nan" and "inf" are floats, but no position
         return None
     return number if number * 2 == int(number * 2) else None
 

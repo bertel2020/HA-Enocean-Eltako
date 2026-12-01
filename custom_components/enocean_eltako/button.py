@@ -130,11 +130,16 @@ class CalibrateButton(EnOceanEntity, ButtonEntity):
 
     def __init__(self, device: EnOceanDevice) -> None:
         super().__init__(device, "calibrate")
+        self._running = False
 
     async def async_press(self) -> None:
         """The run takes up to a full run and back: it goes on after the press returns, and
-        stops with the entry (reload, unload)."""
+        stops with the entry (reload, unload). A press during a run does nothing: a second
+        run would take the cover's mid-travel position as the one to return to."""
+        if self._running:
+            return
         if self._device.cover_entity is not None and self.platform.config_entry is not None:
+            self._running = True
             self.platform.config_entry.async_create_background_task(
                 self.hass, self._calibrate(), f"calibrate {self.entity_id}"
             )
@@ -145,6 +150,8 @@ class CalibrateButton(EnOceanEntity, ButtonEntity):
             await self._device.cover_entity.async_calibrate()
         except HomeAssistantError as err:
             _LOGGER.warning("Calibrating %s failed: %s", self._device.subentry.title, err)
+        finally:
+            self._running = False
 
     def _apply(self, values: dict[str, Any]) -> bool:
         return False

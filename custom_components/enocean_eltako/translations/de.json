@@ -347,6 +347,9 @@
     "room_controller_read_only": {
       "message": "Dieser Raumregler wird vor Ort bedient; sein Sollwert lässt sich nicht aus Home Assistant ändern."
     },
+    "unknown_entry": {
+      "message": "Das Gateway „{entry}“ ist kein eingerichtetes Enocean-Eltako-Gateway."
+    },
     "energy_not_loaded": {
       "message": "Das Energie-Dashboard ist in Home Assistant nicht eingerichtet. Öffne einmal Einstellungen → Dashboards → Energie und versuche es dann erneut."
     },

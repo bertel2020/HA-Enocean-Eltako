@@ -62,6 +62,18 @@ def silent_issue_id(entry_id: str) -> str:
     return f"gateway_silent_{entry_id}"
 
 
+def _names_path(data: Any, path: str) -> bool:
+    """Whether any text in the (nested) entry data is exactly this port: "/dev/ttyUSB1" is not
+    "/dev/ttyUSB10"."""
+    if isinstance(data, str):
+        return data == path
+    if isinstance(data, dict):
+        return any(_names_path(v, path) for v in data.values())
+    if isinstance(data, (list, tuple)):
+        return any(_names_path(v, path) for v in data)
+    return False
+
+
 @callback
 def port_users(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> list[str]:
     """Other loaded config entries that name the same port, and the old eltako integration."""
@@ -71,7 +83,7 @@ def port_users(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> list[str
         for other in hass.config_entries.async_entries()
         if other.entry_id != entry.entry_id
         and other.state is ConfigEntryState.LOADED
-        and (other.domain == OLD_DOMAIN or (path is not None and path in str(other.data)))
+        and (other.domain == OLD_DOMAIN or (path is not None and _names_path(other.data, path)))
     ]
 
 

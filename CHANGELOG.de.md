@@ -9,6 +9,10 @@
 - **Generische EEPs:** Profile mit Shortcuts, die sich nur in Groß- und Kleinschreibung unterscheiden (D2-01-17, D2-34-10, D2-41-00), geben zwei Sensoren nicht mehr denselben Schlüssel; der zweite wird nummeriert (`eep_temperature_2`) und bekommt eine eigene Entität. A5-20-04: Vorlauftemperatur / Sollwert (FTS) wird skaliert und hat die Einheit °C (20...80 °C, bei Auswahl Sollwert durch TS 10...30 °C) statt einer Rohzahl.
 - **Wandtaster:** ein verlorenes Loslass-Telegramm macht den Druck der nächsten Taste nicht mehr zum Doppeldruck, und ein Tippen mit anschließendem Halten innerhalb des Doppeldruck-Fensters behält das Tippen als kurzen Druck neben dem langen.
 - **Gefundene Geräte:** die Listen der geparkten Sender und ihrer Bezeichnungen werden in der Reihenfolge gespeichert, in der sie geändert wurden; ein langsames früheres Schreiben überschreibt keinen neueren Stand mehr.
+- **Rollläden:** erneutes Drücken der Kalibrierung während eines Kalibrierlaufs tut nichts; bisher nahm der zweite Lauf die Zwischenposition des Rollladens als Ziel für die Rückfahrt.
+- **Dienst `capture`:** eine unbekannte `config_entry_id` wird mit einer Meldung abgelehnt, statt nichts aufzuzeichnen; zwei gleichzeitig gestartete Aufzeichnungen bekommen verschiedene Dateien; eine Aufzeichnung, die durch das Beenden von Home Assistant abgebrochen wird, wird trotzdem geschrieben; und die Aufzeichnung endet bei 200.000 Telegrammen.
+- **Dokumentation (Panel):** eine Modulposition `nan` oder `inf` wird als ungültiger Platz abgelehnt, statt einen Fehler auszulösen, und ein Ortstext, der länger als das Ortsfeld der Notizen ist (120 Zeichen), wird für die Kopie in den Notizen gekürzt, statt sie veralten zu lassen.
+- **Reparaturen:** die Meldung „Verbindung instabil“ nennt einen anderen Eintrag nur dann als Mitnutzer des Ports, wenn er genau diesen Port nutzt, nicht `/dev/ttyUSB10` für `/dev/ttyUSB1`.
 
 ## 1.16.0 - 2026-12-01
 

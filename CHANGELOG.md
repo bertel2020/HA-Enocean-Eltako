@@ -9,6 +9,10 @@
 - **Generic EEPs:** profiles with shortcuts that differ only in letter case (D2-01-17, D2-34-10, D2-41-00) no longer give two sensors the same key; the second one is numbered (`eep_temperature_2`) and gets its own entity. A5-20-04: the feed temperature / set point (FTS) is scaled and has the unit °C (20...80 °C, or 10...30 °C when TS selects the set point) instead of a raw number.
 - **Wall switches:** a lost release telegram no longer turns the next button's press into a double press, and a tap followed by a hold within the double-press window keeps the tap as a short press next to the long press.
 - **Discovered devices:** the lists of parked senders and their labels are saved in the order they were changed, so a slow earlier write can no longer overwrite a newer state.
+- **Covers:** pressing the calibrate button again during a calibration run does nothing; before, the second run took the cover's mid-travel position as the one to return to.
+- **Service `capture`:** an unknown `config_entry_id` is rejected with a message instead of recording nothing; two captures started together get different files; a capture that is cut short by Home Assistant stopping is still written; and the recording stops at 200,000 telegrams.
+- **Documentation panel:** a module position of `nan` or `inf` is rejected as an invalid slot instead of raising an error, and a place text longer than the notes' location field (120 characters) is cut for the notes' copy instead of leaving it out of date.
+- **Repairs:** the "connection unstable" message names another entry as sharing the port only when it uses exactly that port, not `/dev/ttyUSB10` for `/dev/ttyUSB1`.
 
 ## 1.16.0 - 2026-12-01
 

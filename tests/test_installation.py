@@ -1034,3 +1034,39 @@ def test_bus_ranges_need_a_master_a_base_id_and_a_radio_access() -> None:
     ):
         installation.data = {"buses": [bus(**changed)]}
         assert installation.bus_ranges("e1") == [], changed
+
+
+def test_a_position_that_is_no_number_is_no_position() -> None:
+    from custom_components.enocean_eltako.installation_data import _half
+
+    assert _half("2.5") == 2.5 and _half(3) == 3
+    for bad in ("nan", "inf", "-inf", float("nan"), "x", None, 1.3):
+        assert _half(bad) is None
+
+
+def test_a_long_place_text_is_cut_for_the_notes_copy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The place (cabinet + row + slot) can be longer than the notes' field: the copy must still
+    follow, not stay stale because set_fields refuses the whole change."""
+    from types import SimpleNamespace
+
+    from custom_components.enocean_eltako import installation
+    from custom_components.enocean_eltako.notes import FIELDS
+
+    long_place = "K" * 150
+    blank = {"bus_address": "", "feedback_id": "", "bus_power": "", "location": ""}
+    monkeypatch.setattr(
+        installation,
+        "channel_values",
+        lambda d: {} if d is None else {("gw1", "k1"): {**blank, "location": long_place}},
+    )
+    monkeypatch.setattr(installation, "manual_values", lambda d: {})
+    monkeypatch.setattr(installation, "supply_values", lambda d: {})
+    written: list[dict] = []
+    notes = SimpleNamespace(
+        device=lambda key: dict(blank),
+        set_fields=lambda key, v: written.append(v) or True,
+        manual=[],
+    )
+    fake = SimpleNamespace(data={}, _notes=lambda entry_id: notes)
+    installation.Installation._mirror(fake, None, delete_manual=True)
+    assert written and written[0]["location"] == "K" * FIELDS["location"]

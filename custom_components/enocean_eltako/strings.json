@@ -347,6 +347,9 @@
     "room_controller_read_only": {
       "message": "This room controller is operated on site; its setpoint cannot be changed from Home Assistant."
     },
+    "unknown_entry": {
+      "message": "The gateway \"{entry}\" is not a set-up Enocean Eltako gateway."
+    },
     "energy_not_loaded": {
       "message": "The Energy dashboard is not set up in Home Assistant. Open Settings → Dashboards → Energy once, then try again."
     },

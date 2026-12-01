@@ -1944,6 +1944,15 @@ async def test_cover_calibrates_before_uncertain_move(hass: HomeAssistant, gatew
     )
     await asyncio.sleep(0.1)
     assert full_up in bytes(server.received)
+    # a second press during the run does nothing: it would return to the mid-travel position
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": _entity(hass, "button", f"{BASE}_05-00-00-24_1_calibrate")},
+        blocking=True,
+    )
+    await asyncio.sleep(0.1)
+    assert bytes(server.received).count(full_up) == 1
     await hass.config_entries.async_unload(_entry.entry_id)  # cancels the waiting run
 
 

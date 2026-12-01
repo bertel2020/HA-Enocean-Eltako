@@ -44,7 +44,7 @@ from .installation_data import (
     sync_manual,
     sync_supplies,
 )
-from .notes import SAVE_DELAY, Notes, device_key
+from .notes import FIELDS, SAVE_DELAY, Notes, device_key
 from .protocol.bus.observe import Heard, answers, base_candidates
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
@@ -206,7 +206,10 @@ class Installation:
             if old.get((entry_id, key)) == want or (notes := self._notes(entry_id)) is None:
                 continue
             have = notes.device(key)
-            if changed := {f: want[f] for f in MIRROR_FIELDS if f in want and have[f] != want[f]}:
+            # the notes' fields are shorter than the place text (cabinet + row + slot): cut, as
+            # set_fields would refuse the whole change otherwise and the copy would go stale
+            wanted = {f: want[f][: FIELDS[f]] for f in MIRROR_FIELDS if f in want and f in FIELDS}
+            if changed := {f: v for f, v in wanted.items() if have[f] != v}:
                 notes.set_fields(key, changed)
         old_manual, new_manual = manual_values(before), manual_values(self.data)
         for entry_id in {e for e, _ in old_manual.keys() | new_manual.keys()}:

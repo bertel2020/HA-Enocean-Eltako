@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime
 from pathlib import Path
 from typing import cast
 
 import probatio as vol
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import (
+    Event,
     HomeAssistant,
     ServiceCall,
     ServiceResponse,
@@ -35,6 +38,10 @@ ATTR_YAML = "yaml"
 ATTR_OVERWRITE = "overwrite"
 ATTR_DURATION = "duration"
 ATTR_ENTRY_ID = "config_entry_id"
+MAX_CAPTURE_LINES = 200_000  # a busy bus for an hour must not fill the memory
+_LOGGER = logging.getLogger(__name__)
+
+_capture_paths: set[Path] = set()  # files of captures that are still recording
 
 CAPTURE_SCHEMA = vol.Schema(
     {
@@ -94,22 +101,50 @@ def async_setup_services(hass: HomeAssistant) -> None:
     async def capture(call: ServiceCall) -> ServiceResponse:
         """Record telegrams for `duration` seconds, then write them; returns the file path."""
         entry_id = call.data.get(ATTR_ENTRY_ID)
-        stamp = dt_util.now().strftime("%Y%m%d-%H%M%S")
+        if entry_id is not None and (
+            (known := hass.config_entries.async_get_entry(entry_id)) is None
+            or known.domain != DOMAIN
+        ):  # a typo would record nothing, silently
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_entry",
+                translation_placeholders={"entry": str(entry_id)},
+            )
+        now = dt_util.now()
+        stamp = f"{now.strftime('%Y%m%d-%H%M%S')}-{now.microsecond // 1000:03d}"
         path = Path(hass.config.path(DOMAIN, f"capture-{stamp}.jsonl"))
+        while path in _capture_paths or path.exists():  # two captures in the same millisecond
+            path = path.with_name(f"{path.stem}-x{path.suffix}")
+        _capture_paths.add(path)
         lines: list[str] = []
 
         @callback
         def record(entry: MonitorEntry) -> None:
-            if entry_id is None or entry.gateway == entry_id:
+            if entry_id is not None and entry.gateway != entry_id:
+                return
+            if len(lines) < MAX_CAPTURE_LINES:
                 lines.append(json.dumps(entry.as_dict()) + "\n")
+            elif len(lines) == MAX_CAPTURE_LINES:
+                lines.append("")  # once: the limit is reached, the rest is not recorded
+                _LOGGER.warning("Capture %s stops recording at %s telegrams", path, len(lines) - 1)
 
         unsubscribe = async_get_hub(hass).monitor.subscribe(record)
+        done = False
 
-        async def finish(_now: datetime) -> None:
+        async def finish(_event: Event | datetime | None = None) -> None:
+            nonlocal done
+            if done:
+                return
+            done = True
+            cancel_timer()
+            cancel_stop()
             unsubscribe()
-            await hass.async_add_executor_job(_write, path, lines)
+            _capture_paths.discard(path)
+            await hass.async_add_executor_job(_write, path, [x for x in lines if x])
 
-        async_call_later(hass, call.data[ATTR_DURATION], finish)
+        cancel_timer = async_call_later(hass, call.data[ATTR_DURATION], finish)
+        # Home Assistant stopping within the duration still writes what was recorded
+        cancel_stop = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, finish)
         return {"path": str(path)}
 
     async def add_energy_devices(call: ServiceCall) -> ServiceResponse:
