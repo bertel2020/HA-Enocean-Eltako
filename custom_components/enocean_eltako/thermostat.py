@@ -32,6 +32,7 @@ from typing import Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
@@ -52,6 +53,7 @@ from .catalog import (
     OPT_THERMOSTAT_SENSOR,
     THERMOSTAT_DEFAULTS,
 )
+from .const import DOMAIN
 from .device import EnOceanDevice
 
 TICK = 30  # s between checks: clock based rules (pauses, silence, longest run) and the repeat
@@ -305,7 +307,28 @@ class ThermostatController:
         state = self.hass.states.get(self.sensor) if self.sensor else None
         if state is None:
             return None
+        if (heard := self._source_last_heard()) is not None:
+            return max(0.0, time.time() - heard)
         return (dt_util.utcnow() - state.last_reported).total_seconds()
+
+    def _source_last_heard(self) -> float | None:
+        """When the device behind one of our own sensors last sent a telegram.
+
+        Our sensors write their state only when the value changes, so a room that stays at
+        one value does not move last_reported: the state's age would call a live sensor dead.
+        """
+        if not self.sensor:
+            return None
+        entity = er.async_get(self.hass).async_get(self.sensor)
+        if entity is None or entity.platform != DOMAIN or entity.config_entry_id is None:
+            return None
+        config_entry = self.hass.config_entries.async_get_entry(entity.config_entry_id)
+        runtime = getattr(config_entry, "runtime_data", None)
+        for device in getattr(runtime, "devices", {}).values():
+            if entity.unique_id.startswith(f"{device.entity_prefix}_"):
+                last_seen: float | None = device.stats.last_seen
+                return last_seen
+        return None
 
     @callback
     def _relay_values(self, values: dict[str, Any]) -> None:

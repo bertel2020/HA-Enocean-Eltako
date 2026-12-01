@@ -1079,6 +1079,7 @@
         "measure_needs_controller": "Measuring needs the controller sender (H5-3F-7F).",
         "measure_failed": "The cover did not report the open end position.",
         "measure_interrupted": "Measuring stopped: the gateway was reloaded or is not connected. Start it again.",
+        "unsupported_telegram": "The telegrams of this sender cannot be added as a device.",
         "no_discovered": "No unknown senders were heard yet.",
         "sender_hidden": "The sender is hidden."
       },

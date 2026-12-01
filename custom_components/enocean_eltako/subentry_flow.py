@@ -1084,6 +1084,8 @@ class DeviceSubentryFlow(DeviceForm, ConfigSubentryFlow):
                 return await self.async_step_device()
         kinds = candidates(telegram.rorg, teach_in, telegram.data)
         self._learned_shown = False
+        if not kinds:  # signal, MSC or secure telegrams: no catalog entry reads them
+            return self.async_abort(reason="unsupported_telegram")
         if len(kinds) == 1:
             self._device_model = CATALOG[kinds[0]]
             return await self.async_step_device()

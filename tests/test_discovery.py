@@ -463,3 +463,27 @@ async def test_parked_senders_are_saved_in_the_order_asked(
         discovery.async_set_hidden(hass, entry, {0x002A0B50, 0x002A0B51}, refresh=False),
     )
     assert [len(d["senders"]) for d in written] == [1, 2]  # the newer state is written last
+
+
+async def test_sender_of_a_telegram_type_without_a_kind_aborts_the_flow(
+    hass: HomeAssistant,
+    gateway,  # noqa: F811
+) -> None:
+    """A signal, MSC or secure telegram fits no catalog kind: a message, not an unknown error."""
+    from custom_components.enocean_eltako.protocol.dispatcher import ReceivedTelegram
+    from custom_components.enocean_eltako.protocol.telegram import RadioTelegram
+
+    entry, _server = gateway
+    sender = 0x002A0B77
+    entry.runtime_data.hub.discovered[sender] = ReceivedTelegram(
+        RadioTelegram(0xD1, b"\x01\x02", sender, 0),
+        entry.entry_id,
+        dt_util.utcnow().timestamp(),
+        sender,
+    )
+    configure = hass.config_entries.subentries.async_configure
+    result = await _menu(hass, entry)
+    result = await configure(result["flow_id"], {"next_step_id": "discovered"})
+    result = await configure(result["flow_id"], {"device_id": "00-2A-0B-77", "hide": False})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "unsupported_telegram"

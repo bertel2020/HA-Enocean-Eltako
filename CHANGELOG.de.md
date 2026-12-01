@@ -15,6 +15,9 @@
 - **Reparaturen:** die Meldung „Verbindung instabil“ nennt einen anderen Eintrag nur dann als Mitnutzer des Ports, wenn er genau diesen Port nutzt, nicht `/dev/ttyUSB10` für `/dev/ttyUSB1`.
 - **Thermokon SR-MDS (Standard A5-08-01):** der Bewegungsmelder hat jetzt einen Temperatursensor, standardmäßig ausgeschaltet. Nur die Variante „Temp“ der SR-MDS misst eine Temperatur; die anderen senden einen festen Wert, schalte den Sensor also nur ein, wenn deiner dazu gehört.
 - **Eigene Geräte:** eine Definition, die zwei Felder eines Profils nutzt, deren Namen sich nur in der Groß- und Kleinschreibung unterscheiden (D2-34-10 `temperature` und `Temperature`), wird jetzt als Fehler mit dem Namen des Konflikts gemeldet, weil beide dieselbe Entity-ID bekämen.
+- **Thermostat:** ein Raumsensor dieser Integration, dessen Wert lange gleich bleibt, gilt nicht mehr als ausgefallen. Das Alter kommt jetzt vom letzten Telegramm des Geräts, weil der Sensor seinen Zustand nur bei einer Wertänderung schreibt. Bisher schaltete das Relais nach 30 Minuten gleicher Temperatur ab und die Reparatur „Thermostat-Sensor veraltet“ erschien.
+- **Gerät hinzufügen:** die Wahl eines Senders, dessen Telegrammtyp zu keiner Katalogart passt (Signal-, MSC- oder gesicherte Telegramme), endet mit einer Meldung statt „Unbekannter Fehler“.
+- **Panel:** die Sender-ID-Tabelle der Installationsansicht setzt den Ortstext des Geräts nicht mehr als HTML ein (ein Ort wie `<img onerror=…>` hätte im Panel Skript ausgeführt).
 
 ## 1.16.0 - 2026-12-01
 

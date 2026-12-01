@@ -1079,6 +1079,7 @@
         "measure_needs_controller": "Zum Messen braucht der Rollladen den Controller-Sender (H5-3F-7F).",
         "measure_failed": "Der Rollladen hat die obere Endlage nicht gemeldet.",
         "measure_interrupted": "Messung abgebrochen: das Gateway wurde neu geladen oder ist nicht verbunden. Bitte neu starten.",
+        "unsupported_telegram": "Die Telegramme dieses Senders lassen sich nicht als Gerät anlegen.",
         "no_discovered": "Es wurden noch keine unbekannten Sender gehört.",
         "sender_hidden": "Der Sender ist ausgeblendet."
       },

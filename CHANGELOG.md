@@ -15,6 +15,9 @@
 - **Repairs:** the "connection unstable" message names another entry as sharing the port only when it uses exactly that port, not `/dev/ttyUSB10` for `/dev/ttyUSB1`.
 - **Thermokon SR-MDS (standard A5-08-01):** the motion sensor now has a temperature sensor, switched off by default. Only the "Temp" variant of the SR-MDS measures a temperature; the other variants send a fixed value, so enable the sensor only if yours is one.
 - **Custom devices:** a definition that uses two fields of a profile whose names differ only in letter case (D2-34-10 `temperature` and `Temperature`) is now reported as an error naming the clash, because both would share one entity ID.
+- **Thermostat:** a room sensor of this integration whose value stays the same for a long time is no longer taken for a dead sensor. The age now comes from the device's last telegram, because the sensor only writes its state when the value changes. Before, the relay went off and the repair "thermostat sensor stale" appeared after 30 minutes of a steady temperature.
+- **Add device:** picking a sender whose telegram type fits no catalog kind (signal, MSC or secure telegrams) ends with a message instead of "Unknown error".
+- **Panel:** the sender ID table of the installation view no longer inserts the device's location text as HTML (a location such as `<img onerror=…>` would have run script in the panel).
 
 ## 1.16.0 - 2026-12-01
 

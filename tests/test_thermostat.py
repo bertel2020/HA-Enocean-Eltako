@@ -423,3 +423,43 @@ def test_a_rocker_telegram_with_an_impossible_code_is_ignored() -> None:
     assert value({"EB": 1, "R1": 7, "NU": 1}) is None  # three bits, only 0...3 are buttons
     assert value({"EB": 1, "R1": 3, "NU": 0}) is None  # several buttons at once
     assert value({"EB": 1, "R1": 1, "NU": 1}) is True  # a0
+
+
+@pytest.mark.parametrize(
+    "gateway",
+    [
+        [
+            _subentry("switch", "05-10-A2-B9", "Konvektor Bad", **THERMOSTAT),
+            _subentry("temp_humidity", "01-82-0A-11", "FAFT Raum"),
+        ]
+    ],
+    indirect=True,
+)
+async def test_a_steady_room_sensor_of_ours_is_not_stale(
+    hass: HomeAssistant,
+    gateway,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Our sensors write their state only on a change: the age of a steady room comes from the
+    device's last telegram, not from last_reported."""
+    from datetime import timedelta
+
+    from custom_components.enocean_eltako import thermostat as thermostat_module
+
+    entry, server = gateway
+    server.push(
+        esp2.Esp2Frame(esp2.HSeq.RRT, 0x07, bytes.fromhex("80B14A08"), 0x01820A11, 0).encode()
+    )
+    await _settle(hass)
+    sensor = _entity(hass, "sensor", f"{BASE}_01-82-0A-11_1_temperature")
+    assert sensor is not None
+    controller = next(
+        d.thermostat for d in entry.runtime_data.devices.values() if d.thermostat is not None
+    )
+    controller.sensor = sensor
+    real = thermostat_module.dt_util.utcnow
+    monkeypatch.setattr(
+        thermostat_module.dt_util, "utcnow", lambda: real() + timedelta(hours=2)
+    )  # the state has not been rewritten for two hours: the value did not change
+    age = controller._temperature_age()
+    assert age is not None and age < 60  # but the device sent a moment ago
