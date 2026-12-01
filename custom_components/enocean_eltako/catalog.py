@@ -775,7 +775,7 @@ def _option_ref(option: str) -> EEPRef:
     return EEPRef.parse(f"{eep.replace('_', '-')}:{variant}")
 
 
-GENERIC_SKIPPED_FIELDS = {"LRN", "LRNB"}  # teach-in bits are no reading
+GENERIC_SKIPPED_FIELDS = {"LRN", "LRNB", "LrnBit"}  # teach-in bits are no reading
 
 
 def _readable(eep: str) -> bool:

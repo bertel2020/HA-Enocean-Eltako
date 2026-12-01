@@ -12,6 +12,8 @@
 - **Rollläden mit Richtungswippe:** ein zweiter Auf- oder Zu-Befehl während der Fahrt hält den Rollladen nicht mehr an, und Stopp funktioniert auch für eine am Wandschalter gestartete Fahrt (bekannt aus dem Fahrt-Status des Aktors).
 - **Gateway (ESP3):** ein Paket mit falscher Daten-CRC lässt den Stall-Timer nicht mehr weiterlaufen, wodurch der Decoder den Anfang des nächsten geteilten Pakets verwerfen konnte.
 - **Sender-IDs:** das verzögerte Speichern des Sender-Pools wird beim Entladen des Gateways geschrieben, damit ein schnelles Neuladen neuere Vergaben nicht mit einem alten Pool überschreibt (eine ID konnte doppelt vergeben werden).
+- **Jalousien (D2-05-00 und andere VLD-Profile):** eine Positionsantwort von 2, 3, 18, 19, 34, 35, 50, 51, 66, 67, 82, 83, 98 oder 99 % geschlossen wurde als Stopp- oder Abfrage-Befehl gelesen, der Rollladen aktualisierte sich nicht. Passen mehrere Fälle, gewinnt der mit der Länge des Telegramms.
+- **Generische EEPs:** Profile, die das Teach-in-Bit `LrnBit` nennen (A5-04-04, A5-09-0D, A5-13-11, A5-30-06), lesen ein Teach-in-Telegramm nicht mehr als Messwert und legen keinen `LrnBit`-Sensor mehr an.
 
 ## 1.15.1 - 2026-11-29
 

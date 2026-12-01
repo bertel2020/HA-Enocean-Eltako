@@ -133,3 +133,11 @@ def test_eltako_brightness_layouts() -> None:
         "supply_voltage": 5.1,
         "illuminance": 1020.0,
     }
+
+
+def test_teach_in_bit_named_lrnbit_is_no_reading() -> None:
+    """A5-04-04 calls the teach-in bit LrnBit: a teach-in telegram carries no humidity."""
+    ref = EEPRef("A5-04-04", "std")
+    assert decode_telegram(ref, tg(Rorg.BS4, "10200D80")) is None
+    values = decode_telegram(ref, tg(Rorg.BS4, "10200D88"))
+    assert values is not None and "humidity" in values

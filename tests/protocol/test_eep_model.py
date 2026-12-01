@@ -52,3 +52,11 @@ def test_encode_dim_command_standard() -> None:
     data = encode(profile, {"EDIM": 50, "RMP": 0, "LRNB": 1, "SW": 1}, case_index=case)
     assert data == bytes([0x02, 0x80, 0x00, 0x09])
     assert decode(profile, data)["EDIM"] == pytest.approx(50.2, abs=0.3)
+
+
+@pytest.mark.parametrize("closed", [2, 3, 18, 19, 34, 35, 50, 51, 66, 67, 82, 83, 98, 99])
+def test_vld_reply_is_not_taken_for_a_shorter_command(closed: int) -> None:
+    """The low nibble of POS equals the CMD of a 1-byte command: the length decides."""
+    values = decode(PROFILES["D2-05-00"], bytes([closed, 0, 0, 0x04]))
+    assert values["CMD"] == 4 and values["POS"] == closed
+    assert decode(PROFILES["D2-05-00"], bytes([0x02]))["CMD"] == 2  # a real stop still is one

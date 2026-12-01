@@ -12,6 +12,8 @@
 - **Covers with a direction rocker:** a second open or close command during the run no longer stops the cover, and Stop works for a run started at the wall switch (known from the actuator's moving status).
 - **Gateway (ESP3):** a packet that failed its data CRC no longer leaves the stall timer running, which could make the decoder drop the start of the next split packet.
 - **Sender IDs:** the delayed save of the sender pool is written when the gateway entry unloads, so a quick reload can no longer overwrite newer assignments with an old pool (which could hand out an ID twice).
+- **Blinds (D2-05-00 and other VLD profiles):** a position reply of 2, 3, 18, 19, 34, 35, 50, 51, 66, 67, 82, 83, 98 or 99 % closed was read as a stop or query command, so the cover did not update. When several cases match, the one with the telegram's length wins.
+- **Generic EEPs:** profiles that name the teach-in bit `LrnBit` (A5-04-04, A5-09-0D, A5-13-11, A5-30-06) no longer decode a teach-in telegram as a reading and no longer create a `LrnBit` sensor.
 
 ## 1.15.1 - 2026-11-29
 

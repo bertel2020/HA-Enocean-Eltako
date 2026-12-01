@@ -81,16 +81,34 @@ def _matches(case: Case, data: bytes, status: int) -> bool:
     return True
 
 
+def _case_length(case: Case) -> int:
+    """Bytes a case needs: the furthest bit of its fields and data conditions."""
+    ends = [f.offset + f.size for f in case.fields]
+    ends += [c.offset + c.size for c in case.conditions if not c.status]
+    return (max(ends, default=0) + 7) // 8
+
+
 def find_case(profile: Profile, data: bytes, status: int = 0) -> Case | None:
     """The first case whose conditions match; a case without conditions is the fallback
-    (A5-38-08 lists command 1 unconditioned before commands 2...7)."""
+    (A5-38-08 lists command 1 unconditioned before commands 2...7).
+
+    VLD telegrams have a variable length, so conditions can match by accident: the command
+    nibble of a 1-byte command also sits inside the 4-byte D2-05-00 position reply. When
+    several cases match, the one that needs exactly the telegram's length wins.
+    """
     fallback = None
+    matching: list[Case] = []
     for case in profile.cases:
         if not case.conditions:
             fallback = fallback or case
         elif _matches(case, data, status):
+            if profile.rorg != 0xD2:
+                return case
+            matching.append(case)
+    for case in matching:
+        if _case_length(case) == len(data):
             return case
-    return fallback
+    return matching[0] if matching else fallback
 
 
 def _scale(raw_value: int, raw: tuple[int, int], scale: tuple[float, float]) -> float:

@@ -12,18 +12,20 @@ from .eltako import commands, futh, heating, sensors, shutter, switching
 from .model import decode
 from .std.profiles import PROFILES
 
+# the teach-in bit: LRNB (4BS), LRN (1BS, VLD) or LrnBit (some 4BS profiles)
+LRN_FIELDS = ("LRNB", "LRN", "LrnBit")
+
 Decoder = Callable[[RadioTelegram], dict[str, Any] | None]
 
 
 def _std(eep: str) -> Decoder:
     profile = PROFILES[eep]
-    lrn_field = "LRNB" if profile.rorg == Rorg.BS4 else "LRN"
 
     def decode_std(telegram: RadioTelegram) -> dict[str, Any] | None:
         if telegram.rorg != profile.rorg:
             return None
         values = decode(profile, telegram.data, telegram.status)
-        if values.get(lrn_field, 1) == 0:
+        if any(values.get(name, 1) == 0 for name in LRN_FIELDS):
             return None  # teach-in telegram
         return values or None
 
