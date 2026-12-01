@@ -85,6 +85,21 @@ _LOGGER = logging.getLogger(__name__)
 NEW_BUS_GROUP = "new"
 
 
+def _normal_host(host: object) -> str:
+    """A host as written for a comparison: no case, no trailing dot of a DNS name."""
+    return str(host or "").strip().lower().rstrip(".")
+
+
+def _announced_names(info: ZeroconfServiceInfo) -> set[str]:
+    """Every name a discovered gateway can be configured by: its address and its host name
+    (an entry set up by hand as mgw.local is the same gateway as 192.168.1.5)."""
+    return {
+        _normal_host(info.host),
+        _normal_host(info.hostname),
+        *(_normal_host(address) for address in info.ip_addresses),
+    } - {""}
+
+
 class CannotConnect(Exception):
     """The gateway could not be opened."""
 
@@ -324,9 +339,10 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
         model = MODELS["mgw_eth"]
         host = discovery_info.host
         port = discovery_info.port or model.default_port or 0
+        names = _announced_names(discovery_info)
         for entry in self._async_current_entries(include_ignore=False):
             device = entry.data.get(CONF_DEVICE, {})
-            if device.get("type") == "tcp" and device.get(CONF_HOST) == host:
+            if device.get("type") == "tcp" and _normal_host(device.get(CONF_HOST)) in names:
                 return self.async_abort(reason="already_configured")
         # the MGW-ETH serves one connection: one the Device Proxy app holds is not offered again
         if any(

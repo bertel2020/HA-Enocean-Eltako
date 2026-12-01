@@ -18,6 +18,9 @@
 - **Thermostat:** ein Raumsensor dieser Integration, dessen Wert lange gleich bleibt, gilt nicht mehr als ausgefallen. Das Alter kommt jetzt vom letzten Telegramm des Geräts, weil der Sensor seinen Zustand nur bei einer Wertänderung schreibt. Bisher schaltete das Relais nach 30 Minuten gleicher Temperatur ab und die Reparatur „Thermostat-Sensor veraltet“ erschien.
 - **Gerät hinzufügen:** die Wahl eines Senders, dessen Telegrammtyp zu keiner Katalogart passt (Signal-, MSC- oder gesicherte Telegramme), endet mit einer Meldung statt „Unbekannter Fehler“.
 - **Panel:** die Sender-ID-Tabelle der Installationsansicht setzt den Ortstext des Geräts nicht mehr als HTML ein (ein Ort wie `<img onerror=…>` hätte im Panel Skript ausgeführt).
+- **Erkennung des MGW-ETH:** ein von Hand mit seinem Hostnamen eingerichtetes Gateway (zum Beispiel `mgw.local`) wird erkannt, wenn es sich mit seiner Adresse meldet, statt eine zweite Verbindung zu öffnen und es erneut anzubieten.
+- **Thermostat, Heizungs-Climate, virtuelle Sensoren:** ein Quellzustand `nan` oder `inf` gilt als kein Messwert. Bisher behielt der Thermostat sein Relais auf Dauer, wie es war, und die beiden anderen lösten in jedem Zyklus einen Fehler aus.
+- **Reparaturen:** der Hinweis, dass die alte Eltako-Integration das Gateway mitnutzt, wird aktualisiert, sobald dieser Eintrag hinzugefügt, ein- oder ausgeschaltet oder entfernt wird, nicht erst bei der nächsten Neuverbindung dieses Gateways.
 
 ### Geändert
 

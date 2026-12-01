@@ -8,11 +8,18 @@ Device Proxy app are not affected (the old integration cannot share them).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+    ConfigEntryState,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import CONF_DEVICE, DOMAIN
 
@@ -74,3 +81,18 @@ def async_check_old_integration(hass: HomeAssistant, entry: EnOceanEltakoConfigE
             "connection": str(device.get("path") or f"{device.get('host')}:{device.get('port')}"),
         },
     )
+
+
+@callback
+def async_watch_old_integration(
+    hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
+) -> Callable[[], None]:
+    """Check again whenever an entry of the old integration is added, removed, switched on or
+    off or reloaded: the repair must not wait for this entry's own next reconnect."""
+
+    @callback
+    def changed(change: ConfigEntryChange, other: ConfigEntry) -> None:
+        if other.domain == OLD_DOMAIN:
+            async_check_old_integration(hass, entry)
+
+    return async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)

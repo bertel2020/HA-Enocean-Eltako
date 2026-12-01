@@ -75,7 +75,7 @@ from .health import async_set_silent, async_setup_health
 from .hub import BusGroupRuntime, Hub, async_get_hub
 from .installation import async_get_installation
 from .notes import Notes, device_key
-from .old_integration import async_check_old_integration
+from .old_integration import async_check_old_integration, async_watch_old_integration
 from .old_integration import issue_id as old_issue_id
 from .panel import async_register_panel
 from .protocol.bus_group import BusMember
@@ -370,6 +370,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
     await async_load_custom_devices(hass)  # I8: re-read on every (re)load
     _async_setup_devices(hass, entry)
     async_check_old_integration(hass, entry)
+    entry.async_on_unload(async_watch_old_integration(hass, entry))
     await async_load_hidden(hass, entry)
     await async_load_labels(hass, entry)
     notes = entry.runtime_data.hub.notes[entry.entry_id] = Notes(hass, entry.entry_id)

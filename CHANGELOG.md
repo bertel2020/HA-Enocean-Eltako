@@ -18,6 +18,9 @@
 - **Thermostat:** a room sensor of this integration whose value stays the same for a long time is no longer taken for a dead sensor. The age now comes from the device's last telegram, because the sensor only writes its state when the value changes. Before, the relay went off and the repair "thermostat sensor stale" appeared after 30 minutes of a steady temperature.
 - **Add device:** picking a sender whose telegram type fits no catalog kind (signal, MSC or secure telegrams) ends with a message instead of "Unknown error".
 - **Panel:** the sender ID table of the installation view no longer inserts the device's location text as HTML (a location such as `<img onerror=…>` would have run script in the panel).
+- **Discovery of the MGW-ETH:** a gateway set up by hand with its host name (for example `mgw.local`) is recognised when it announces itself by address, instead of opening a second connection and offering it again.
+- **Thermostat, heating climate, virtual sensors:** a source state of `nan` or `inf` is taken as no reading. Before, the thermostat kept its relay as it was for good and the other two raised an error in every cycle.
+- **Repairs:** the note about the old Eltako integration sharing the gateway is updated as soon as that entry is added, switched on or off or removed, not only at the next reconnect of this gateway.
 
 ### Changed
 

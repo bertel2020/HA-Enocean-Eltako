@@ -45,6 +45,7 @@ from .catalog import (
 from .const import DOMAIN
 from .device import EnOceanDevice
 from .entity import EnOceanEntity
+from .numeric import finite_float
 from .protocol.eep.eltako import heating
 from .protocol.send_queue import Priority
 from .thermostat import Status, ThermostatController, controller_for, enabled
@@ -192,10 +193,7 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         if self._sensor is None:
             return
         state = self.hass.states.get(self._sensor)
-        try:
-            self._attr_current_temperature = float(state.state) if state is not None else None
-        except ValueError:
-            self._attr_current_temperature = None
+        self._attr_current_temperature = finite_float(state.state) if state is not None else None
 
     @callback
     def _send(self) -> None:

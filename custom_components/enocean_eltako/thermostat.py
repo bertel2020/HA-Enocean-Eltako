@@ -55,6 +55,7 @@ from .catalog import (
 )
 from .const import DOMAIN
 from .device import EnOceanDevice
+from .numeric import finite_float
 
 TICK = 30  # s between checks: clock based rules (pauses, silence, longest run) and the repeat
 REPEAT = 600  # s after which the last command is sent again (the relay state is assumed)
@@ -185,10 +186,7 @@ def decide(settings: Settings, data: Inputs) -> Decision:
 def _float(value: str | None) -> float | None:
     if value in (None, STATE_UNAVAILABLE, STATE_UNKNOWN):
         return None
-    try:
-        return float(value)
-    except ValueError:
-        return None
+    return finite_float(value)
 
 
 class ThermostatController:

@@ -902,3 +902,19 @@ async def test_a_new_gateway_of_the_device_proxy(hass: HomeAssistant) -> None:
     assert result["step_id"] == "proxy_confirm"
     (flow,) = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert flow["context"]["title_placeholders"]["name"] == "MGW (Device Proxy)"
+
+
+async def test_zeroconf_known_host_by_name_aborts(hass: HomeAssistant) -> None:
+    """An entry set up by hand with the gateway's host name is the same gateway as its address."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="FF-8A-1B-00",
+        data={"model": "mgw_eth", "device": {"type": "tcp", "host": "MGW.local", "port": 5100}},
+    ).add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_ZEROCONF},
+        data=_zeroconf("192.0.2.77", 5100),  # announced as mgw.local. at another address text
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"

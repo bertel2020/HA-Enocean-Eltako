@@ -48,6 +48,7 @@ from .catalog import (
     WEATHER_SOURCES,
 )
 from .device import EnOceanDevice
+from .numeric import finite_float
 from .protocol.eep import virtual
 from .protocol.eep.eltako import virtual as eltako_virtual
 from .protocol.send_queue import Priority
@@ -69,10 +70,7 @@ WEATHER_DEFAULTS = {
 
 
 def _number(state: State) -> float | None:
-    try:
-        return float(state.state)
-    except ValueError:
-        return None
+    return finite_float(state.state)
 
 
 def _celsius(state: State) -> float | None:

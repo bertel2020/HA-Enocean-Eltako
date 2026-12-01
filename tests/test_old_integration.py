@@ -76,3 +76,22 @@ async def test_old_entry_not_set_up_is_no_conflict(hass: HomeAssistant) -> None:
     old.add_to_hass(hass)  # not loaded
     async_check_old_integration(hass, entry)
     assert _issue(hass, entry) is None
+
+
+async def test_the_issue_follows_the_old_entry_without_a_reconnect(hass: HomeAssistant) -> None:
+    """Switching the old integration off or on changes the repair at once, not at our next
+    reconnect."""
+    from custom_components.enocean_eltako.old_integration import async_watch_old_integration
+
+    entry = _new(SERIAL)
+    entry.add_to_hass(hass)
+    stop = async_watch_old_integration(hass, entry)
+    try:
+        old = MockConfigEntry(domain="eltako", data={"serial_path": "/dev/ttyUSB0"})
+        old.add_to_hass(hass)
+        old.mock_state(hass, ConfigEntryState.LOADED)
+        assert _issue(hass, entry) is not None  # an old entry that came up raises it
+        old.mock_state(hass, ConfigEntryState.NOT_LOADED)
+        assert _issue(hass, entry) is None  # and one that was switched off clears it
+    finally:
+        stop()
