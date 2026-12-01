@@ -111,7 +111,7 @@ from .catalog import (
     categories_of,
     custom_model,
     eep_choice,
-    generic_fields,
+    generic_entries,
     generic_model,
     model_for,
     models_in,
@@ -516,10 +516,15 @@ class DeviceForm:
                 )
             )
         if model.id == GENERIC_EEP and model.receive is not None:
-            fields = generic_fields(model.receive.eep)
-            schema[vol.Required(OPT_FIELDS, default=[k for k, _f in fields])] = SelectSelector(
+            fields = generic_entries(model.receive.eep)
+            schema[vol.Required(OPT_FIELDS, default=[k for k, _f, _c in fields])] = SelectSelector(
                 SelectSelectorConfig(
-                    options=[SelectOptionDict(value=k, label=f.name) for k, f in fields],
+                    options=[
+                        SelectOptionDict(
+                            value=k, label=f.name if cond is None else f"{f.name} ({f.unit})"
+                        )
+                        for k, f, cond in fields
+                    ],
                     multiple=True,
                     mode=SelectSelectorMode.LIST,
                 )

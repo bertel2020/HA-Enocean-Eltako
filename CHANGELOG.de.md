@@ -15,6 +15,7 @@
 - **Jalousien (D2-05-00 und andere VLD-Profile):** eine Positionsantwort von 2, 3, 18, 19, 34, 35, 50, 51, 66, 67, 82, 83, 98 oder 99 % geschlossen wurde als Stopp- oder Abfrage-Befehl gelesen, der Rollladen aktualisierte sich nicht. Passen mehrere Fälle, gewinnt der mit der Länge des Telegramms.
 - **Generische EEPs:** Profile, die das Teach-in-Bit `LrnBit` nennen (A5-04-04, A5-09-0D, A5-13-11, A5-30-06), lesen ein Teach-in-Telegramm nicht mehr als Messwert und legen keinen `LrnBit`-Sensor mehr an.
 - **Generische EEPs:** die erzeugten Profiltabellen sind genauer. VLD-Profile, deren Befehlsfeld nicht `CMD` heißt (D2-05-03 bis -06, D2-10, D2-20, D2-14 und andere), wählen jetzt pro Telegramm das richtige Layout statt immer das erste. In MSB- und LSB-Teil geteilte Felder (A5-13-06 Position, A5-13-10 Sonneneinstrahlung, D2-00-01 Wert A) sind ein Feld und über beide Teile skaliert. Ein Shortcut, der in einem Layout doppelt vorkommt, wird nummeriert (`FANOR`, `FANOR_2`) statt den ersten zu überschreiben; das behebt die Lüfterstufe bei A5-20-12.
+- **Generische Zähler (A5-12-00, -01, -02, -03, -10):** der Zählerstand ist ein Sensor pro Einheit statt eines einheitenlosen Sensors, der zwischen Zählerstand und aktuellem Wert sprang (kWh und W, m³ und l/s). Der vorhandene Sensor zeigt nur noch den Zählerstand; der aktuelle Wert ist ein neuer Sensor mit Einheit im Namen (zum Beispiel `eep_mr_w`). Geräte mit gewählter Feldliste müssen ihn in den Einstellungen hinzufügen.
 
 ## 1.15.1 - 2026-11-29
 

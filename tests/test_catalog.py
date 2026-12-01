@@ -135,3 +135,26 @@ def test_psc_rocker_default_buttons() -> None:
     """The plug is switched on by AI (0x10) and off by A0 (0x30); Eltako actuators keep A0 / AI."""
     assert CATALOG["psc"].rocker_buttons == ("a1", "a0")
     assert CATALOG["switch"].rocker_buttons == ("a0", "a1")
+
+
+def test_generic_meter_reading_is_one_sensor_per_unit() -> None:
+    """A5-12-01 sends kWh or W in the same field (by DT): one sensor each, never mixed."""
+    from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+
+    from custom_components.enocean_eltako.protocol.eep.model import decode
+    from custom_components.enocean_eltako.protocol.eep.std.profiles import PROFILES
+    from custom_components.enocean_eltako.sensor import generic_descriptions
+
+    by_key = {d.key: d for d in generic_descriptions("A5-12-01")}
+    energy, power = by_key["eep_mr"], by_key["eep_mr_w"]
+    assert energy.native_unit_of_measurement == "kWh"
+    assert energy.device_class is SensorDeviceClass.ENERGY
+    assert energy.state_class is SensorStateClass.TOTAL_INCREASING
+    assert power.native_unit_of_measurement == "W"
+    assert power.device_class is SensorDeviceClass.POWER
+    cumulative = decode(PROFILES["A5-12-01"], bytes.fromhex("0003E809"))  # DT 0: 100.0 kWh
+    current = decode(PROFILES["A5-12-01"], bytes.fromhex("00006A0C"))  # DT 1: 106.0 W
+    assert energy.value_fn(cumulative) == pytest.approx(100.0)
+    assert energy.value_fn(current) is None
+    assert power.value_fn(current) == pytest.approx(106.0)
+    assert power.value_fn(cumulative) is None

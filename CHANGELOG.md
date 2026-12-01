@@ -15,6 +15,7 @@
 - **Blinds (D2-05-00 and other VLD profiles):** a position reply of 2, 3, 18, 19, 34, 35, 50, 51, 66, 67, 82, 83, 98 or 99 % closed was read as a stop or query command, so the cover did not update. When several cases match, the one with the telegram's length wins.
 - **Generic EEPs:** profiles that name the teach-in bit `LrnBit` (A5-04-04, A5-09-0D, A5-13-11, A5-30-06) no longer decode a teach-in telegram as a reading and no longer create a `LrnBit` sensor.
 - **Generic EEPs:** the generated profile tables are more exact. VLD profiles whose command field is not named `CMD` (D2-05-03 to -06, D2-10, D2-20, D2-14 and others) now pick the right layout per telegram instead of always the first. Fields split into an MSB and an LSB part (A5-13-06 position, A5-13-10 solar radiation, D2-00-01 value A) are one field scaled over both parts. A shortcut that appears twice in a layout is numbered (`FANOR`, `FANOR_2`) instead of overwriting the first, which fixes the A5-20-12 fan stage.
+- **Generic meters (A5-12-00, -01, -02, -03, -10):** the meter reading is one sensor per unit instead of one unitless sensor that jumped between the cumulative value and the current value (kWh and W, m³ and l/s). The existing sensor now shows only the cumulative reading; the current value is a new sensor with a unit suffix (for example `eep_mr_w`). Devices with a chosen field list have to add it in their settings.
 
 ## 1.15.1 - 2026-11-29
 

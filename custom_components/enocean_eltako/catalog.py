@@ -8,7 +8,7 @@ Phase 2 covers the device kinds of the reference system; names are translated
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from homeassistant.const import Platform
@@ -823,14 +823,36 @@ def eep_choice(text: str) -> str | None:
     return None
 
 
-def generic_fields(eep: str) -> list[tuple[str, Field]]:
-    """(sensor key, field) for every value of a standard profile, first case wins."""
-    seen: dict[str, Field] = {}
+def generic_entries(eep: str) -> list[tuple[str, Field, tuple[str, int] | None]]:
+    """(sensor key, field, condition) for every value of a standard profile, first case wins.
+
+    A value whose unit depends on another field (A5-12 meter reading: kWh or W by the data type)
+    is one sensor per unit, as a sensor has one unit; the condition (field, value) says which
+    telegrams feed it. The first unit keeps the plain key.
+    """
+    seen: dict[str, tuple[Field, Field | None]] = {}
     for case in PROFILES[eep].cases:
         for f in case.fields:
-            if f.shortcut not in GENERIC_SKIPPED_FIELDS:
-                seen.setdefault(f.shortcut, f)
-    return [(f"eep_{_key(shortcut)}", f) for shortcut, f in seen.items()]
+            if f.shortcut not in GENERIC_SKIPPED_FIELDS and f.shortcut not in seen:
+                ref = next((r for r in case.fields if r.shortcut == f.unit_ref), None)
+                seen[f.shortcut] = (f, ref)
+    entries: list[tuple[str, Field, tuple[str, int] | None]] = []
+    for shortcut, (f, ref) in seen.items():
+        key = f"eep_{_key(shortcut)}"
+        if ref is None or len(set(ref.enum_unit.values())) < 2:
+            entries.append((key, f, None))
+            continue
+        for n, (value, unit) in enumerate(sorted(ref.enum_unit.items())):
+            variant = replace(f, unit=unit, unit_ref=None)
+            entries.append(
+                (key if n == 0 else f"{key}_{_key(unit)}", variant, (ref.shortcut, value))
+            )
+    return entries
+
+
+def generic_fields(eep: str) -> list[tuple[str, Field]]:
+    """(sensor key, field) for every sensor of a standard profile."""
+    return [(key, f) for key, f, _condition in generic_entries(eep)]
 
 
 def custom_key(shortcut: str) -> str:

@@ -49,7 +49,7 @@ from .catalog import (
     OPT_INVERT,
     custom_definition,
     custom_key,
-    generic_fields,
+    generic_entries,
 )
 from .const import CONF_DEVICE, CONF_MODEL, CONF_PROXY_REPLAY, DOMAIN
 from .custom_devices import CustomDevice
@@ -507,20 +507,45 @@ SENSORS["psc"] = tuple(
 
 
 _NO_UNIT = {"N/A", "1"}
+_CUMULATIVE = {"kWh", "m³", "A.h"}  # a meter reading that only grows
+_UNIT_CLASS = {"kWh": SensorDeviceClass.ENERGY, "W": SensorDeviceClass.POWER}
+
+
+def _when(
+    condition: tuple[str, int], read: Callable[[dict[str, Any]], Any]
+) -> Callable[[dict[str, Any]], Any]:
+    """The value only from telegrams where the condition field has the given value."""
+    name, wanted = condition
+
+    def get(values: dict[str, Any]) -> Any:
+        return read(values) if values.get(name) == wanted else None
+
+    return get
 
 
 def generic_descriptions(eep: str) -> tuple[EnOceanSensorDescription, ...]:
     """One sensor per field of a standard profile, named and unitized as in the EEP."""
     descriptions = []
-    for key, f in generic_fields(eep):
+    for key, f, condition in generic_entries(eep):
         scaled = f.scale is not None or f.scale_ref is not None
+        unit = None if f.unit in _NO_UNIT else f.unit
+        value_fn = _field(f.shortcut, 2 if scaled else None)
+        if condition is not None:  # a reading in this unit only (A5-12: kWh or W by DT)
+            value_fn = _when(condition, value_fn)
         descriptions.append(
             EnOceanSensorDescription(
                 key=key,
-                name=f.name,
-                native_unit_of_measurement=None if f.unit in _NO_UNIT else f.unit,
-                state_class=SensorStateClass.MEASUREMENT if scaled else None,
-                value_fn=_field(f.shortcut, 2 if scaled else None),
+                name=f.name if condition is None else f"{f.name} ({f.unit})",
+                device_class=_UNIT_CLASS.get(unit or "") if condition is not None else None,
+                native_unit_of_measurement=unit,
+                state_class=(
+                    SensorStateClass.TOTAL_INCREASING
+                    if condition is not None and unit in _CUMULATIVE
+                    else SensorStateClass.MEASUREMENT
+                    if scaled
+                    else None
+                ),
+                value_fn=value_fn,
             )
         )
     return tuple(descriptions)
