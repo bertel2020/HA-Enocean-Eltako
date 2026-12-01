@@ -19,6 +19,7 @@ from custom_components.enocean_eltako.protocol.eep.std.profiles import PROFILES
 
 CACHE = Path(__file__).resolve().parents[2] / ".eep_cache"
 ALIASES = {"LRN": "LRNB"}
+SPLIT_PART = re.compile(r"\s*\((LSB|MSB)\)$")  # a split field is one field named by its base
 
 # Containers whose expected values contradict their own profile definition; checked by hand.
 KNOWN_CONTAINER_ERRORS = {
@@ -111,13 +112,19 @@ def test_official_container(
 ) -> None:
     profile = PROFILES[eep]
     values = decode(profile, data)
+    names = {f.shortcut for c in profile.cases for f in c.fields}
+    expected = {
+        (base if (base := SPLIT_PART.sub("", k)) in names else k): v for k, v in expected.items()
+    }
     for shortcut, text in expected.items():
         if shortcut not in values or (eep, shortcut) in KNOWN_CONTAINER_ERRORS:
             continue  # field of a different case, teach-in information, container error
         want = float(text.replace(",", "."))
         got = float(values[shortcut])
         field = next(f for c in profile.cases for f in c.fields if f.shortcut == shortcut)
-        if _masked(ignored, field.offset, field.size):
+        if _masked(ignored, field.offset, field.size) or (
+            field.high is not None and _masked(ignored, *field.high)
+        ):
             continue  # the container does not set these bits
         step = 0.0
         if field.raw and field.scale and field.raw[1] != field.raw[0]:

@@ -14,6 +14,7 @@ Usage:
 
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from datetime import date
@@ -94,11 +95,17 @@ def _range(el: ET.Element | None) -> tuple | None:
     return el.findtext("min"), el.findtext("max")
 
 
-def _field(df: ET.Element) -> str | None:
+def _field(
+    df: ET.Element, shortcut: str | None = None, high: tuple[int, int] | None = None
+) -> str | None:
     """A data field; a field whose ranges are prose ("20 .. 80", "2000 (or 5000)") keeps its
-    position and size only, a field without position is left out."""
+    position and size only, a field without position is left out.
+
+    shortcut: the name to use (duplicates are numbered, a split field gets its base name);
+    high: offset and size of the part that holds the upper bits of a split field.
+    """
     try:
-        return _full_field(df)
+        return _full_field(df, shortcut, high)
     except (AttributeError, ValueError, TypeError):
         pass
     if df.findtext("bitoffs") is None or df.findtext("bitsize") is None:
@@ -107,7 +114,7 @@ def _field(df: ET.Element) -> str | None:
         offs, size = _int(df.findtext("bitoffs")), _int(df.findtext("bitsize"))
     except ValueError:
         return None
-    shortcut, name = _shortcut(df), _clean(df.findtext("data")) or ""
+    shortcut, name = shortcut or _shortcut(df), _clean(df.findtext("data")) or ""
     if df.find("reserved") is not None or shortcut is None:
         return None
     return f"Field({shortcut!r}, {name!r}, {offs}, {size})"
@@ -118,16 +125,20 @@ def _shortcut(df: ET.Element) -> str | None:
     return _clean(df.findtext("shortcut")) or _clean(df.findtext("data"))
 
 
-def _full_field(df: ET.Element) -> str | None:
+def _full_field(
+    df: ET.Element, shortcut: str | None = None, high: tuple[int, int] | None = None
+) -> str | None:
     if df.find("reserved") is not None or _shortcut(df) is None:
         return None
     args = [
-        repr(_shortcut(df)),
+        repr(shortcut or _shortcut(df)),
         repr(_clean(df.findtext("data")) or ""),
         str(_int(df.findtext("bitoffs"))),
         str(_int(df.findtext("bitsize"))),
     ]
     kwargs: list[str] = []
+    if high is not None:
+        kwargs.append(f"high={high!r}")
     unit = df.find("unit")
     if unit is not None and unit.find("ref") is not None:
         kwargs.append(f"unit_ref={_clean(unit.findtext('ref'))!r}")
@@ -161,10 +172,10 @@ def _full_field(df: ET.Element) -> str | None:
     return f"Field({', '.join(args + kwargs)})"
 
 
-def _conditions(case: ET.Element) -> list[str]:
+def _conditions(case: ET.Element, rorg: int) -> list[str]:
     cond = case.find("condition")
     if cond is None:
-        return _command_condition(case)
+        return _command_condition(case, rorg)
     out = []
     for c in cond:
         if c.findtext("bitoffs") is None:
@@ -177,20 +188,75 @@ def _conditions(case: ET.Element) -> list[str]:
     return out
 
 
-def _command_condition(case: ET.Element) -> list[str]:
-    """Cases told apart only by a command field with one enum value (D2-01 CMD, A5-38-08 COM)."""
+def _command_condition(case: ET.Element, rorg: int) -> list[str]:
+    """Cases told apart only by fields with a single enum value.
+
+    A5-38-08 COM and D2-01 CMD are named so; VLD profiles name the command field as they like
+    (D2-05-03 has no shortcut at all, D2-20 uses MT, D2-10 MID), so there every field with one
+    valid value and nothing else (no range item) is a condition.
+    """
+    out = []
     for df in case.findall("datafield"):
-        if _clean(df.findtext("shortcut")) not in ("CMD", "COM"):
+        if df.find("reserved") is not None or df.findtext("bitoffs") is None:
             continue
-        values = [
-            v for item in df.iter("item") if (v := _maybe_int(item.findtext("value"))) is not None
-        ]
-        if len(values) == 1:
-            return [
-                f"Condition({_int(df.findtext('bitoffs'))}, {_int(df.findtext('bitsize'))}, "
-                f"{values[0]})"
-            ]
-    return []
+        items = list(df.iter("item"))
+        named = _clean(df.findtext("shortcut")) in ("CMD", "COM")
+        if rorg == 0xD2 and not named and len(items) != 1:
+            continue
+        values = [v for item in items if (v := _maybe_int(item.findtext("value"))) is not None]
+        if len(values) != 1 or not (named or rorg == 0xD2):
+            continue
+        out.append(
+            f"Condition({_int(df.findtext('bitoffs'))}, {_int(df.findtext('bitsize'))}, "
+            f"{values[0]})"
+        )
+        if named and rorg != 0xD2:
+            break  # one command field is enough
+    return out
+
+
+_SPLIT = re.compile(r"^(?P<base>.+?)\s*\((?P<part>LSB|MSB)\)$")
+
+
+def _field_names(case: ET.Element) -> dict[ET.Element, tuple[str, tuple[int, int] | None] | None]:
+    """The shortcut of each field of a case, and for a split field the position of its upper part.
+
+    A field split into "X (LSB)" and "X (MSB)" is one field whose range spans both parts
+    (A5-13-06 latitude: 4 + 8 bits, range 0...4095): it is generated once under the base name,
+    with the upper part's position. A shortcut that appears twice in a case is numbered (X, X_2),
+    as the decoder keys values by shortcut. None = left out here (the upper part).
+    """
+    dfs = case.findall("datafield")
+    parts: dict[str, dict[str, ET.Element]] = {}
+    for df in dfs:
+        if (m := _SPLIT.match(_shortcut(df) or "")) is not None:
+            parts.setdefault(m["base"], {})[m["part"]] = df
+    merged: dict[ET.Element, tuple[str, tuple[int, int]]] = {}
+    dropped: set[ET.Element] = set()
+    for base, pair in parts.items():
+        low, high = pair.get("LSB"), pair.get("MSB")
+        if low is None or high is None or _range(low.find("range")) is None:
+            continue
+        if _range(high.find("range")) is not None or None in (
+            high.findtext("bitoffs"),
+            high.findtext("bitsize"),
+        ):
+            continue
+        merged[low] = (base, (_int(high.findtext("bitoffs")), _int(high.findtext("bitsize"))))
+        dropped.add(high)
+    names: dict[ET.Element, tuple[str, tuple[int, int] | None] | None] = {}
+    seen: dict[str, int] = {}
+    for df in dfs:
+        if df in dropped:
+            names[df] = None
+            continue
+        if df.find("reserved") is not None or _shortcut(df) is None:
+            names[df] = (_shortcut(df) or "", None)
+            continue
+        base, high_part = merged.get(df, (_shortcut(df), None))
+        seen[base] = seen.get(base, 0) + 1
+        names[df] = (base if seen[base] == 1 else f"{base}_{seen[base]}", high_part)
+    return names
 
 
 def generate_profile(eep: str) -> str:
@@ -198,8 +264,13 @@ def generate_profile(eep: str) -> str:
     rorg = _int(root.findtext(".//rorg/number"))
     cases = []
     for case in root.iter("case"):
-        fields = [f for df in case.findall("datafield") if (f := _field(df))]
-        conds = _conditions(case)
+        names = _field_names(case)
+        fields = [
+            f
+            for df in case.findall("datafield")
+            if names[df] is not None and (f := _field(df, names[df][0] or None, names[df][1]))
+        ]
+        conds = _conditions(case, rorg)
         cases.append(
             "        Case(\n            fields=(\n"
             + "".join(f"                {f},\n" for f in fields)

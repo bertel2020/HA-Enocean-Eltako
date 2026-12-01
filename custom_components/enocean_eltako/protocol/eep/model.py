@@ -25,6 +25,12 @@ class Field:
     unit_ref: str | None = None  # unit taken from the enum item of another field
     enum_scale: dict[int, tuple[float, float]] = field(default_factory=dict)
     enum_unit: dict[int, str] = field(default_factory=dict)
+    high: tuple[int, int] | None = None  # offset and size of the upper bits, in another part
+
+    @property
+    def end(self) -> int:
+        """The furthest bit of the field, upper part included."""
+        return max(self.offset + self.size, self.high[0] + self.high[1] if self.high else 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +60,7 @@ class Profile:
         if self.rorg in (0xF6, 0xD5):
             return 1
         # VLD: as long as the furthest field of any case
-        return max(((f.offset + f.size + 7) // 8 for c in self.cases for f in c.fields), default=1)
+        return max(((f.end + 7) // 8 for c in self.cases for f in c.fields), default=1)
 
 
 def get_bits(data: bytes, offset: int, size: int) -> int:
@@ -71,6 +77,20 @@ def set_bits(data: bytearray, offset: int, size: int, value: int) -> None:
     data[:] = current.to_bytes(len(data), "big")
 
 
+def get_field(data: bytes, f: Field) -> int:
+    """The raw value of a field; a split field joins its upper part to the lower one."""
+    low = get_bits(data, f.offset, f.size)
+    if f.high is None:
+        return low
+    return (get_bits(data, f.high[0], f.high[1]) << f.size) | low
+
+
+def _set_field(data: bytearray, f: Field, value: int) -> None:
+    set_bits(data, f.offset, f.size, value)
+    if f.high is not None:
+        set_bits(data, f.high[0], f.high[1], value >> f.size)
+
+
 def _matches(case: Case, data: bytes, status: int) -> bool:
     for cond in case.conditions:
         source = bytes([status]) if cond.status else data
@@ -83,7 +103,7 @@ def _matches(case: Case, data: bytes, status: int) -> bool:
 
 def _case_length(case: Case) -> int:
     """Bytes a case needs: the furthest bit of its fields and data conditions."""
-    ends = [f.offset + f.size for f in case.fields]
+    ends = [f.end for f in case.fields]
     ends += [c.offset + c.size for c in case.conditions if not c.status]
     return (max(ends, default=0) + 7) // 8
 
@@ -123,8 +143,8 @@ def decode(profile: Profile, data: bytes, status: int = 0) -> dict[str, Any]:
     case = find_case(profile, data, status)
     if case is None:
         return {}
-    fields = [f for f in case.fields if f.offset + f.size <= len(data) * 8]  # VLD: variable length
-    raw = {f.shortcut: get_bits(data, f.offset, f.size) for f in fields}
+    fields = [f for f in case.fields if f.end <= len(data) * 8]  # VLD: variable length
+    raw = {f.shortcut: get_field(data, f) for f in fields}
     values: dict[str, Any] = {}
     for f in fields:
         value: Any = raw[f.shortcut]
@@ -161,9 +181,9 @@ def out_of_range(profile: Profile, data: bytes, status: int = 0) -> list[str]:
         return []
     bad = []
     for f in case.fields:
-        if f.raw is None or f.scale is None or f.offset + f.size > len(data) * 8:
+        if f.raw is None or f.scale is None or f.end > len(data) * 8:
             continue
-        if not min(f.raw) <= get_bits(data, f.offset, f.size) <= max(f.raw):
+        if not min(f.raw) <= get_field(data, f) <= max(f.raw):
             bad.append(f.shortcut)
     return bad
 
@@ -173,7 +193,7 @@ def encode(profile: Profile, values: dict[str, Any], case_index: int = 0) -> byt
     case = profile.cases[case_index]
     length = profile.data_length
     if profile.rorg == 0xD2:  # VLD: each command has its own length
-        bits = [f.offset + f.size for f in case.fields] + [
+        bits = [f.end for f in case.fields] + [
             c.offset + c.size for c in case.conditions if not c.status
         ]
         length = max((b + 7) // 8 for b in bits) if bits else 1
@@ -189,5 +209,5 @@ def encode(profile: Profile, values: dict[str, Any], case_index: int = 0) -> byt
             (r0, r1), (s0, s1) = f.raw, f.scale
             value = round(r0 + (float(value) - s0) * (r1 - r0) / (s1 - s0)) if s1 != s0 else r0
             value = max(min(r0, r1), min(max(r0, r1), value))
-        set_bits(data, f.offset, f.size, int(value))
+        _set_field(data, f, int(value))
     return bytes(data)

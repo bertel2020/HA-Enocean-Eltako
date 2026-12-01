@@ -60,3 +60,31 @@ def test_vld_reply_is_not_taken_for_a_shorter_command(closed: int) -> None:
     values = decode(PROFILES["D2-05-00"], bytes([closed, 0, 0, 0x04]))
     assert values["CMD"] == 4 and values["POS"] == closed
     assert decode(PROFILES["D2-05-00"], bytes([0x02]))["CMD"] == 2  # a real stop still is one
+
+
+def test_vld_status_and_control_cases_are_told_apart() -> None:
+    """D2-20-00 names its message type MT, D2-01-00 its extended command ECID: no command field
+    called CMD, yet each telegram must pick its own case."""
+    fan = PROFILES["D2-20-00"]
+    assert "HT" in decode(fan, bytes([0x10, 0, 0x32, 0]))  # control message (MT = 0)
+    status = decode(fan, bytes([0x11, 0, 0x32, 0]))  # status message (MT = 1)
+    assert "HUM" in status and "HT" not in status
+    switch = PROFILES["D2-01-00"]
+    assert "MAXV" in decode(switch, bytes.fromhex("0F001E0000"))  # extended command 0
+    assert "MAXV" not in decode(switch, bytes.fromhex("0F011E"))  # extended command 1
+
+
+def test_a_shortcut_is_unique_within_a_case() -> None:
+    """Values are keyed by shortcut: a repeated one would overwrite the field before it."""
+    for eep, profile in PROFILES.items():
+        for n, case in enumerate(profile.cases):
+            names = [f.shortcut for f in case.fields]
+            assert len(names) == len(set(names)), f"{eep} case {n}"
+
+
+def test_a_split_field_is_scaled_over_both_parts() -> None:
+    """A5-13-06 latitude: 4 bits in byte 0, 8 in byte 1, range 0...4095 = -90...90."""
+    values = decode(PROFILES["A5-13-06"], bytes.fromhex("8FF00008"))
+    assert values["LAT"] == pytest.approx(-90 + 0x8F0 * 180 / 4095)
+    data = encode(PROFILES["A5-13-06"], {"LAT": values["LAT"]})
+    assert decode(PROFILES["A5-13-06"], data)["LAT"] == pytest.approx(values["LAT"])
