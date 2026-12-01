@@ -2108,7 +2108,9 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._notice(this._t.recordStarted(RECORD_SECONDS), true);
     this._render(true);
     setTimeout(() => {
-      const rows = this._rows.filter((r) => r.sender === sender && r.dir === "rx" && !r.duplicate && new Date(r.time).getTime() >= start).slice(0, REPORT_TELEGRAMS * 5).reverse();
+      // telegrams held back while a row is open are still part of it (newest first, like _rows)
+      const all = [...this._pending.slice().reverse(), ...this._rows];
+      const rows = all.filter((r) => r.sender === sender && r.dir === "rx" && !r.duplicate && new Date(r.time).getTime() >= start).slice(0, REPORT_TELEGRAMS * 5).reverse();
       this._recordings.set(sender, { start, rows });
       this._notice(this._t.recordDone(rows.length), true);
       if (this._view === "telegrams") this._render(true);

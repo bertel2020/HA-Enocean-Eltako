@@ -853,6 +853,49 @@ for (const lang of ["en", "de"]) {
     const start = panel._recordings.get("05-00-00-01").start;
     expect("the recording starts on the server's clock", Math.abs(start - (Date.now() - 7200000)) < 2000, true);
   });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // a reload of the takeover view (registry event, tab back in view) keeps what was unticked
+    await view("takeover");
+    const ids = [...panel._tk.selected];
+    expect("the takeover starts with devices ticked", ids.length > 1, true);
+    panel._tk.selected.delete(ids[0]);
+    await panel._loadTakeover();
+    expect("an unticked device stays unticked after a reload", panel._tk.selected.has(ids[0]), false);
+    expect("the others stay ticked", ids.slice(1).every((id) => panel._tk.selected.has(id)), true);
+  });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // a recording started from an opened row keeps the telegrams held back while it is open
+    await view("telegrams");
+    const sender = "05-00-00-01";
+    const realSetTimeout = globalThis.setTimeout;
+    let finish = null;
+    globalThis.setTimeout = (fn, ms, ...args) => (ms >= 30000 ? ((finish = fn), 0) : realSetTimeout(fn, ms, ...args));
+    try {
+      root.querySelector("tr.row").click(); // a row is open: new telegrams are held back
+      await settle();
+      panel._startRecording(sender);
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
+    }
+    panel._add({ time: new Date(Date.now() + 1000).toISOString(), dir: "rx", sender, rorg: "F6", data: "70", status: "30", dbm: -60, gateway: "gw1" });
+    expect("the telegram is held back", panel._pending.length, 1);
+    finish();
+    expect("the recording has the held back telegram", panel._recordings.get(sender).rows.length, 1);
+    
+  });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // "Document" on a heard bus address opens a new module with that address, without an error
+    await view("installation");
+    root.querySelector('#installation [data-in-view="bus"]').click();
+    await settle();
+    const button = document.createElement("button");
+    button.dataset.bvDocaddr = "7";
+    root.querySelector("#installation").append(button);
+    button.click();
+    await settle();
+    expect("the new module has the heard address", panel._in.bus.draft?.module.first_address, 7);
+    expect("the drawer is open", !!root.querySelector("#installation aside.bv-drawer"), true);
+  });
   await check(`lang=${lang}&empty`, async ({ root, view, expect }) => {
     await view("telegrams");
     expect("add-a-gateway action", !!root.querySelector("#cards [data-open-integration]"), true);

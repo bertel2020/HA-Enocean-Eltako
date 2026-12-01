@@ -1353,9 +1353,12 @@ export const busView = {
       this._bvCall({ type: "enocean_eltako/installation/set", kind: "bus", item: { ...v.bus, base_id: d.bvTakebase } }).then((r) => r && this._bvReload());
     } else if (d.bvAdddev) this._addDevice(d.bvAdddev, d.bvGw || undefined);
     else if (d.bvDocaddr) {
-      this._bvAct("module-new", el);
-      state.draft.module.first_address = Number(d.bvDocaddr);
-      this._renderInstallation();
+      // the draft exists once the guard has answered: set the address then
+      this._bvAct("module-new", el).then((go) => {
+        if (!go) return;
+        state.draft.module.first_address = Number(d.bvDocaddr);
+        this._renderInstallation();
+      });
     } else if (d.bvRowadd) this._bvRowAdd(d.bvRowadd);
     else if (d.bvMove) {
       const [id, dir] = d.bvMove.split("|");
@@ -1389,10 +1392,12 @@ export const busView = {
       });
     } else if (act === "module-new") {
       const blank = { id: "", bus: v.bus?.id ?? "", type: "", role: "", name: "", row: null, slot: null, te: null, spacer_before: false, separator_after: false, terminator: false, first_address: null, supply_watts: "", legacy_range: "", legacy_location: "", placeholder: false, power: "", circuit: "", fuse: "", installed: "", revision: "", note: "", channels: [] };
-      this._bvGuard().then((go) => {
-        if (!go) return;
-        state.draft = { key: "new", module: blank };
-        this._bvOpen("module", "new");
+      return this._bvGuard().then((go) => {
+        if (go) {
+          state.draft = { key: "new", module: blank };
+          this._bvOpen("module", "new");
+        }
+        return go;
       });
     } else if (act === "module-save") this._bvSaveModule();
     else if (act === "module-remove") {

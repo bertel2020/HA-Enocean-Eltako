@@ -263,7 +263,15 @@ export const takeover = {
     tk.mapping = mapping.status === "fulfilled" ? mapping.value : null;
     tk.loading = false;
     const ready = this._tkPickable();
-    tk.selected = new Set(ready.map((d) => d.id));
+    // a reload (registry event, tab back in view) keeps what the user unticked; only devices
+    // that are new to the list start ticked
+    const ids = ready.map((d) => d.id);
+    if (tk.selectedFor === tk.entry && tk.known instanceof Set) {
+      const fresh = ids.filter((id) => !tk.known.has(id));
+      tk.selected = new Set([...ids.filter((id) => tk.selected.has(id)), ...fresh]);
+    } else tk.selected = new Set(ids);
+    tk.known = new Set(ids);
+    tk.selectedFor = tk.entry;
     // opened: the first step with something left to do
     if (!STEPS.includes(tk.tab)) tk.tab = ready.length ? "select" : (tk.mapping?.rows || []).length ? "release" : "select";
     this._renderTakeover();
