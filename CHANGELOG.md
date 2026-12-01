@@ -19,6 +19,10 @@
 - **Add device:** picking a sender whose telegram type fits no catalog kind (signal, MSC or secure telegrams) ends with a message instead of "Unknown error".
 - **Panel:** the sender ID table of the installation view no longer inserts the device's location text as HTML (a location such as `<img onerror=…>` would have run script in the panel).
 
+### Changed
+
+- **Requirements:** the integration needs Home Assistant 2026.9.0 or newer (`hacs.json` said 2025.3.0). It uses `probatio` (core since 2026.9), the `SerialPortSelector` and `serialx` of the `usb` integration (core since 2026.5). HACS no longer offers it for older versions, where it would not load.
+
 ## 1.16.0 - 2026-12-01
 
 ### Fixed

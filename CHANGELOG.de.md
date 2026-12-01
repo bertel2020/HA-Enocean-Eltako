@@ -19,6 +19,10 @@
 - **Gerät hinzufügen:** die Wahl eines Senders, dessen Telegrammtyp zu keiner Katalogart passt (Signal-, MSC- oder gesicherte Telegramme), endet mit einer Meldung statt „Unbekannter Fehler“.
 - **Panel:** die Sender-ID-Tabelle der Installationsansicht setzt den Ortstext des Geräts nicht mehr als HTML ein (ein Ort wie `<img onerror=…>` hätte im Panel Skript ausgeführt).
 
+### Geändert
+
+- **Voraussetzung:** die Integration braucht Home Assistant 2026.9.0 oder neuer (`hacs.json` nannte 2025.3.0). Sie nutzt `probatio` (im Kern seit 2026.9) sowie den `SerialPortSelector` und `serialx` der Integration `usb` (im Kern seit 2026.5). HACS bietet sie für ältere Versionen nicht mehr an, auf denen sie nicht laden würde.
+
 ## 1.16.0 - 2026-12-01
 
 ### Behoben
