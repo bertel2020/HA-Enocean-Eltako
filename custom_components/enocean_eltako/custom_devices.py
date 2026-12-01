@@ -117,6 +117,15 @@ def _choice(
     return value
 
 
+def key_part(shortcut: str) -> str:
+    """Entity key part of a field: "TMP" -> "tmp", "Acceleration Status" -> "acceleration_status".
+
+    Shortcuts that differ only in case or punctuation give the same part, so two of them cannot
+    be sensors of one device (they would share a unique ID).
+    """
+    return "_".join("".join(ch if ch.isalnum() else " " for ch in shortcut.lower()).split())
+
+
 def _entities(
     raw: Any, fields: dict[str, Field], where: str, errors: list[str]
 ) -> list[tuple[dict[str, Any], Field, str]]:
@@ -127,7 +136,7 @@ def _entities(
         errors.append(f"{where}: must be a list")
         return []
     found = []
-    seen: set[str] = set()
+    seen: dict[str, str] = {}  # entity key part -> the shortcut that has it
     for index, item in enumerate(raw):
         place = f"{where}[{index}]"
         if not isinstance(item, dict) or not isinstance(item.get("field"), str):
@@ -136,10 +145,16 @@ def _entities(
         if (field := fields.get(item["field"])) is None:
             errors.append(f"{place}: the profile has no field '{item['field']}'")
             continue
-        if field.shortcut in seen:
+        if field.shortcut in seen.values():
             errors.append(f"{place}: field '{field.shortcut}' used twice")
             continue
-        seen.add(field.shortcut)
+        if (other := seen.get(key_part(field.shortcut))) is not None:
+            errors.append(
+                f"{place}: field '{field.shortcut}' would get the same entity as '{other}': "
+                "use only one of them"
+            )
+            continue
+        seen[key_part(field.shortcut)] = field.shortcut
         found.append((item, field, place))
     return found
 

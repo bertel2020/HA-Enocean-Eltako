@@ -14,6 +14,7 @@
 - **Dokumentation (Panel):** eine Modulposition `nan` oder `inf` wird als ungültiger Platz abgelehnt, statt einen Fehler auszulösen, und ein Ortstext, der länger als das Ortsfeld der Notizen ist (120 Zeichen), wird für die Kopie in den Notizen gekürzt, statt sie veralten zu lassen.
 - **Reparaturen:** die Meldung „Verbindung instabil“ nennt einen anderen Eintrag nur dann als Mitnutzer des Ports, wenn er genau diesen Port nutzt, nicht `/dev/ttyUSB10` für `/dev/ttyUSB1`.
 - **Thermokon SR-MDS (Standard A5-08-01):** der Bewegungsmelder hat jetzt einen Temperatursensor, standardmäßig ausgeschaltet. Nur die Variante „Temp“ der SR-MDS misst eine Temperatur; die anderen senden einen festen Wert, schalte den Sensor also nur ein, wenn deiner dazu gehört.
+- **Eigene Geräte:** eine Definition, die zwei Felder eines Profils nutzt, deren Namen sich nur in der Groß- und Kleinschreibung unterscheiden (D2-34-10 `temperature` und `Temperature`), wird jetzt als Fehler mit dem Namen des Konflikts gemeldet, weil beide dieselbe Entity-ID bekämen.
 
 ## 1.16.0 - 2026-12-01
 

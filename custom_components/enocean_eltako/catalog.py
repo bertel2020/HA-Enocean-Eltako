@@ -14,7 +14,7 @@ from typing import Any
 from homeassistant.const import Platform
 
 from .const import CONF_CUSTOM, CONF_EEP, CONF_MODEL
-from .custom_devices import DEFINITIONS, CustomDevice
+from .custom_devices import DEFINITIONS, CustomDevice, key_part
 from .protocol.eep import EEPRef, virtual, vld
 from .protocol.eep.eltako import futh, heating, shutter, switching
 from .protocol.eep.eltako import virtual as eltako_virtual
@@ -872,7 +872,7 @@ def custom_key(shortcut: str) -> str:
 
 def _key(shortcut: str) -> str:
     """Entity key part: "TMP" -> "tmp", "Acceleration Status" -> "acceleration_status"."""
-    return "_".join("".join(c if c.isalnum() else " " for c in shortcut.lower()).split())
+    return key_part(shortcut)
 
 
 def generic_model(ref: EEPRef) -> DeviceModel:

@@ -317,3 +317,22 @@ async def test_writing_actions_need_an_admin(hass: HomeAssistant, hass_read_only
     ):
         with pytest.raises(Unauthorized):
             await hass.services.async_call(DOMAIN, service, data, blocking=True, context=context)
+
+
+def test_fields_that_differ_only_in_case_cannot_be_two_sensors() -> None:
+    """D2-34-10 has "temperature" and "Temperature": both would get the entity key
+    custom_temperature, so one device may use only one of them."""
+    definitions, errors = parse(
+        {
+            "devices": [
+                {
+                    "id": "clash",
+                    "name": "Clash",
+                    "eep": "d2-34-10",
+                    "sensors": [{"field": "temperature"}, {"field": "Temperature"}],
+                }
+            ]
+        }
+    )
+    assert any("same entity as 'temperature'" in e for e in errors), errors
+    assert "clash" not in definitions or len(definitions["clash"].sensors) == 1
