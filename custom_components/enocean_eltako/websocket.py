@@ -796,7 +796,7 @@ async def ws_import_documentation(
         if not isinstance(gateway, dict):
             continue
         base_id = gateway.get("base_id")
-        entry = loaded.get(base_id)
+        entry = loaded.get(base_id) if isinstance(base_id, str) else None  # JSON: may be a list
         if entry is None and (mapped := msg["gateway_map"].get(str(base_id))):
             entry = next((e for e in loaded.values() if e.entry_id == mapped), None)
         matched.append((gateway, entry))
@@ -1281,6 +1281,10 @@ async def ws_external_senders(
     store = entry.runtime_data.senders
     pool = store.pool
     before = {s: pool.get(s) for s in senders}
+    if not msg["keep"] and any(getattr(a, "owner", None) != EXTERNAL for a in before.values()):
+        # an ID of a device (or a free one) is not ours to hand back: nothing to do, say so
+        connection.send_error(msg["id"], "not_external", "not a sender ID kept for another system")
+        return
     try:
         for sender in senders:
             if msg["keep"]:

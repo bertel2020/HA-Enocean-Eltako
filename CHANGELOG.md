@@ -16,6 +16,7 @@
 - **Generic EEPs:** profiles that name the teach-in bit `LrnBit` (A5-04-04, A5-09-0D, A5-13-11, A5-30-06) no longer decode a teach-in telegram as a reading and no longer create a `LrnBit` sensor.
 - **Generic EEPs:** the generated profile tables are more exact. VLD profiles whose command field is not named `CMD` (D2-05-03 to -06, D2-10, D2-20, D2-14 and others) now pick the right layout per telegram instead of always the first. Fields split into an MSB and an LSB part (A5-13-06 position, A5-13-10 solar radiation, D2-00-01 value A) are one field scaled over both parts. A shortcut that appears twice in a layout is numbered (`FANOR`, `FANOR_2`) instead of overwriting the first, which fixes the A5-20-12 fan stage.
 - **Generic meters (A5-12-00, -01, -02, -03, -10):** the meter reading is one sensor per unit instead of one unitless sensor that jumped between the cumulative value and the current value (kWh and W, m³ and l/s). The existing sensor now shows only the cumulative reading; the current value is a new sensor with a unit suffix (for example `eep_mr_w`). Devices with a chosen field list have to add it in their settings.
+- **Panel:** importing a documentation file whose gateway has no valid base ID (a list or object instead of text) no longer fails with an unknown error; the gateway is listed as unmatched. Giving back a sender ID that was not kept for another system now answers with an error instead of reporting success without doing anything.
 
 ## 1.15.1 - 2026-11-29
 

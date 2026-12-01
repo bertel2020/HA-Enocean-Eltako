@@ -448,6 +448,16 @@ async def test_the_bus_power_supplies_are_validated_stored_and_documented(
     )
     assert (await client.receive_json())["success"]
     assert [(s["name"], s["watts"]) for s in notes.supplies] == [("FSNT14", "30")]
+    # a base ID that is no string (a hand-made file) is an unmatched gateway, not a crash
+    await client.send_json(
+        {
+            "id": 9,
+            "type": "enocean_eltako/import_documentation",
+            "doc": {"version": 2, "gateways": [{"base_id": []}, {"base_id": {"a": 1}}]},
+        }
+    )
+    reply = await client.receive_json()
+    assert reply["success"] and [g["matched"] for g in reply["result"]["gateways"]] == [False] * 2
 
 
 async def test_version_2_notes_with_one_supply_are_migrated(

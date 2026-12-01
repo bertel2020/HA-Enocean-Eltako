@@ -965,6 +965,10 @@ async def test_websocket_external_senders(hass: HomeAssistant, hass_ws_client) -
     assert entry.runtime_data.senders.pool.next_free() == 0xFFB74481
     assert (await keep(["FF-B7-44-85"], False))["success"]
     assert (await pool_of_status())["taken"] == {"FF-B7-44-86": "external"}
+    # an ID that was never kept for another system is not handed back: an error, nothing changes
+    reply = await keep(["FF-B7-44-86", "FF-B7-44-87"], False)
+    assert not reply["success"] and reply["error"]["code"] == "not_external"
+    assert (await pool_of_status())["taken"] == {"FF-B7-44-86": "external"}
     await hass.config_entries.async_unload(entry.entry_id)
     await server.stop()
 
