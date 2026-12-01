@@ -124,6 +124,7 @@ class Esp3Decoder:
             if crc8(payload) != self._buf[total - 1]:
                 self.dropped += 1
                 del self._buf[:1]
+                self._stalled = None  # the wait for this packet is over, too
                 continue
             del self._buf[:total]
             self._stalled = None

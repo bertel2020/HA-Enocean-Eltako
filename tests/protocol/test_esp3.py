@@ -100,3 +100,18 @@ def test_a_false_header_does_not_hold_back_later_packets(monkeypatch: pytest.Mon
     now[0] += esp3.STALL_TIMEOUT + 1
     packets = decoder.feed(b"")
     assert [p.data for p in packets] == [b"\x00"]
+
+
+def test_a_data_crc_error_ends_the_stall_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The wait of a split packet that failed its data CRC must not cost the next split packet."""
+    now = [1000.0]
+    monkeypatch.setattr(esp3.time, "monotonic", lambda: now[0])
+    bad = bytearray(esp3.Esp3Packet(esp3.PacketType.RESPONSE, b"\x00\x01\x02").encode())
+    bad[-1] ^= 0xFF  # data CRC wrong
+    good = esp3.Esp3Packet(esp3.PacketType.RESPONSE, b"\x00\x03\x04").encode()
+    decoder = esp3.Esp3Decoder()
+    assert decoder.feed(bytes(bad[:8])) == []  # split: the wait starts
+    assert decoder.feed(bytes(bad[8:])) == []  # CRC error: dropped
+    now[0] += esp3.STALL_TIMEOUT + 1
+    assert decoder.feed(good[:8]) == []  # split again, much later
+    assert [p.data for p in decoder.feed(good[8:])] == [b"\x00\x03\x04"]

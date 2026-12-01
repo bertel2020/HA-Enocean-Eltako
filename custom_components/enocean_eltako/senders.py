@@ -46,6 +46,11 @@ class SenderStore:
     async def async_save(self) -> None:
         await self._store.async_save(self.pool.as_dict())
 
+    async def async_flush(self) -> None:
+        """Write the pool now (on unload): a delayed save must not outlive its entry and
+        overwrite what the next setup saved."""
+        await self.async_save()
+
     def async_schedule_save(self) -> None:
         self._store.async_delay_save(self.pool.as_dict, SAVE_DELAY)
 

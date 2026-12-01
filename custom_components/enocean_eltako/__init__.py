@@ -327,6 +327,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
     entry.async_on_unload(lambda: hub.senders.remove_pool(radio_key(entry.entry_id)))
     senders = SenderStore(hass, radio_key(entry.entry_id), pool)
     await senders.async_load()
+    entry.async_on_unload(senders.async_flush)
     await async_adopt_retired(hass, senders, base_id)
     for subentry in entry.subentries.values():
         if any(parse_id(s[CONF_SENDER_ID]) == base_id for s in subentry.data.get(CONF_SENDERS, ())):
@@ -343,6 +344,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
         member = BusMember(entry.entry_id, entry.title, gateway, queue, on_demand=on_demand)
         bus = await hub.async_join_bus_group(hass, group_key, member)
         entry.async_on_unload(lambda: hub.leave_bus_group(group_key, entry.entry_id))
+        entry.async_on_unload(bus.senders.async_flush)
 
     entry.runtime_data = GatewayRuntime(hub, gateway, queue, senders, on_demand, bus)
 

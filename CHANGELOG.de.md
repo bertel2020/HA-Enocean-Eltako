@@ -10,6 +10,8 @@
 - **Zähler:** ein zurückgehaltener, viel zu hoher Wert wird jetzt auch übernommen, wenn das nächste Telegramm einen leicht höheren Wert trägt (ein Zähler, der weiterzählt), nicht nur bei genau demselben. Bisher konnte der Sensor mit einer Warnung pro Telegramm eingefroren bleiben.
 - **Zähler:** die Summe beider Tarife hält einen einzelnen viel zu hohen Wert wie die Tarif-Sensoren zurück, statt ihn zu speichern und jeden echten Wert danach zu verwerfen.
 - **Rollläden mit Richtungswippe:** ein zweiter Auf- oder Zu-Befehl während der Fahrt hält den Rollladen nicht mehr an, und Stopp funktioniert auch für eine am Wandschalter gestartete Fahrt (bekannt aus dem Fahrt-Status des Aktors).
+- **Gateway (ESP3):** ein Paket mit falscher Daten-CRC lässt den Stall-Timer nicht mehr weiterlaufen, wodurch der Decoder den Anfang des nächsten geteilten Pakets verwerfen konnte.
+- **Sender-IDs:** das verzögerte Speichern des Sender-Pools wird beim Entladen des Gateways geschrieben, damit ein schnelles Neuladen neuere Vergaben nicht mit einem alten Pool überschreibt (eine ID konnte doppelt vergeben werden).
 
 ## 1.15.1 - 2026-11-29
 

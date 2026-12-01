@@ -300,3 +300,26 @@ async def test_telegram_history_survives_a_reload_but_not_the_removal(hass: Home
     await hass.async_block_till_done()
     assert not hub.monitor.history()
     await server.stop()
+
+
+async def test_sender_pool_is_saved_on_unload(hass: HomeAssistant) -> None:
+    """A delayed save must not outlive the entry: it would overwrite the next setup's save."""
+    server = await FakeGateway(Protocol.ESP2).start()
+    entry = _entry(server.port)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    store = entry.runtime_data.senders
+    store.async_schedule_save()  # waits for its 5 s delay
+    saved: list[bool] = []
+    original = store.async_save
+
+    async def spy() -> None:
+        saved.append(True)
+        await original()
+
+    store.async_save = spy
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert saved
+    await server.stop()

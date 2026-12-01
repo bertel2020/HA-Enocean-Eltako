@@ -10,6 +10,8 @@
 - **Meters:** a held-back far-too-high reading is now also taken when the next telegram carries a slightly higher value (a meter that keeps counting), not only the identical one. Before, the sensor could stay frozen with a warning per telegram.
 - **Meters:** the sum of both tariffs holds back a single far-too-high reading like the tariff sensors do, instead of storing it and dropping every real reading after it.
 - **Covers with a direction rocker:** a second open or close command during the run no longer stops the cover, and Stop works for a run started at the wall switch (known from the actuator's moving status).
+- **Gateway (ESP3):** a packet that failed its data CRC no longer leaves the stall timer running, which could make the decoder drop the start of the next split packet.
+- **Sender IDs:** the delayed save of the sender pool is written when the gateway entry unloads, so a quick reload can no longer overwrite newer assignments with an old pool (which could hand out an ID twice).
 
 ## 1.15.1 - 2026-11-29
 
