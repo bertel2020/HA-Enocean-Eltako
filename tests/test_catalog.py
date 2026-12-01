@@ -158,3 +158,16 @@ def test_generic_meter_reading_is_one_sensor_per_unit() -> None:
     assert energy.value_fn(current) is None
     assert power.value_fn(current) == pytest.approx(106.0)
     assert power.value_fn(cumulative) is None
+
+
+def test_generic_sensor_keys_are_unique() -> None:
+    """Shortcuts that differ only in case (D2-34-10 temperature / Temperature) must not share
+    a key: the second sensor would get the same unique ID."""
+    from custom_components.enocean_eltako.catalog import generic_entries
+    from custom_components.enocean_eltako.protocol.eep.std.profiles import PROFILES
+
+    for eep in PROFILES:
+        keys = [key for key, _field, _cond in generic_entries(eep)]
+        assert len(keys) == len(set(keys)), eep
+    keys = [key for key, _f, _c in generic_entries("D2-34-10")]
+    assert "eep_temperature" in keys and "eep_temperature_2" in keys

@@ -434,3 +434,32 @@ async def test_forget_unknown_by_days_over_the_websocket(
     assert (await client.receive_json())["result"] == {"removed": 1}
     assert 0x002A0B51 in hub.discovered
     assert 0x002A0B50 not in hub.discovered
+
+
+async def test_parked_senders_are_saved_in_the_order_asked(
+    hass: HomeAssistant,
+    gateway,  # noqa: F811
+    monkeypatch,
+) -> None:
+    """Every save builds its own Store: a slow first write must not finish after the second."""
+    import asyncio
+
+    from custom_components.enocean_eltako import discovery
+
+    entry, _server = gateway
+    written: list[dict] = []
+    first = True
+
+    async def slow_save(self, data) -> None:
+        nonlocal first
+        if first:  # the first save is slow, the second one fast
+            first = False
+            await asyncio.sleep(0.05)
+        written.append(data)
+
+    monkeypatch.setattr(discovery._HiddenStore, "async_save", slow_save)
+    await asyncio.gather(
+        discovery.async_set_hidden(hass, entry, {0x002A0B50}, refresh=False),
+        discovery.async_set_hidden(hass, entry, {0x002A0B50, 0x002A0B51}, refresh=False),
+    )
+    assert [len(d["senders"]) for d in written] == [1, 2]  # the newer state is written last

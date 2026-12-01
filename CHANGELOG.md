@@ -2,6 +2,14 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## Unreleased
+
+### Fixed
+
+- **Generic EEPs:** profiles with shortcuts that differ only in letter case (D2-01-17, D2-34-10, D2-41-00) no longer give two sensors the same key; the second one is numbered (`eep_temperature_2`) and gets its own entity. A5-20-04: the feed temperature / set point (FTS) is scaled and has the unit °C (20...80 °C, or 10...30 °C when TS selects the set point) instead of a raw number.
+- **Wall switches:** a lost release telegram no longer turns the next button's press into a double press, and a tap followed by a hold within the double-press window keeps the tap as a short press next to the long press.
+- **Discovered devices:** the lists of parked senders and their labels are saved in the order they were changed, so a slow earlier write can no longer overwrite a newer state.
+
 ## 1.16.0 - 2026-12-01
 
 ### Fixed

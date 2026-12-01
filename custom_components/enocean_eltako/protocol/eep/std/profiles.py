@@ -2298,7 +2298,15 @@ PROFILES: dict[str, Profile] = {
                     Field(
                         "CP", "Current Position", 0, 8, unit="%", raw=(0, 100), scale=(0.0, 100.0)
                     ),
-                    Field("FTS", "Feed Temperature OR Temperature Set Point", 8, 8),
+                    Field(
+                        "FTS",
+                        "Feed Temperature OR Temperature Set Point",
+                        8,
+                        8,
+                        unit="°C",
+                        raw=(0, 255),
+                        scale_ref="TS",
+                    ),
                     Field(
                         "TMPFC",
                         "Room Temperature OR Failure Code",
@@ -2309,7 +2317,14 @@ PROFILES: dict[str, Profile] = {
                     Field("MST", "Measurement Status", 24, 1, enum=(0, 1)),
                     Field("STR", "Status Request", 25, 1, enum=(0, 1)),
                     Field("BLS", "Button Lock Status", 29, 1, enum=(0, 1)),
-                    Field("TS", "Temperature Selection", 30, 1, enum=(0, 1)),
+                    Field(
+                        "TS",
+                        "Temperature Selection",
+                        30,
+                        1,
+                        enum=(0, 1),
+                        enum_scale={0: (20.0, 80.0), 1: (10.0, 30.0)},
+                    ),
                     Field("FL", "Failure", 31, 1, enum=(0, 1)),
                 ),
             ),

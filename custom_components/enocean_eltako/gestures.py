@@ -40,6 +40,9 @@ class GestureDetector:
 
     def press(self, button: str, second: str | None = None) -> None:
         if self._pressed is not None and self._pressed != button:
+            if self._double_candidate:  # its second press never got a release: the tap stands
+                self._emit(self._pressed, "short_press", {})
+                self._double_candidate = False
             self._finish_hold()
         self._emit(button, "pressed", {})
         if second is not None:
@@ -90,6 +93,9 @@ class GestureDetector:
         self._cancel_long = None
         if self._pressed is not None:
             self._long_fired = True
+            if self._double_candidate:  # tap, then hold: the tap was a short press of its own
+                self._double_candidate = False
+                self._emit(self._pressed, "short_press", {})
             self._emit(self._pressed, "long_press", {})
 
     def _short_elapsed(self) -> None:

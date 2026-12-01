@@ -2,6 +2,14 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## Unreleased
+
+### Behoben
+
+- **Generische EEPs:** Profile mit Shortcuts, die sich nur in Groß- und Kleinschreibung unterscheiden (D2-01-17, D2-34-10, D2-41-00), geben zwei Sensoren nicht mehr denselben Schlüssel; der zweite wird nummeriert (`eep_temperature_2`) und bekommt eine eigene Entität. A5-20-04: Vorlauftemperatur / Sollwert (FTS) wird skaliert und hat die Einheit °C (20...80 °C, bei Auswahl Sollwert durch TS 10...30 °C) statt einer Rohzahl.
+- **Wandtaster:** ein verlorenes Loslass-Telegramm macht den Druck der nächsten Taste nicht mehr zum Doppeldruck, und ein Tippen mit anschließendem Halten innerhalb des Doppeldruck-Fensters behält das Tippen als kurzen Druck neben dem langen.
+- **Gefundene Geräte:** die Listen der geparkten Sender und ihrer Bezeichnungen werden in der Reihenfolge gespeichert, in der sie geändert wurden; ein langsames früheres Schreiben überschreibt keinen neueren Stand mehr.
+
 ## 1.16.0 - 2026-12-01
 
 ### Behoben

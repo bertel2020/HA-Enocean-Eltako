@@ -837,16 +837,26 @@ def generic_entries(eep: str) -> list[tuple[str, Field, tuple[str, int] | None]]
                 ref = next((r for r in case.fields if r.shortcut == f.unit_ref), None)
                 seen[f.shortcut] = (f, ref)
     entries: list[tuple[str, Field, tuple[str, int] | None]] = []
+    used: set[str] = set()
+
+    def unique(key: str) -> str:
+        # shortcuts that differ only in case ("Temperature" / "temperature") give the same key
+        n, candidate = 1, key
+        while candidate in used:
+            n += 1
+            candidate = f"{key}_{n}"
+        used.add(candidate)
+        return candidate
+
     for shortcut, (f, ref) in seen.items():
         key = f"eep_{_key(shortcut)}"
         if ref is None or len(set(ref.enum_unit.values())) < 2:
-            entries.append((key, f, None))
+            entries.append((unique(key), f, None))
             continue
         for n, (value, unit) in enumerate(sorted(ref.enum_unit.items())):
             variant = replace(f, unit=unit, unit_ref=None)
-            entries.append(
-                (key if n == 0 else f"{key}_{_key(unit)}", variant, (ref.shortcut, value))
-            )
+            name = key if n == 0 else f"{key}_{_key(unit)}"
+            entries.append((unique(name), variant, (ref.shortcut, value)))
     return entries
 
 

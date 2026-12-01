@@ -10,6 +10,7 @@ Our own sender IDs (pools) are skipped; a gateway can switch discovery off in it
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Callable
 from datetime import timedelta
@@ -52,6 +53,13 @@ class _HiddenStore(Store[dict[str, Any]]):
         if old_major_version == 1:
             return {"senders": {s: PARK_IGNORED for s in old_data.get("ids", [])}}
         return old_data
+
+
+def _write_lock(hass: HomeAssistant, kind: str, entry_id: str) -> asyncio.Lock:
+    """One lock per file: saves run in the order they were asked for (a Store is new each time,
+    so two writes in the executor could finish in the wrong order and keep the older state)."""
+    locks: dict[str, asyncio.Lock] = hass.data.setdefault(f"{DOMAIN}_{kind}_locks", {})
+    return locks.setdefault(entry_id, asyncio.Lock())
 
 
 def _store(hass: HomeAssistant, entry_id: str) -> _HiddenStore:
@@ -100,9 +108,9 @@ async def async_set_label(
         labels[sender] = label
     else:
         labels.pop(sender, None)
-    await _label_store(hass, entry.entry_id).async_save(
-        {"labels": {format_id(s): v for s, v in sorted(labels.items())}}
-    )
+    data = {"labels": {format_id(s): v for s, v in sorted(labels.items())}}
+    async with _write_lock(hass, "labels", entry.entry_id):
+        await _label_store(hass, entry.entry_id).async_save(data)
 
 
 async def async_remove_labels(hass: HomeAssistant, entry_id: str) -> None:
@@ -135,9 +143,9 @@ async def async_set_hidden(
     hub.parked[entry.entry_id] = filed
     for sender in senders:
         hub.discovered.pop(sender, None)
-    await _store(hass, entry.entry_id).async_save(
-        {"senders": {format_id(s): k for s, k in sorted(filed.items())}}
-    )
+    data = {"senders": {format_id(s): k for s, k in sorted(filed.items())}}
+    async with _write_lock(hass, "hidden", entry.entry_id):
+        await _store(hass, entry.entry_id).async_save(data)
     if refresh:
         async_update_notification(hass, entry)
 

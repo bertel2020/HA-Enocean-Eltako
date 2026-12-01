@@ -88,3 +88,13 @@ def test_a_split_field_is_scaled_over_both_parts() -> None:
     assert values["LAT"] == pytest.approx(-90 + 0x8F0 * 180 / 4095)
     data = encode(PROFILES["A5-13-06"], {"LAT": values["LAT"]})
     assert decode(PROFILES["A5-13-06"], data)["LAT"] == pytest.approx(values["LAT"])
+
+
+def test_a_prose_scale_follows_the_selector_field() -> None:
+    """A5-20-04 FTS: feed temperature 20...80 °C (TS = 0) or set point 10...30 °C (TS = 1)."""
+    profile = PROFILES["A5-20-04"]
+    assert decode(profile, bytes.fromhex("007F0008"))["FTS"] == pytest.approx(20 + 127 * 60 / 255)
+    assert decode(profile, bytes.fromhex("00FF0008"))["FTS"] == pytest.approx(80.0)
+    assert decode(profile, bytes.fromhex("00FF000A"))["FTS"] == pytest.approx(30.0)  # TS = 1
+    assert decode(profile, bytes.fromhex("00000008"))["FTS"] == pytest.approx(20.0)
+    assert decode(profile, bytes.fromhex("0000000A"))["FTS"] == pytest.approx(10.0)

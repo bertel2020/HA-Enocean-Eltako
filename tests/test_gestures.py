@@ -121,3 +121,29 @@ def test_cancel_drops_pending_short_press_and_hold() -> None:
     clock.advance(2)
     assert ("a0", "short_press") not in events
     assert ("b0", "long_press") not in events
+
+
+def test_a_lost_release_does_not_turn_the_next_button_into_a_double_press() -> None:
+    detector, clock, events = make()
+    detector.press("A0")
+    detector.release()
+    clock.advance(0.1)
+    detector.press("A0")  # second press of A; its release telegram is lost
+    detector.press("B0")
+    detector.release()
+    clock.advance(1)
+    assert ("A0", "short_press") in events  # the tap of A still counts
+    assert ("B0", "double_press") not in events
+    assert ("B0", "short_press") in events
+
+
+def test_tap_then_hold_keeps_the_tap() -> None:
+    detector, clock, events = make()
+    detector.press("A0")
+    detector.release()
+    clock.advance(0.1)
+    detector.press("A0")  # held within the double-press window
+    clock.advance(1)
+    detector.release()
+    kinds = [t for b, t in events if t in ("short_press", "long_press", "double_press")]
+    assert kinds == ["short_press", "long_press"]

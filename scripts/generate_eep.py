@@ -95,8 +95,34 @@ def _range(el: ET.Element | None) -> tuple | None:
     return el.findtext("min"), el.findtext("max")
 
 
+# A scale given as prose that depends on another field: (eep, shortcut) -> (selector shortcut,
+# scale per selector value). A5-20-04 FTS is the feed temperature (20...80) or the set point
+# (10...30) as TS says; the XML only has the two ranges as text.
+CONDITIONAL_SCALES: dict[tuple[str, str], tuple[str, dict[int, tuple[float, float]]]] = {
+    ("A5-20-04", "FTS"): ("TS", {0: (20.0, 80.0), 1: (10.0, 30.0)}),
+}
+
+
+def _conditional_field(df: ET.Element, selector: str) -> str:
+    """The field whose scale comes from the selector field's enum item."""
+    raw = _range(df.find("range"))
+    kwargs = [f"scale_ref={selector!r}"]
+    if raw is not None:
+        kwargs.insert(0, f"raw=({_int(raw[0])}, {_int(raw[1])})")
+    if (unit := df.find("unit")) is not None and _clean(unit.text):
+        kwargs.insert(0, f"unit={_clean(unit.text)!r}")
+    return (
+        f"Field({_shortcut(df)!r}, {_clean(df.findtext('data')) or ''!r}, "
+        f"{_int(df.findtext('bitoffs'))}, {_int(df.findtext('bitsize'))}, {', '.join(kwargs)})"
+    )
+
+
 def _field(
-    df: ET.Element, shortcut: str | None = None, high: tuple[int, int] | None = None
+    df: ET.Element,
+    shortcut: str | None = None,
+    high: tuple[int, int] | None = None,
+    eep: str | None = None,
+    scales: dict[str, dict[int, tuple[float, float]]] | None = None,
 ) -> str | None:
     """A data field; a field whose ranges are prose ("20 .. 80", "2000 (or 5000)") keeps its
     position and size only, a field without position is left out.
@@ -104,8 +130,13 @@ def _field(
     shortcut: the name to use (duplicates are numbered, a split field gets its base name);
     high: offset and size of the part that holds the upper bits of a split field.
     """
+    if (eep, _shortcut(df)) in CONDITIONAL_SCALES:
+        return _conditional_field(df, CONDITIONAL_SCALES[eep, _shortcut(df)][0])
     try:
-        return _full_field(df, shortcut, high)
+        text = _full_field(df, shortcut, high)
+        if text is not None and scales and _shortcut(df) in scales:
+            text = text[:-1] + f", enum_scale={scales[_shortcut(df)]!r})"
+        return text
     except (AttributeError, ValueError, TypeError):
         pass
     if df.findtext("bitoffs") is None or df.findtext("bitsize") is None:
@@ -265,10 +296,12 @@ def generate_profile(eep: str) -> str:
     cases = []
     for case in root.iter("case"):
         names = _field_names(case)
+        scales = {sel: table for (e, _s), (sel, table) in CONDITIONAL_SCALES.items() if e == eep}
         fields = [
             f
             for df in case.findall("datafield")
-            if names[df] is not None and (f := _field(df, names[df][0] or None, names[df][1]))
+            if names[df] is not None
+            and (f := _field(df, names[df][0] or None, names[df][1], eep, scales))
         ]
         conds = _conditions(case, rorg)
         cases.append(
