@@ -448,7 +448,7 @@ Die Ansichten der Leiste neben der Liste:
 - **Schränke** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich
   ausblenden. Zwischen zwei Schränken steht, wie der Bus hinüberkommt (etwa Busankoppler FBA14 und
   Länge). Zwei **FBA14** koppelst du am Gerät: **Gegenstück** und **Leitungslänge** gelten dann für
-  beide Enden. Die **Suche** hebt Geräte nach Name, Typ, Ort, ID oder Adresse hervor, auch mit Treffern in
+  beide Enden, und eine Linie verbindet die beiden in der Schrankansicht. Die **Suche** hebt Geräte nach Name, Typ, Ort, ID oder Adresse hervor, auch mit Treffern in
   ausgeblendeten Schränken; **Zustand zeigen** bringt den Zustand der Kanäle auf die Module, wobei
   Form und Farbe ihn unterscheiden; Kanäle, deren Gerät noch keinen Zustand hat, bleiben abgeblendet. Bearbeitet wird vor Ort: **Schrank bearbeiten** an der Überschrift (Name, Notiz,
   Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,

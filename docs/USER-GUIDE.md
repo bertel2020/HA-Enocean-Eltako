@@ -424,7 +424,7 @@ The views of the bar besides the list:
 
 - **Cabinets** shows all cabinets at once as DIN rails to scale; each one can be hidden. Between two
   cabinets a line says how the bus gets across (for instance an FBA14 bus coupler and the length).
-  Two **FBA14** are coupled at the device: **Other end** and **Cable length** then hold for both.
+  Two **FBA14** are coupled at the device: **Other end** and **Cable length** then hold for both, and a line joins the two in the cabinet view.
   The **search** marks devices by name, type, place, ID or address, listing hits in
   hidden cabinets too; **Show state** puts the state of the channels on the modules, told apart by
   shape and colour; channels whose device has no state yet stay faded.

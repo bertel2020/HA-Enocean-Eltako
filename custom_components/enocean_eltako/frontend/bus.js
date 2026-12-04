@@ -322,6 +322,12 @@ export const BUS_STYLE = `
     .installation .bv-viewbar .seg button { padding: 0 4px; }
     .installation .bv-viewbar > .chip { margin-left: 0; width: 100%; justify-content: center; }
   }
+  /* the cable between two coupled FBA14, beside and between the rails; isolated, so that it stays
+     below the bars that stick to the top */
+  .installation .bv-cabview { position: relative; isolation: isolate; }
+  .installation .bv-cabview > svg.bv-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; grid-column: auto; }
+  .installation .bv-wires path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .installation .bv-wires circle { fill: var(--accent); }
   .installation .bv-pair { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; padding: 10px 12px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
   .installation .bv-pair p { grid-column: 1 / -1; margin: 0; }
   @media (max-width: 560px) { .installation .bv-pair { grid-template-columns: minmax(0, 1fr); } }
@@ -1560,8 +1566,66 @@ export const busView = {
     const query = state.find.trim().toLowerCase();
     if (statesOnly && !state.live) return;
     const v = this._bv();
+    if (!statesOnly) this._bvWatchWires(view);
     if (!statesOnly) this._bvDecorateFind(view, v, query);
     if (state.live) this._bvDecorateState(view, v);
+    // what the search found may have changed the height above a rail
+    if (!statesOnly) this._bvWires(view, v);
+  },
+
+  // the lines follow the rails: when the view changes its size and when a rail is scrolled
+  _bvWatchWires(view) {
+    if (view.dataset.wired) return;
+    view.dataset.wired = "1";
+    view.addEventListener("scroll", () => this._bvWires(view, this._bv()), true);
+    this._wireSize?.disconnect();
+    this._wireSize = globalThis.ResizeObserver ? new ResizeObserver(() => view.isConnected && this._bvWires(view, this._bv())) : null;
+    this._wireSize?.observe(view);
+  },
+
+  _bvWires(view, v) {
+    const pairs = v.data.modules.filter((m) => isCoupler(m) && m.peer && m.id < m.peer && v.byId.get(m.peer));
+    const box = view.getBoundingClientRect();
+    // one end of a cable: its coupler on the rail, or the line of its cabinet while that is hidden
+    const end = (m) => {
+      const tile = view.querySelector(`.bvr-tile[data-hl="${CSS.escape(m.id)}"]`);
+      if (tile) {
+        const r = tile.getBoundingClientRect();
+        const rail = tile.closest(".bvr-wrap").getBoundingClientRect();
+        const x = Math.min(Math.max(r.left + r.width / 2, rail.left + 6), rail.right - 6);
+        return { tile: true, x: x - box.left, top: r.top - box.top, bottom: r.bottom - box.top, above: rail.top - box.top - 3, below: rail.bottom - box.top + 3, left: tile.closest(".bv-cab").getBoundingClientRect().left - box.left };
+      }
+      const cabinet = v.rows.get(m.row)?.cab.id;
+      const folded = cabinet ? view.querySelector(`[data-bv-folded="${CSS.escape(cabinet)}"]`) : null;
+      if (!folded) return null;
+      const r = folded.getBoundingClientRect();
+      return { tile: false, top: r.top - box.top, bottom: r.bottom - box.top, left: r.left - box.left };
+    };
+    const drawn = pairs.map((m, index) => {
+      const ends = [end(m), end(v.byId.get(m.peer))];
+      if (!ends[0] || !ends[1]) return "";
+      const [a, b] = ends.sort((x, y) => x.top - y.top);
+      const side = a.left + Math.max(3, 8 - index * 3); // the margin left of the rails, where nothing is written
+      let path;
+      if (a.tile && b.tile && a.above === b.above) path = `M${a.x} ${a.bottom} V${a.below} H${b.x} V${b.bottom}`;
+      else {
+        const from = a.tile ? `M${a.x} ${a.bottom} V${a.below} H${side}` : `M${side} ${a.bottom}`;
+        const to = b.tile ? `V${b.above} H${b.x} V${b.top}` : `V${b.top}`;
+        path = `${from} ${to}`;
+      }
+      const dots = [a.tile ? [a.x, a.bottom] : [side, a.bottom], b.tile ? [b.x, a.tile && b.tile && a.above === b.above ? b.bottom : b.top] : [side, b.top]];
+      return `<path d="${path}"></path>${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5"></circle>`).join("")}`;
+    }).join("");
+    let layer = view.querySelector(":scope > svg.bv-wires");
+    if (!layer) {
+      if (!drawn) return;
+      view.insertAdjacentHTML("beforeend", '<svg class="bv-wires" aria-hidden="true"></svg>');
+      layer = view.querySelector(":scope > svg.bv-wires");
+    }
+    if (layer.dataset.drawn !== drawn) {
+      layer.dataset.drawn = drawn;
+      layer.innerHTML = drawn;
+    }
   },
 
   _bvDecorateFind(view, v, query) {

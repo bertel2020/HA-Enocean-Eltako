@@ -421,6 +421,7 @@ for (const lang of ["en", "de"]) {
     const passage = () => root.querySelector('#installation [data-bv-passage="c1"]');
     expect("between them the passage of the bus, from row to row", !!passage()?.querySelector('[data-bv-go="row|r3"]') && !!passage().querySelector('[data-bv-go="row|r4"]') && /FBA14.*14 m/.test(passage().textContent), true);
     expect("its couplers are marked", root.querySelectorAll("#installation .bvr-tile.coupled").length, 2);
+    expect("a line joins the two couplers", root.querySelectorAll("#installation svg.bv-wires path").length, 1);
     expect("below their rails they say where they lead, changed at the device", /FBA14.*Garage/.test(root.querySelector('#installation [data-bv-rail="r3"] button.bvr-foot[data-bv-go="module|m_fba1"]')?.textContent) && !!root.querySelector('#installation [data-bv-rail="r4"] button.bvr-foot[data-bv-go="module|m_fba2"]') && !!passage().querySelector('[data-bv-go="module|m_fba1"]'), true);
     expect("one legend for all cabinets", root.querySelectorAll("#installation .bvr-legend").length, 1);
     expect("the FAM14 is the master tile, two TE wide", root.querySelector('#installation .bvr-tile.master[data-bv-go="module|m_fam"]')?.getAttribute("style").includes("span 4"), true);
@@ -539,6 +540,7 @@ for (const lang of ["en", "de"]) {
     expect("arranging asks the server to swap with the neighbour", fake.sent.some((m) => m.type === "enocean_eltako/installation/move" && m.module_id === "m_fsb" && m.direction === -1), true);
     root.querySelector('#installation [data-bv-cabshow="c1"]').click();
     await settle();
+    expect("the line goes on to the hidden cabinet", root.querySelectorAll("#installation svg.bv-wires path").length, 1);
     expect("a cabinet switched off is folded, the passage stays", !!root.querySelector('#installation [data-bv-folded="c1"]') && root.querySelectorAll("#installation .bv-cab").length === 1 && !!passage(), true);
     expect("the choice is kept per browser", localStorage.getItem("enocean_eltako_cabinets_hidden"), '["c1"]');
     passage().querySelector('[data-bv-go="row|r3"]').click();
