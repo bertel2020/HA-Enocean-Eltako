@@ -444,6 +444,38 @@ async def test_reconfigure_changes_the_connection(hass: HomeAssistant, fake_esp2
     assert entry.title == "Funk"
 
 
+@pytest.mark.parametrize("loaded", [True, False])
+@pytest.mark.parametrize("changed", [True, False])
+async def test_reconfigure_reloads_once(
+    hass: HomeAssistant, fake_esp2, loaded: bool, changed: bool
+) -> None:
+    """A loaded entry is reloaded by its update listener on a change, else by the flow."""
+    entry = _configured(4000 if changed else fake_esp2.port, host="127.0.0.1")
+    entry.add_to_hass(hass)
+    reload = AsyncMock(return_value=True)
+
+    async def listener(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+        await reload(entry.entry_id)
+
+    if loaded:  # setup is mocked: the listener a real setup adds
+        entry.add_update_listener(listener)
+    with (
+        patch.object(hass.config_entries, "async_reload", reload),
+        patch.object(hass.config_entries, "async_schedule_reload") as schedule,
+    ):
+        result = await _reconfigure(hass, entry)
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "tcp"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"host": "127.0.0.1", "port": fake_esp2.port}
+        )
+        await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert reload.await_count + schedule.call_count == 1
+    assert reload.await_count == int(loaded and changed)
+
+
 async def test_reconfigure_refuses_another_gateway(hass: HomeAssistant, fake_esp2) -> None:
     entry = _configured(4000, base_id="FF-80-00-00")
     entry.add_to_hass(hass)

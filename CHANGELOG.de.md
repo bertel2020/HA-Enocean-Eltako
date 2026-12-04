@@ -2,6 +2,18 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## Unreleased
+
+### Behoben
+
+- **Verbindung ändern:** ein geladenes Gateway wird nur noch einmal neu geladen, und zwar durch seinen Update-Listener, ohne ein zweites Neuladen aus dem Konfigurationsdialog daneben, das Home Assistant nicht will. Ein nicht geladenes Gateway oder eines, dessen Daten sich nicht geändert haben, wird weiterhin neu geladen.
+
+## Unreleased
+
+### Behoben
+
+- **Neu konfigurieren und Wiederfinden:** ein geänderter Gateway-Eintrag wird einmal statt zweimal neu geladen, und Home Assistant 2026.12 meldet die Art des Neuladens nicht mehr.
+
 ## 1.19.0 - 2026-12-04
 
 ### Neu
