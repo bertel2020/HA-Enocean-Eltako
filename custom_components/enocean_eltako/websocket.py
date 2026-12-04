@@ -399,6 +399,8 @@ def radio_devices(runtime: Any) -> list[dict[str, Any]]:
             "disabled": bool(entry and entry.disabled),
             # the panel's "teach in": the device's sender IDs; a UTE profile waits for the query
             "key": device.subentry.subentry_id,
+            # what a bus channel refers to: the address, which a deleted and re-added device keeps
+            "note_key": device_key(device.subentry),
             "teach": [
                 {
                     "profile": profile,

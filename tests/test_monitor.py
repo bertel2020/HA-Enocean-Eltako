@@ -355,6 +355,7 @@ async def test_websocket_sends_only_from_a_device_sender(hass: HomeAssistant, ha
             "labels": [],
             "disabled": False,
             "key": next(iter(entry.subentries)),
+            "note_key": "05-10-A2-B3",
             "teach": [{"profile": "central", "id": "FF-B7-44-81", "ute": False}],
         }
     ]

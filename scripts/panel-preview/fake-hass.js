@@ -61,8 +61,8 @@ export function fakeHass(params = new URLSearchParams()) {
       : [{ id: "m1", name: "Taster Flur links", address: "00-00-00-11", function: "direkt auf Licht Diele eingelernt" }, { id: "m2", name: "Bewegungsmelder Keller", address: "00-00-00-12", function: "FBH65, von einem anderen System" }, { id: "m3", name: "F3Z14D", address: "", function: "Stromzähler Haus", bus_address: "12", feedback_id: "00008C0C", bus_power: "", bus_power_table: null }],
     radio_devices: [
       { id: "05-00-00-01", device: "Licht Diele", category: "lighting", last_seen: now - 30, silent: false, ha_device: "dev123", area: "Flur", entities: 3, eep: "M5-38-08:eltako", model: "FSR14-4x", models: [], labels: ["lbl_battery"], disabled: false,
-        key: "sub1", teach: [{ profile: "central", id: "FF-00-11-81", ute: false }, { profile: "rocker", id: "FF-00-11-83", ute: false }] },
-      { id: "05-00-00-02", device: "Dimmer Flur", category: "lighting", last_seen: now - 90, silent: false, ha_device: "dev124", area: "Flur", entities: 1, eep: "A5-38-08:eltako", model: "", models: ["FUD14", "FUD61", "FD62"], key: "sub2", teach: [], labels: [], disabled: false },
+        key: "sub1", entity_ids: ["light.licht_diele"], teach: [{ profile: "central", id: "FF-00-11-81", ute: false }, { profile: "rocker", id: "FF-00-11-83", ute: false }] },
+      { id: "05-00-00-02", device: "Dimmer Flur", category: "lighting", last_seen: now - 90, silent: false, ha_device: "dev124", area: "Flur", entities: 1, eep: "A5-38-08:eltako", model: "", models: ["FUD14", "FUD61", "FD62"], key: "sub2", entity_ids: ["light.dimmer_flur"], teach: [], labels: [], disabled: false },
       { id: "05-00-00-06", device: "Temperatur Bad", category: "sensors", last_seen: now - 200000, silent: true, ha_device: "dev456", area: "Bad", entities: 2, entity_ids: ["sensor.temperatur_bad_temperatur", "sensor.temperatur_bad_feuchte"], eep: "A5-02-05" },
       { id: "05-00-00-05", device: "Fensterkontakt Küche", category: "sensors", last_seen: null, silent: false, area: "Küche", entities: 1, eep: "D5-00-01" },
     ],
@@ -95,6 +95,8 @@ export function fakeHass(params = new URLSearchParams()) {
     locale: { language: params.get("lang") || "de", number_format: "language", time_format: "language", time_zone: "local" },
     config: { time_zone: "Europe/Berlin" },
     states: {
+      "light.licht_diele": { entity_id: "light.licht_diele", state: "on", attributes: { friendly_name: "Licht Diele" } },
+      "light.dimmer_flur": { entity_id: "light.dimmer_flur", state: "off", attributes: { friendly_name: "Dimmer Flur" } },
       "sensor.temperatur_bad_temperatur": { entity_id: "sensor.temperatur_bad_temperatur", state: "21.5", attributes: { unit_of_measurement: "°C", friendly_name: "Temperatur Bad Temperatur" } },
       "sensor.temperatur_bad_feuchte": { entity_id: "sensor.temperatur_bad_feuchte", state: "unavailable", attributes: { unit_of_measurement: "%", friendly_name: "Temperatur Bad Feuchte" } },
     },

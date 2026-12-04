@@ -424,6 +424,9 @@ The views of the bar besides the list:
 
 - **Cabinets** shows all cabinets at once as DIN rails to scale; each one can be hidden. Between two
   cabinets a line says how the bus gets across (for instance an FBA14 bus coupler and the length).
+  The **search** marks devices by name, type, place, ID or address, listing hits in
+  hidden cabinets too; **Show state** puts the state of the channels on the modules, told apart by
+  shape and colour; channels whose device has no state yet stay faded.
   Editing happens in place: **Edit cabinet** at its heading (name, note, order, which is also the
   bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues**.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,

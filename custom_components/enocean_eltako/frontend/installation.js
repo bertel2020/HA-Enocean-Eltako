@@ -640,6 +640,7 @@ export const installation = {
     const back = state.back ? `<button class="chip text" data-in-back>← ${esc(t.inst.back)}</button>` : "";
     this._replace(head, `<div class="itop"><div class="groups" role="tablist">${groups}</div><div class="itools">${back}${tools}</div></div>${subtabs}`);
     this._replace(el, `<div class="ibody">${body}</div>`);
+    this._bvDecorate();
     if (state.hl) {
       const row = [...el.querySelectorAll("[data-in-row]")].find((r) => r.dataset.inRow === state.hl);
       state.hl = "";
@@ -2010,6 +2011,10 @@ export const installation = {
     if (e.target.closest?.("[data-bv-form], [data-bv-busform]")) state.bus.dirty = true;
     const editor = e.target.closest?.("[data-bve]");
     if (editor) return this._bvKeep(editor);
+    if (e.target.matches("[data-bv-find]")) {
+      state.bus.find = e.target.value;
+      return this._bvDecorate();
+    }
     if (e.target.matches("[data-in-paste]")) {
       state.paste = e.target.value;
       state.pasteResult = "";

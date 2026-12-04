@@ -918,6 +918,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       this._loadLook();
     }
     if (this._menu) this._menu.hass = hass;
+    if (this._view === "installation" && this._in?.bus.live) this._bvDecorate(true);
     if (this.isConnected) this._watchConnection();
     if (this.isConnected && !this._unsub) this._subscribe();
   }
@@ -1787,6 +1788,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       return;
     }
     this._gateways = gateways;
+    if (this._view === "installation" && this._in?.bus.live) this._bvDecorate(true);
     // the browser's clock may be off: times from the server are measured against the server's
     // the Takeover view comes and goes with the old configuration: checked about once a minute
     this._statusCount = (this._statusCount || 0) + 1;

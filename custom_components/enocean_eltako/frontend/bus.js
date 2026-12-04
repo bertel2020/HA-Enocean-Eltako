@@ -16,6 +16,11 @@ const RESERVE = 2 / 3; // the mark of the load bar: from here another supply is 
 const NEXT = ["", "bbv14", "fba14", "cable"];
 const LEVELS = ["error", "warning", "info"];
 const OFF = ["foreign", "accessory"]; // on the rail, not on the bus
+// IDs are found without their dashes too: "05000001" finds 05-00-00-01
+const searchable = (parts) => {
+  const text = parts.filter((x) => x != null && x !== "").join(" \n ").toLowerCase();
+  return `${text} \n ${text.replace(/(?<=[0-9a-f]{2})-(?=[0-9a-f]{2})/g, "")}`;
+};
 const typeKey = (type) => String(type ?? "").replace(/\s+/g, "").toUpperCase();
 const fmtNum = (n) => String(n).replace(".", ",");
 const watts = (text) => (/^\d{1,4}([.,]\d{1,3})?$/.test(String(text ?? "").trim()) ? Number(String(text).trim().replace(",", ".")) : null);
@@ -37,6 +42,27 @@ const saveHidden = (hidden) => {
     // not saved: shown for this visit
   }
 };
+
+const LIVE_KEY = "enocean_eltako_cabinets_state"; // whether the modules show their state, per browser
+const loadLive = () => {
+  try {
+    return localStorage.getItem(LIVE_KEY) === "1";
+  } catch (err) {
+    return false;
+  }
+};
+const saveLive = (live) => {
+  try {
+    localStorage.setItem(LIVE_KEY, live ? "1" : "0");
+  } catch (err) {
+    // not saved: shown for this visit
+  }
+};
+const ON = ["on", "open", "opening", "closing"]; // states of an entity that read as switched on
+const OFF_STATES = ["off", "closed"];
+const LIVE_DOMAINS = ["light", "switch", "cover", "climate", "binary_sensor", "sensor"]; // which entity speaks for a device
+const LIVE = ["on", "off", "value", "unavailable", "silent"];
+const HITS_SHOWN = 12;
 
 const LIST_KEY = "enocean_eltako_bus_list"; // sorting and filters of the bus list, per browser
 const LIST_DEFAULT = { sort: "address", dir: 1, f: "", role: "", place: "" };
@@ -77,7 +103,7 @@ const saveCols = (cols) => {
   }
 };
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, optIn: false, seconds: 60, listening: null, left: 0 });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, seconds: 60, listening: null, left: 0 });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -269,7 +295,7 @@ export const BUS_STYLE = `
   .installation .bv-cabview { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
   .installation .bv-cabview > * { grid-column: 1 / -1; min-width: 0; }
   .installation .bv-cabview > .bv-switches { grid-column: 1; }
-  .installation .bv-cabview > .bv-cabtools { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  .installation .bv-cabview > .bv-cabtools { grid-column: 2; grid-row: 2; justify-content: flex-end; }
   .installation .bv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
   .installation .bv-line p { margin: 0; flex: 1 1 360px; min-width: 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .bv-line p > b { color: var(--text); font-weight: 500; font-size: calc(15px * var(--fs)); margin-right: 8px; }
@@ -295,6 +321,22 @@ export const BUS_STYLE = `
     .installation .bv-viewbar .seg button { padding: 0 4px; }
     .installation .bv-viewbar > .chip { margin-left: 0; width: 100%; justify-content: center; }
   }
+  .installation .bv-find input { width: 100%; max-width: 420px; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); min-height: 38px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
+  .installation .bv-find input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
+  .installation .bv-hits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .installation .bv-hits:not(.idle) { margin-top: 8px; }
+  .installation .bv-hits .bv-hitlist { display: contents; }
+  .installation .bv-hits .chip { max-width: 100%; white-space: normal; text-align: left; height: auto; }
+  .installation .bvr-tile.match { box-shadow: 0 0 0 3px var(--accent); }
+  .installation .bvr-tile.nomatch { opacity: .35; }
+  /* the state of a channel: the shape tells it too, not the colour alone */
+  .installation .bv-live .bvr-tile .bvr-led:not([data-state]) { opacity: .3; }
+  .installation .bvr-led[data-state] { border-style: solid; border-width: 2px; border-radius: 50%; }
+  .installation .bvr-led[data-state="on"] { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
+  .installation .bvr-led[data-state="off"] { background: var(--surface); border-color: var(--muted); }
+  .installation .bvr-led[data-state="value"] { background: var(--accent); border-color: var(--accent); }
+  .installation .bvr-led[data-state="unavailable"] { background: var(--bad); border-color: var(--bad); border-radius: 1px; }
+  .installation .bvr-led[data-state="silent"] { background: transparent; border-color: var(--warn); border-style: dashed; }
   .installation .chip.bv-cabchip { gap: 8px; }
   .installation .bv-cabchip i { width: 16px; height: 16px; flex: none; display: inline-grid; place-content: center; border-radius: 5px; border: 2px solid var(--muted); }
   .installation .bv-cabchip[aria-pressed="true"] i { background: var(--accent); border-color: var(--accent); }
@@ -545,7 +587,7 @@ export const busView = {
     const q = state.q.trim().toLowerCase();
     const dups = new Set(v.checks.duplicates ?? []);
     const info = (m, c) => this._bvChannel(v, m, c);
-    const text = (m, c) => [m.type, m.name, this._bvPlace(v, m), this._bvRange(v, m), ...(c ? [info(m, c).name, c.feedback_id, c.function, this._bvAddr(m, c)] : [])].join(" ").toLowerCase();
+    const text = (m, c) => searchable([m.type, m.name, this._bvPlace(v, m), this._bvRange(v, m), ...(c ? [info(m, c).name, info(m, c).ha?.d.id, info(m, c).ha?.d.area, info(m, c).hand?.m.address, c.feedback_id, c.function, this._bvAddr(m, c)] : [])]);
     // the filters: one of the chips, a role, a cabinet or row
     const chanPass = (m, c) => {
       const a = this._bvAddr(m, c);
@@ -805,7 +847,9 @@ export const busView = {
         const leds = Array.from({ length: Math.min(count, 16) }, (_, i) => {
           const c = m.channels.find((x) => x.n === i + 1);
           const cls = !c || c.unused ? "free" : c.device_key ? "" : "doc";
-          return `<i class="bvr-led ${cls}" title="${esc(`${B.channelShort(i + 1)}: ${c ? this._bvChannel(v, m, c).name : B.chUnknown}`)}"></i>`;
+          const title = `${B.channelShort(i + 1)}: ${c ? this._bvChannel(v, m, c).name : B.chUnknown}`;
+          const of = !print && c?.device_key && !c.unused ? ` data-ha="${esc(`${c.entry_id}|${c.device_key}`)}" data-title="${esc(title)}"` : "";
+          return `<i class="bvr-led ${cls}" title="${esc(title)}"${of}></i>`;
         }).join("");
         const flag = print ? "" : this._bvFlag(v, m);
         const adr = role === "master" ? `<span class="bvr-mtag">${esc(B.masterTag)}</span>` : role === "supply" ? `<span class="bvr-adr">${esc(w(watts(m.supply_watts) ?? this._bvType(v, m)?.supply ?? 12))}</span>` : this._bvRange(v, m) ? `<span class="bvr-adr">${esc(this._bvRange(v, m))}</span>` : `<span class="bvr-adr none">${esc(B.none)}</span>`;
@@ -878,11 +922,13 @@ export const busView = {
       return `<section class="bv-cab${state.hl === c.id ? " hl" : ""}" data-bv-cab="${esc(c.id)}"><div class="bv-cabhead"><h3>${esc(c.name)}</h3><span class="isub">${esc(B.cabinetSub(c.rows.length))}${c.note ? ` · ${esc(c.note)}` : ""}</span><button class="bv-tbtn" data-bve-open="cab|${esc(c.id)}">${esc(B.editCabinet)}</button></div>${this._bvEditor(v, `cab|${c.id}`)}${state.error && state.cabinet === c.id ? `<div class="bv-err top" role="alert">${esc(state.error)}</div>` : ""}${rails || `<div class="isub">${esc(B.noRows)}</div>`}<button class="chip small bv-addrow" data-bv-rowadd="${esc(c.id)}">+ ${esc(B.addRow)}</button></section>`;
     };
     const all = cabinets.map((c) => card(c) + links.filter((l) => l.from_cabinet === c.id).map(passage).join("")).join("");
-    const foot = cabinets.some(shown) ? `${this._bvLegend()}${sections}` : "";
-    const tools = cabinets.some(shown) ? `<button class="chip" data-bv-act="arrange" aria-pressed="${Boolean(state.arrange)}">${esc(state.arrange ? B.arrangeDone : B.arrange)}</button><button class="chip" data-bv-act="foreign-new">${esc(B.addForeign)}</button>` : "";
+    const legend = state.live ? `<div class="bvr-legend bv-livelegend">${LIVE.map((s) => `<span><i class="bvr-led" data-state="${s}"></i>${esc(B.live[s])}</span>`).join("")}<span data-bv-livesum></span></div>` : "";
+    const foot = cabinets.some(shown) ? `${legend}${this._bvLegend()}${sections}` : "";
+    const find = `<div class="bv-find">${cabinets.length ? `<input type="search" data-bv-find placeholder="${esc(B.find)}" aria-label="${esc(B.find)}" autocomplete="off"><div class="bv-hits idle" data-bv-hits><span role="status" data-bv-count></span><span class="bv-hitlist" data-bv-list></span></div>` : ""}</div>`;
+    const tools = cabinets.some(shown) ? `<button class="chip" data-bv-act="live" aria-pressed="${state.live}">${esc(B.showState)}</button><button class="chip" data-bv-act="arrange" aria-pressed="${Boolean(state.arrange)}">${esc(state.arrange ? B.arrangeDone : B.arrange)}</button><button class="chip" data-bv-act="foreign-new">${esc(B.addForeign)}</button>` : "";
     // the explanation of places and air waits to be asked for; what the arrows do shows while they do it
     const help = state.arrange ? `<p class="bv-note">${esc(B.arrangeHint)}</p>` : `<details class="bv-help"${state.helpOpen ? " open" : ""}><summary>${esc(B.help)}</summary><p class="bv-note">${esc(B.cabinetsHint)}</p></details>`;
-    return `<div class="bv-cabview"><div class="bv-bar bv-switches">${switches}${showAll}</div><div class="bv-bar bv-cabtools">${tools}<button class="chip" data-bv-act="cabinet-new">${esc(B.addCabinet)}</button></div>${help}${tray}${all ? all + foot : `<div class="none">${esc(B.noCabinets)}</div>`}</div>`;
+    return `<div class="bv-cabview${state.live ? " bv-live" : ""}">${find}<div class="bv-bar bv-switches">${switches}${showAll}</div><div class="bv-bar bv-cabtools">${tools}<button class="chip" data-bv-act="cabinet-new">${esc(B.addCabinet)}</button></div>${help}${tray}${all ? all + foot : `<div class="none">${esc(B.noCabinets)}</div>`}</div>`;
   },
 
   // ---- the printout: rails, channel list, open checks, label strips ----------------------------
@@ -1473,6 +1519,108 @@ export const busView = {
     return true;
   },
 
+  // The search and the states are put on the drawn cabinets and not drawn into them: typing keeps
+  // its cursor, and the rails keep where they are scrolled to while states come in.
+  _bvDecorate(statesOnly = false) {
+    const view = this.shadowRoot?.querySelector("#installation .bv-cabview");
+    if (!view) return;
+    const state = this._in.bus;
+    const input = view.querySelector("[data-bv-find]");
+    if (input && input.value !== state.find) input.value = state.find;
+    const query = state.find.trim().toLowerCase();
+    if (statesOnly && !state.live) return;
+    const v = this._bv();
+    if (!statesOnly) this._bvDecorateFind(view, v, query);
+    if (state.live) this._bvDecorateState(view, v);
+  },
+
+  _bvDecorateFind(view, v, query) {
+    const B = this._t.inst.busv;
+    const found = query ? this._bvOrder(v, v.data.modules.filter((m) => this._bvFindText(v, m).includes(query))) : [];
+    const ids = new Set(found.map((m) => m.id));
+    for (const tile of view.querySelectorAll(".bvr-tile[data-hl]")) {
+      tile.classList.toggle("match", Boolean(query) && ids.has(tile.dataset.hl));
+      tile.classList.toggle("nomatch", Boolean(query) && !ids.has(tile.dataset.hl));
+    }
+    const chips = found.slice(0, HITS_SHOWN).map((m) => `<button class="chip small" data-bv-go="${m.row ? "place" : "module"}|${esc(m.id)}">${esc([this._bvTitle(v, m), this._bvPlace(v, m) || B.noPlace].join(" · "))}</button>`).join("");
+    const more = found.length > HITS_SHOWN ? `<span>+${found.length - HITS_SHOWN}</span>` : "";
+    const html = !query ? "" : `${chips}${more}<button class="bv-tbtn" data-bv-act="find-list">${esc(B.findInList)}</button>`;
+    const box = view.querySelector("[data-bv-hits]");
+    if (!box) return;
+    box.classList.toggle("idle", !query);
+    const count = !query ? "" : found.length ? B.hits(found.length) : B.noHit;
+    const said = box.querySelector("[data-bv-count]");
+    if (said.textContent !== count) said.textContent = count;
+    const list = box.querySelector("[data-bv-list]");
+    if (list.dataset.drawn !== html) {
+      list.dataset.drawn = html;
+      list.innerHTML = html;
+    }
+  },
+
+  // everything one may look for: the device on the rail and what its channels are
+  _bvFindText(v, m) {
+    const channels = m.channels.filter((c) => !c.unused).flatMap((c) => {
+      const x = this._bvChannel(v, m, c);
+      return [x.name, x.ha?.d.id, x.ha?.d.area, x.hand?.m.address, c.function, c.feedback_id, this._bvAddr(m, c)];
+    });
+    return searchable([m.type, m.name, this._bvPlace(v, m), this._bvRange(v, m), ...channels]);
+  },
+
+  // the radio devices of all gateways by entry and note key (and subentry, for servers before it)
+  _bvInfos() {
+    const infos = new Map();
+    for (const g of this._gateways) {
+      for (const d of g.radio_devices ?? []) {
+        for (const key of [d.note_key, d.key]) if (key && !infos.has(`${g.entry_id}|${key}`)) infos.set(`${g.entry_id}|${key}`, d);
+      }
+    }
+    return infos;
+  },
+
+  // the state of a device of Home Assistant: silent as its gateway judges it, else what its entity
+  // says; null where nothing can be said (no entity that has a state worth showing, or none yet)
+  _bvStateOf(v, infos, ref) {
+    const info = infos.get(ref) ?? infos.get(`${ref.split("|")[0]}|${v.devices.get(ref)?.d.key}`);
+    if (!info) return null;
+    const states = this._hass?.states ?? {};
+    const id = (info.entity_ids ?? []).filter((x) => states[x] && LIVE_DOMAINS.includes(x.split(".")[0])).sort((a, b) => LIVE_DOMAINS.indexOf(a.split(".")[0]) - LIVE_DOMAINS.indexOf(b.split(".")[0]))[0];
+    const entity = id ? states[id] : null;
+    const raw = entity?.state;
+    const text = !entity || raw === "unknown" ? "" : this._hass.formatEntityState ? this._hass.formatEntityState(entity) : `${raw}${entity.attributes?.unit_of_measurement ? ` ${entity.attributes.unit_of_measurement}` : ""}`;
+    if (info.silent) return { state: "silent", text };
+    if (!entity || raw === "unknown") return null;
+    const state = raw === "unavailable" ? "unavailable" : ON.includes(raw) || (id.startsWith("climate.") && raw !== "off") ? "on" : OFF_STATES.includes(raw) ? "off" : "value";
+    return { state, text };
+  },
+
+  _bvDecorateState(view, v) {
+    const B = this._t.inst.busv;
+    const count = {};
+    const tiles = new Map();
+    const infos = this._bvInfos();
+    for (const led of view.querySelectorAll(".bvr-led[data-ha]")) {
+      const now = this._bvStateOf(v, infos, led.dataset.ha);
+      const title = now ? `${led.dataset.title}: ${B.live[now.state]}${now.text ? ` (${now.text})` : ""}` : led.dataset.title;
+      if (now) {
+        count[now.state] = (count[now.state] ?? 0) + 1;
+        if (led.dataset.state !== now.state) led.dataset.state = now.state;
+      } else if (led.dataset.state) delete led.dataset.state;
+      if (led.title !== title) led.title = title;
+      const tile = led.closest(".bvr-tile");
+      if (tile) tiles.set(tile, [...(tiles.get(tile) ?? []), title]);
+    }
+    // the tile carries the same words: hovering anywhere on it and screen readers get them
+    for (const [tile, lines] of tiles) {
+      tile.dataset.plain ??= tile.title;
+      const title = [tile.dataset.plain, ...lines].join("\n");
+      if (tile.title !== title) tile.title = title;
+    }
+    const sum = view.querySelector("[data-bv-livesum]");
+    const text = LIVE.filter((s) => count[s]).map((s) => `${count[s]} ${B.live[s]}`).join(", ") || B.noState;
+    if (sum && sum.textContent !== text) sum.textContent = text;
+  },
+
   _bvShowCabinet(id) {
     // one cabinet on or off, "*" all of them on
     const state = this._in.bus;
@@ -1523,6 +1671,15 @@ export const busView = {
       this._renderInstallation();
     } else if (act === "foreign-new") this._bvNewForeign(v);
     else if (act === "cabinet-new") this._bvNewCabinet(v);
+    else if (act === "live") {
+      state.live = !state.live;
+      saveLive(state.live);
+      this._renderInstallation();
+    } else if (act === "find-list") {
+      this._instList("bus");
+      this._in.q = state.find;
+      this._renderInstallation();
+    }
   },
 
   _busInput(e) {
