@@ -2,18 +2,6 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
-## Unreleased
-
-### Behoben
-
-- **Verbindung ändern:** ein geladenes Gateway wird nur noch einmal neu geladen, und zwar durch seinen Update-Listener, ohne ein zweites Neuladen aus dem Konfigurationsdialog daneben, das Home Assistant nicht will. Ein nicht geladenes Gateway oder eines, dessen Daten sich nicht geändert haben, wird weiterhin neu geladen.
-
-## Unreleased
-
-### Behoben
-
-- **Neu konfigurieren und Wiederfinden:** ein geänderter Gateway-Eintrag wird einmal statt zweimal neu geladen, und Home Assistant 2026.12 meldet die Art des Neuladens nicht mehr.
-
 ## 1.19.0 - 2026-12-04
 
 ### Neu
@@ -32,6 +20,7 @@
 
 ### Behoben
 
+- **Verbindung ändern:** ein geladenes Gateway wird nur noch einmal neu geladen, und zwar durch seinen Update-Listener; Home Assistant 2026.12 meldet kein zweites Neuladen aus dem Konfigurationsdialog daneben mehr, beim Neu konfigurieren wie beim Wiederfinden eines Gateways. Ein nicht geladenes Gateway oder eines, dessen Daten sich nicht geändert haben, wird weiterhin neu geladen.
 - **Home Assistant 2026.12:** Das Protokoll meldet die veralteten Wege nicht mehr, auf denen die Integration die Geräteinformationen gefüllt und gelesen, Geräte nachgeschlagen und die Temperaturen der Klima-Entitäten angegeben hat; 2027 hätten sie nicht mehr funktioniert.
 - **Panel:**
   - **Schränke:** ein 1 TE breites Gerät ohne Bus ist hochkant beschriftet, statt den Namen umzubrechen, und „1 Reihe“ / „1 Gerät“ stehen im Singular.

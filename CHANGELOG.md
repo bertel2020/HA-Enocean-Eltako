@@ -2,18 +2,6 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
-## Unreleased
-
-### Fixed
-
-- **Changing the connection:** a loaded gateway is reloaded only once, by its update listener, without a second reload from the config flow beside it, which Home Assistant does not want. A gateway that is not loaded, or whose data did not change, is still reloaded.
-
-## Unreleased
-
-### Fixed
-
-- **Reconfigure and rediscovery:** a changed gateway entry is reloaded once instead of twice, and Home Assistant 2026.12 no longer reports the integration's way of reloading it.
-
 ## 1.19.0 - 2026-12-04
 
 ### New
@@ -32,6 +20,7 @@
 
 ### Fixed
 
+- **Changing the connection:** a loaded gateway is reloaded only once, by its update listener, and Home Assistant 2026.12 no longer reports a second reload from the config flow beside it, for reconfiguring as well as for a gateway found again. A gateway that is not loaded, or whose data did not change, is still reloaded.
 - **Home Assistant 2026.12:** the log no longer reports the deprecated ways the integration filled and read the device info, looked up devices and gave the temperatures of the climate entities; they would have stopped working in 2027.
 - **Panel:**
   - **Cabinets:** a device of 1 TE that is not on the bus is lettered upright instead of breaking its name, and "1 row" / "1 device" are worded correctly.
