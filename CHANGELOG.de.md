@@ -2,16 +2,17 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
-## Unreleased
+## 1.19.0 - 2026-12-04
 
 ### Neu
 
 - **Geräteformular, Sender-IDs:** jedes Sender-ID-Feld hat eine Liste der nächsten freien IDs aus dem Pool, ein geleertes Feld lässt sich so mit einer Auswahl wieder füllen; eine andere ID kann weiterhin eingetippt werden.
-- **Panel, Schränke:** eine Suche in den Schränken (Name, Typ, Ort, ID, Adresse) hebt die gefundenen Geräte hervor und blendet die anderen ab; Treffer in ausgeblendeten Schränken werden mit aufgelistet. „Zustand zeigen“ bringt den Zustand der Kanäle auf die Module (an, aus, Wert, nicht verfügbar, lange nicht gehört) und hält ihn aktuell.
-- **Panel, Dokumentation:** eine Leiste der Ansichten direkt unter Dokumentation (Schränke, Liste, Adressen, Netzteile und Bus lesen) statt dreier Schalterreihen. Darüber der Bus in einer Zeile, darunter der schwerwiegendste Befund mit Sprung dorthin und alle Prüfungen; die Kacheln und die beiden Buskarten entfallen. Mit Bus und Schränken öffnet die Dokumentation mit den Schränken. In der Liste bleiben Alle, Bus, Funk und Virtuell als Filter, Bus zeigt die Geräte mit ihren Kanälen. Die Erklärung zu Einbauorten und Abständen ist eingeklappt.
-- **Panel, Schränke:** die Schrankansicht zeigt alle Schränke gleichzeitig in Busreihenfolge; jeder lässt sich für sich aus- und wieder einblenden (je Browser gemerkt). Dazwischen steht, wie der Bus von einem Schrank zum nächsten kommt, von Reihe zu Reihe, mit Art der Verbindung und Länge; die FBA14-Busankoppler sind hervorgehoben.
-- **Panel, Busankoppler FBA14:** am Koppler wählst du das Gegenstück am anderen Ende seiner Leitung und die Leitungslänge; beide Enden zeigen es dann unter ihrer Schiene und an der Verbindung zwischen den Schränken, ein Koppler ohne Gegenstück ist ein Befund. In der Schrankansicht verbindet eine Linie die beiden Koppler. Das ersetzt „Bus weiter: FBA14“ an der Reihe; was dort stand, wird zur Kopplung, wo es eindeutig zwei Koppler meint. Die gespeicherte Dokumentation bekommt eine neue Version (2): ein älterer Stand der Integration kann sie nicht lesen, sichere also vorher, wenn du eventuell zurück willst.
-- **Panel, Schränke bearbeiten:** statt eines Formulars unter den Schienen wird der Schrank an seiner Überschrift bearbeitet (Name, Notiz, Reihenfolge, entfernen), jede Reihe an ihrem Kopf (Name, Breite, Reihenfolge, entfernen) und „Bus weiter“ unter der Schiene oder an der Verbindung zwischen den Schränken; Reihen werden am Ende ihres Schranks angelegt. Die Reihenfolge der Schränke, also die des Busses, lässt sich ändern. Speichern ändert nur das Bearbeitete; Eingaben bleiben, bis sie gespeichert oder abgebrochen werden. Beim Entfernen einer belegten Reihe wird vorher gefragt und die Geräte werden genannt.
+- **Panel:**
+  - **Schränke:** eine Suche in den Schränken (Name, Typ, Ort, ID, Adresse) hebt die gefundenen Geräte hervor und blendet die anderen ab; Treffer in ausgeblendeten Schränken werden mit aufgelistet. „Zustand zeigen“ bringt den Zustand der Kanäle auf die Module (an, aus, Wert, nicht verfügbar, lange nicht gehört) und hält ihn aktuell.
+  - **Dokumentation:** eine Leiste der Ansichten direkt unter Dokumentation (Schränke, Liste, Adressen, Netzteile und Bus lesen) statt dreier Schalterreihen. Darüber der Bus in einer Zeile, darunter der schwerwiegendste Befund mit Sprung dorthin und alle Prüfungen; die Kacheln und die beiden Buskarten entfallen. Mit Bus und Schränken öffnet die Dokumentation mit den Schränken. In der Liste bleiben Alle, Bus, Funk und Virtuell als Filter, Bus zeigt die Geräte mit ihren Kanälen. Die Erklärung zu Einbauorten und Abständen ist eingeklappt.
+  - **Schränke:** die Schrankansicht zeigt alle Schränke gleichzeitig in Busreihenfolge; jeder lässt sich für sich aus- und wieder einblenden (je Browser gemerkt). Dazwischen steht, wie der Bus von einem Schrank zum nächsten kommt, von Reihe zu Reihe, mit Art der Verbindung und Länge; die FBA14-Busankoppler sind hervorgehoben.
+  - **Busankoppler FBA14:** am Koppler wählst du das Gegenstück am anderen Ende seiner Leitung und die Leitungslänge; beide Enden zeigen es dann unter ihrer Schiene und an der Verbindung zwischen den Schränken, ein Koppler ohne Gegenstück ist ein Befund. In der Schrankansicht verbindet eine Linie die beiden Koppler. Das ersetzt „Bus weiter: FBA14“ an der Reihe; was dort stand, wird zur Kopplung, wo es eindeutig zwei Koppler meint. Die gespeicherte Dokumentation bekommt eine neue Version (2): ein älterer Stand der Integration kann sie nicht lesen, sichere also vorher, wenn du eventuell zurück willst.
+  - **Schränke bearbeiten:** statt eines Formulars unter den Schienen wird der Schrank an seiner Überschrift bearbeitet (Name, Notiz, Reihenfolge, entfernen), jede Reihe an ihrem Kopf (Name, Breite, Reihenfolge, entfernen) und „Bus weiter“ unter der Schiene oder an der Verbindung zwischen den Schränken; Reihen werden am Ende ihres Schranks angelegt. Die Reihenfolge der Schränke, also die des Busses, lässt sich ändern. Speichern ändert nur das Bearbeitete; Eingaben bleiben, bis sie gespeichert oder abgebrochen werden. Beim Entfernen einer belegten Reihe wird vorher gefragt und die Geräte werden genannt.
 
 ### Geändert
 
@@ -20,10 +21,11 @@
 ### Behoben
 
 - **Home Assistant 2026.12:** Das Protokoll meldet die veralteten Wege nicht mehr, auf denen die Integration die Geräteinformationen gefüllt und gelesen, Geräte nachgeschlagen und die Temperaturen der Klima-Entitäten angegeben hat; 2027 hätten sie nicht mehr funktioniert.
-- **Panel, Schränke:** ein 1 TE breites Gerät ohne Bus ist hochkant beschriftet, statt den Namen umzubrechen, und „1 Reihe“ / „1 Gerät“ stehen im Singular.
-- **Panel, Schrankdokumentation:** die Ankreuzkästchen in den Formularen für Modul und Bus (½ TE Abstand, Trennbrücke, Abschlusswiderstand, Gateway-Zugang) sind wieder sichtbar, mit und ohne Haken.
-- **Panel auf dem Handy:** die Überschrift von Telegramme und Geräte wird nicht mehr abgeschnitten (Aktualisieren liegt dort im ⋮-Menü), alle Tabs der Anlage sind sichtbar, und der Schalter zwischen allen, Bus-, Funk- und virtuellen Geräten passt in die Breite.
-- **Panel:** eine Sender-ID in der Geräteliste bricht nicht mehr mitten durch, und der Hinweis mit möglichen Profilen eines unbekannten Senders wird über zwei Zeilen als ein Kasten dargestellt.
+- **Panel:**
+  - **Schränke:** ein 1 TE breites Gerät ohne Bus ist hochkant beschriftet, statt den Namen umzubrechen, und „1 Reihe“ / „1 Gerät“ stehen im Singular.
+  - **Schrankdokumentation:** die Ankreuzkästchen in den Formularen für Modul und Bus (½ TE Abstand, Trennbrücke, Abschlusswiderstand, Gateway-Zugang) sind wieder sichtbar, mit und ohne Haken.
+  - **Auf dem Handy:** die Überschrift von Telegramme und Geräte wird nicht mehr abgeschnitten (Aktualisieren liegt dort im ⋮-Menü), alle Tabs der Anlage sind sichtbar, und der Schalter zwischen allen, Bus-, Funk- und virtuellen Geräten passt in die Breite.
+  - Eine Sender-ID in der Geräteliste bricht nicht mehr mitten durch, und der Hinweis mit möglichen Profilen eines unbekannten Senders wird über zwei Zeilen als ein Kasten dargestellt.
 
 ## 1.18.0 - 2026-12-01
 

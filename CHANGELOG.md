@@ -2,16 +2,17 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
-## Unreleased
+## 1.19.0 - 2026-12-04
 
 ### New
 
 - **Device form, sender IDs:** each sender ID field has a list of the next free IDs of the pool, so a cleared field can be filled again with one pick; another ID can still be typed.
-- **Panel, cabinets:** a search over the cabinets (name, type, place, ID, address) marks the devices it finds and dims the others; hits in hidden cabinets are listed too. "Show state" puts the state of the channels on the modules (on, off, a value, unavailable, not heard for long), kept up to date while it is on.
-- **Panel, documentation:** one bar of views right under Documentation (Cabinets, List, Addresses, Supplies, and Read the bus) instead of three rows of switches. Above them the bus in one line, below them the most serious finding with a jump to it and all checks; the tiles and the two bus cards are gone. With a bus and cabinets the documentation opens with the cabinets. In the list, All, Bus, Radio and Virtual stay as a filter, Bus showing the modules with their channels. The explanation of places and spacing is folded away.
-- **Panel, cabinets:** the cabinet view shows all cabinets at once, in bus order; each one is switched off and on again on its own (kept per browser). Between them a line says how the bus gets from one cabinet to the next, from row to row, with the kind of connection and the length; its FBA14 bus couplers are marked.
-- **Panel, FBA14 bus couplers:** at a coupler you choose the one at the other end of its cable and the cable's length; both ends then say it, below their rails and at the passage between the cabinets, and a coupler without its other end is a finding. In the cabinet view a line joins the two couplers. This replaces "continues with an FBA14" at a row; what was written there becomes a coupling where it clearly names two couplers. The stored documentation gets a new version (2): an older release of the integration cannot read it, so keep a backup if you may want to go back.
-- **Panel, editing cabinets:** instead of one form below the rails, the cabinet is edited at its heading (name, note, order, remove), each row at its head (name, width, order, remove) and the way the bus goes on below the rail or at the passage between cabinets; rows are added at the end of their cabinet. The order of the cabinets, which is the order of the bus, can be changed. A save changes only what was edited; what is typed stays until it is saved or cancelled. Removing a row with devices in it asks first and names them.
+- **Panel:**
+  - **Cabinets:** a search over the cabinets (name, type, place, ID, address) marks the devices it finds and dims the others; hits in hidden cabinets are listed too. "Show state" puts the state of the channels on the modules (on, off, a value, unavailable, not heard for long), kept up to date while it is on.
+  - **Documentation:** one bar of views right under Documentation (Cabinets, List, Addresses, Supplies, and Read the bus) instead of three rows of switches. Above them the bus in one line, below them the most serious finding with a jump to it and all checks; the tiles and the two bus cards are gone. With a bus and cabinets the documentation opens with the cabinets. In the list, All, Bus, Radio and Virtual stay as a filter, Bus showing the modules with their channels. The explanation of places and spacing is folded away.
+  - **Cabinets:** the cabinet view shows all cabinets at once, in bus order; each one is switched off and on again on its own (kept per browser). Between them a line says how the bus gets from one cabinet to the next, from row to row, with the kind of connection and the length; its FBA14 bus couplers are marked.
+  - **FBA14 bus couplers:** at a coupler you choose the one at the other end of its cable and the cable's length; both ends then say it, below their rails and at the passage between the cabinets, and a coupler without its other end is a finding. In the cabinet view a line joins the two couplers. This replaces "continues with an FBA14" at a row; what was written there becomes a coupling where it clearly names two couplers. The stored documentation gets a new version (2): an older release of the integration cannot read it, so keep a backup if you may want to go back.
+  - **Editing cabinets:** instead of one form below the rails, the cabinet is edited at its heading (name, note, order, remove), each row at its head (name, width, order, remove) and the way the bus goes on below the rail or at the passage between cabinets; rows are added at the end of their cabinet. The order of the cabinets, which is the order of the bus, can be changed. A save changes only what was edited; what is typed stays until it is saved or cancelled. Removing a row with devices in it asks first and names them.
 
 ### Changed
 
@@ -20,10 +21,11 @@
 ### Fixed
 
 - **Home Assistant 2026.12:** the log no longer reports the deprecated ways the integration filled and read the device info, looked up devices and gave the temperatures of the climate entities; they would have stopped working in 2027.
-- **Panel, cabinets:** a device of 1 TE that is not on the bus is lettered upright instead of breaking its name, and "1 row" / "1 device" are worded correctly.
-- **Panel, cabinet documentation:** the checkboxes in the module and bus forms (½ TE space, separator bridge, terminating resistor, gateway access) are visible again, ticked or not.
-- **Panel on phones:** the title of Telegrams and Devices is no longer cut off (refresh moved into the ⋮ menu there), all tabs of Installation are visible, and the switch between all, bus, radio and virtual devices fits the width.
-- **Panel:** a sender ID in the device list no longer breaks in the middle, and the hint with possible profiles of an unknown sender is drawn as one box when it takes two lines.
+- **Panel:**
+  - **Cabinets:** a device of 1 TE that is not on the bus is lettered upright instead of breaking its name, and "1 row" / "1 device" are worded correctly.
+  - **Cabinet documentation:** the checkboxes in the module and bus forms (½ TE space, separator bridge, terminating resistor, gateway access) are visible again, ticked or not.
+  - **On phones:** the title of Telegrams and Devices is no longer cut off (refresh moved into the ⋮ menu there), all tabs of Installation are visible, and the switch between all, bus, radio and virtual devices fits the width.
+  - A sender ID in the device list no longer breaks in the middle, and the hint with possible profiles of an unknown sender is drawn as one box when it takes two lines.
 
 ## 1.18.0 - 2026-12-01
 
