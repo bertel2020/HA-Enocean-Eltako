@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Panel, freeing a sender ID:** the question is a dialog over the page instead of a box between the map and the table, and its text says that the actuator must have forgotten the ID. The table of the sender IDs updates after the release without a reload. The dialogs of the panel lose the stray line and margin under their buttons.
+
 ### Fixed
 
 - **Panel, cabinet documentation:** the checkboxes in the module and bus forms (½ TE space, separator bridge, terminating resistor, gateway access) are visible again, ticked or not.

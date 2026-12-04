@@ -1747,17 +1747,10 @@ export const installation = {
     }
     const free = e.target.closest("[data-in-free]");
     if (free) {
-      // the release is confirmed in the pool above the table, next to its map
       const plain = (id) => id.replaceAll("-", "").toUpperCase(); // the table writes IDs without dashes
       let row = null;
       const pool = this._pools.find((p) => (row = p.rows.find((r) => plain(r.id) === plain(free.dataset.inFree))));
-      if (!pool) return;
-      this._pool = pool.id;
-      this._freeing = { id: row.id, device: row.device || row.ref || "" };
-      state.poolOpen = true;
-      this._setManage();
-      this._renderSenderIds();
-      this.shadowRoot.querySelector("#senders .confirm")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (pool) this._askFree({ pool: pool.id, id: row.id });
       return;
     }
     const linkView = e.target.closest("[data-in-linkview]");

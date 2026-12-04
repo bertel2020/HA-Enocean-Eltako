@@ -176,7 +176,7 @@ export const BUS_STYLE = `
   .bv-ask { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px var(--shadow-c); padding: 18px; width: min(420px, 100%); display: grid; gap: 12px; }
   .bv-ask h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 600; overflow-wrap: anywhere; }
   .bv-ask p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
-  .bv-ask .bar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .bv-ask .bar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; position: static; padding: 0; border: 0; background: none; }
   .installation .bv-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .28); z-index: 20; }
   .installation aside.bv-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(540px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: -8px 0 24px var(--shadow-c); z-index: 21; display: flex; flex-direction: column; color: var(--text); }
   .installation .bv-dhead { padding: 10px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }

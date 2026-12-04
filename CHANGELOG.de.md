@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Geändert
+
+- **Panel, Sender-ID freigeben:** die Rückfrage ist ein Dialog über der Seite statt eines Kastens zwischen Belegungsplan und Tabelle, und ihr Text sagt, dass der Aktor die ID verlernt haben muss. Die Tabelle der Sender-IDs aktualisiert sich nach der Freigabe ohne Neuladen. Die Dialoge des Panels haben die falsche Linie und den Rand unter den Buttons nicht mehr.
+
 ### Behoben
 
 - **Panel, Schrankdokumentation:** die Ankreuzkästchen in den Formularen für Modul und Bus (½ TE Abstand, Trennbrücke, Abschlusswiderstand, Gateway-Zugang) sind wieder sichtbar, mit und ohne Haken.

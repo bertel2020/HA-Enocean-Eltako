@@ -463,10 +463,6 @@ const STYLE = `
   .senders .map .t-assigned { background: var(--accent); border-color: var(--accent); }
   .senders .map .t-blocked { background: var(--warn); border-color: var(--warn); }
   .senders .map .t-unavailable { background: repeating-linear-gradient(45deg, var(--line) 0 2px, transparent 2px 4px); }
-  .senders .confirm { margin: 10px 16px 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
-  .senders .confirm b { display: block; font-weight: 500; margin-bottom: 4px; }
-  .senders .confirm p { margin: 0 0 12px; font-size: calc(13px * var(--fs)); color: var(--muted); }
-  .senders .confirm .buttons { display: flex; justify-content: flex-end; gap: 8px; }
   .senders .pick { padding: 12px 16px 0; }
   /* one grid for all senders (subgrid): names, values and numbers line up in columns */
   .panel:not([data-view="devices"]) .dev-only { display: none !important; }
@@ -838,7 +834,6 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._pools = [];
     this._pool = ""; // shown pool
     this._poolSel = ""; // the square chosen on the pool map (its ID)
-    this._freeing = null; // blocked sender ID waiting for its confirmation
     this._sidBlocked = []; // the blocked IDs of the pool: what Free all frees
     const view = loadView();
     this._savedView = view.view; // shown once the gateways and the Takeover check are in
@@ -1230,7 +1225,6 @@ class EnOceanEltakoPanel extends HTMLElement {
           <details class="poolbox" id="poolBox" open><summary id="poolSummary"></summary>
           <div class="senders" id="senders">
             <div id="sidTop"></div>
-            <div id="sidList"></div>
           </div>
           </details>
           <div id="instBody"></div></div>
@@ -1327,7 +1321,6 @@ class EnOceanEltakoPanel extends HTMLElement {
     $("senders").addEventListener("change", (e) => {
       if (e.target.id !== "poolSelect") return;
       this._pool = e.target.value;
-      this._freeing = null;
       this._renderSenderIds();
     });
     $("poolBox").addEventListener("toggle", (e) => this._poolToggled(e.target.open));
@@ -1783,7 +1776,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       await this._loadRegistries();
       if (this._view === "devices") this._render(true);
     }
-    if (this._managing() && !this._freeing) this._loadPools();
+    if (this._managing()) this._loadPools();
   }
 
   async _refreshStatus() {
@@ -1812,7 +1805,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       }
       this._render(true); // "heard x ago" moves on
     }
-    if (this._managing() && !this._freeing) this._loadPools();
+    if (this._managing()) this._loadPools();
     const multi = gateways.length > 1;
     if (multi !== this._multi) {
       this._multi = multi;
@@ -3285,7 +3278,6 @@ class EnOceanEltakoPanel extends HTMLElement {
     const pool = this._pools.find((p) => p.id === this._pool);
     if (!pool) {
       this._replace($("sidTop"), this._noGateway());
-      this._replace($("sidList"), "");
       return;
     }
     const blocked = pool.rows.filter((r) => r.state === "blocked");
@@ -3332,16 +3324,6 @@ class EnOceanEltakoPanel extends HTMLElement {
       <div class="pread" aria-live="polite">${readout}</div>
       <div class="legend" aria-hidden="true">${legend}</div>
       <p class="mapscope">${esc(t.mapScope)}</p>`);
-    // the release asks first: for one ID or for all blocked ones
-    const confirm = this._freeing?.all
-      ? `<b>${esc(t.freeAllConfirmTitle(this._freeing.ids.length))}</b><p>${esc(t.freeAllConfirmText)}</p>`
-      : this._freeing
-      ? `<b>${esc(t.freeConfirmTitle(this._freeing.id))}</b><p>${esc(t.freeConfirmText)}</p>`
-      : "";
-    const ok = this._freeing?.all ? t.freeAllConfirm : t.freeConfirm;
-    this._replace($("sidList"), confirm
-      ? `<div class="confirm" style="margin:0 16px 12px">${confirm}<div class="buttons"><button class="chip" data-free-cancel>${esc(t.sendCancel)}</button><button class="chip primary" data-free-confirm>${esc(ok)}</button></div></div>`
-      : "");
   }
 
   _sendersClick(e) {
@@ -3357,38 +3339,38 @@ class EnOceanEltakoPanel extends HTMLElement {
       return;
     }
     if (e.target.closest("[data-free-all]")) {
-      this._freeing = { all: true, ids: this._sidBlocked };
-      this._renderSenderIds();
-      this.shadowRoot.querySelector("#senders .confirm")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      this._askFree({ all: true, ids: this._sidBlocked });
     } else if (goto) {
       // the row of this number in the table below the map
       const rows = [...this.shadowRoot.querySelectorAll("#installation [data-in-row^='snd|']")].filter((r) => r.dataset.inRow.endsWith(`|${goto.dataset.goto}`));
       const row = rows.find((r) => r.dataset.inRow.split("|")[1] === this._pool) ?? rows[0];
       row?.scrollIntoView({ block: "center", behavior: "smooth" });
-    } else if (e.target.closest("[data-free-cancel]")) {
-      this._freeing = null;
-      this._renderSenderIds();
-    } else if (e.target.closest("[data-free-confirm]")) {
-      this._freeSender();
     }
   }
 
-  async _freeSender() {
+  // a blocked sender ID (or all blocked ones of a pool) is freed only after the user confirms
+  async _askFree({ pool = this._pool, id, all, ids }) {
     const t = this._t;
-    const { id, all, ids } = this._freeing;
+    const yes = await this._bvAsk({
+      title: all ? t.freeAllConfirmTitle(ids.length) : t.freeConfirmTitle(id),
+      text: all ? t.freeAllConfirmText : t.freeConfirmText,
+      ok: all ? t.freeAllConfirm : t.freeConfirm,
+      cancel: t.sendCancel,
+    });
+    if (!yes) return;
     try {
       if (all) {
-        const { freed } = await this._hass.callWS({ type: "enocean_eltako/sender_pools/free_all", pool: this._pool, senders: ids });
+        const { freed } = await this._hass.callWS({ type: "enocean_eltako/sender_pools/free_all", pool, senders: ids });
         this._notice(t.freedMany(freed), true);
       } else {
-        await this._hass.callWS({ type: "enocean_eltako/sender_pools/free", pool: this._pool, sender: id });
+        await this._hass.callWS({ type: "enocean_eltako/sender_pools/free", pool, sender: id });
         this._notice(t.freed, true);
       }
     } catch (err) {
       this._notice(t.freeErrors[err.code] || t.freeErrors.unknown);
     }
-    this._freeing = null;
-    await this._loadPools();
+    // the table of the sender IDs comes from the documentation, the map above it from the pools
+    await Promise.all([this._loadPools(), this._view === "installation" ? this._loadInstallation() : null]);
   }
 
   _deviceItems() {

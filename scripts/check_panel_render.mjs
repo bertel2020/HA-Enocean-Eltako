@@ -633,15 +633,22 @@ for (const lang of ["en", "de"]) {
     expect("pool map squares", root.querySelectorAll(".map button").length, 128);
     expect("no list by device above the table", root.querySelectorAll(".sid-row, .sid-group").length, 0);
     expect("free all shown with a blocked ID", !!root.querySelector("[data-free-all]"), true);
+    const asked = () => root.querySelector('.bv-ask[role="alertdialog"]');
+    const frees = () => fake.sent.filter((m) => m.type.startsWith("enocean_eltako/sender_pools/free")).length;
     root.querySelector("[data-free-all]").click();
-    expect("free all asks first", !!root.querySelector(".confirm [data-free-confirm]"), true);
-    root.querySelector("[data-free-cancel]").click();
+    expect("free all asks first, in a dialog", !!asked() && frees() === 0, true);
+    asked().querySelector('[data-ask="no"]').click();
+    await settle();
+    expect("cancelled, nothing is freed", !asked() && frees() === 0, true);
     const rowFree = root.querySelector("#instBody [data-in-free]");
     if (rowFree) {
-      // a blocked row of the table opens the confirmation in the pool above it
       rowFree.click();
-      expect("a blocked row of the table asks before it frees the ID", !!root.querySelector("#senders .confirm [data-free-confirm]"), true);
-      root.querySelector("[data-free-cancel]").click();
+      expect("a blocked row of the table asks before it frees the ID", !!asked() && frees() === 0, true);
+      asked().querySelector('[data-ask="yes"]').click();
+      await settle();
+      expect("confirmed, the ID is freed", !asked() && frees() === 1, true);
+      const at = fake.sent.findIndex((m) => m.type === "enocean_eltako/sender_pools/free");
+      expect("the table is read anew after the release", fake.sent.slice(at).some((m) => m.type === "enocean_eltako/documentation"), true);
     }
     expect("blocked note", !!root.querySelector(".pnote"), true);
     expect("the Sender IDs tab counts the blocked IDs", !!root.querySelector('#installation [data-in-tab="gwsenders"] .tabwarn'), true);
