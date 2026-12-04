@@ -2,6 +2,14 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## Unreleased
+
+### Behoben
+
+- **Panel, Schrankdokumentation:** die Ankreuzkästchen in den Formularen für Modul und Bus (½ TE Abstand, Trennbrücke, Abschlusswiderstand, Gateway-Zugang) sind wieder sichtbar, mit und ohne Haken.
+- **Panel auf dem Handy:** die Überschrift von Telegramme und Geräte wird nicht mehr abgeschnitten (Aktualisieren liegt dort im ⋮-Menü), alle Tabs der Anlage sind sichtbar, und der Schalter zwischen allen, Bus-, Funk- und virtuellen Geräten passt in die Breite.
+- **Panel:** eine Sender-ID in der Geräteliste bricht nicht mehr mitten durch, und der Hinweis mit möglichen Profilen eines unbekannten Senders wird über zwei Zeilen als ein Kasten dargestellt.
+
 ## 1.18.0 - 2026-12-01
 
 ### Neu

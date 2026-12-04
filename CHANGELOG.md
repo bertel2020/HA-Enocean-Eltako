@@ -2,6 +2,14 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## Unreleased
+
+### Fixed
+
+- **Panel, cabinet documentation:** the checkboxes in the module and bus forms (½ TE space, separator bridge, terminating resistor, gateway access) are visible again, ticked or not.
+- **Panel on phones:** the title of Telegrams and Devices is no longer cut off (refresh moved into the ⋮ menu there), all tabs of Installation are visible, and the switch between all, bus, radio and virtual devices fits the width.
+- **Panel:** a sender ID in the device list no longer breaks in the middle, and the hint with possible profiles of an unknown sender is drawn as one box when it takes two lines.
+
 ## 1.18.0 - 2026-12-01
 
 ### New

@@ -575,6 +575,7 @@ const STYLE = `
   .spark circle { fill: currentColor; }
   .spark polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .devices .dev .sub { color: var(--muted); font-size: calc(12px * var(--fs)); overflow-wrap: anywhere; }
+  .devices .dev .sub .mono { white-space: nowrap; }
   .devices .dev .stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: calc(12px * var(--fs)); color: var(--muted); white-space: nowrap; min-width: 0; }
   /* last heard in two lines: when, signal and dBm; then the telegrams with their trend */
   .devices .dev .stats .l1 { display: inline-flex; align-items: center; gap: 8px; font-size: calc(13px * var(--fs)); color: var(--text); }
@@ -583,6 +584,8 @@ const STYLE = `
   /* long hints ("could be A5-02-05, A5-10-06") wrap inside their column instead of running into the next */
   .values .maybe { flex: 1 0 100%; min-width: 0; }
   .values .tag { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; }
+  .values .maybe .tag { display: inline-block; max-width: 100%; border-radius: 8px; }
+  .values .tag .code { white-space: nowrap; }
   /* the state of a device: the text always names it, the color only backs it up */
   .chip .n { margin-left: 6px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: .75; }
   .devices .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fs)); font-weight: 500; padding: 2px 10px; border-radius: 12px; white-space: nowrap; background: var(--tag-bg); color: var(--tag-text); }
@@ -677,6 +680,8 @@ const STYLE = `
     .bar { flex-wrap: nowrap; gap: 6px; padding-right: 6px; }
     .bar h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bar .live { flex: none; }
+    /* the title needs the room: refresh sits in the "more" menu where there is one */
+    .panel[data-view="telegrams"] #refresh, .panel[data-view="devices"] #refresh { display: none; }
     .mini { gap: 4px; }
     .mini .mini-text { display: none; }
     .bar .icon-btn { width: 38px; height: 38px; flex: none; }
@@ -715,8 +720,6 @@ const STYLE = `
     /* larger tick boxes for a finger */
     input[type="checkbox"] { width: 22px; height: 22px; }
     input[type="checkbox"]:checked::after { width: 11px; height: 6px; }
-    /* a candidate profile ("A5-10-06") never breaks inside its code */
-    .values .tag .code { white-space: nowrap; }
     .filters #tkReport .lbl { display: none; }
     .who .line1 { flex-wrap: wrap; row-gap: 4px; }
     .who .name { flex: 1 1 100%; }
@@ -1160,6 +1163,7 @@ class EnOceanEltakoPanel extends HTMLElement {
             <span class="more m-only list-only">
               <button class="icon-btn" id="more" title="${esc(t.more)}" aria-label="${esc(t.more)}" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu">${svg(ICON.more)}</button>
               <span class="menu" id="moreMenu" role="menu" hidden>
+                <button role="menuitem" class="dup" data-act="refresh">${svg(ICON.refresh)}<span>${esc(t.refresh)}</span></button>
                 <button role="menuitem" class="dup" data-act="export">${svg(ICON.download)}<span id="moreExport">${esc(t.exportShort)}</span></button>
                 <button role="menuitem" class="tg-only" data-act="clear">${svg(ICON.clear)}${esc(t.clear)}</button>
                 <button role="menuitem" class="dev-only" data-act="forget-days">${svg(ICON.clear)}<span>${esc(t.forgetDaysMenu)}</span></button>
@@ -1570,7 +1574,8 @@ class EnOceanEltakoPanel extends HTMLElement {
       const item = e.target.closest("[data-act]");
       if (!item) return;
       this._toggleMenu(false);
-      if (item.dataset.act === "export") this._export();
+      if (item.dataset.act === "refresh") $("refresh").click();
+      else if (item.dataset.act === "export") this._export();
       else if (item.dataset.act === "forget-days") this._openForgetDays(true);
       else if (item.dataset.act === "doc-import") $("docFile").click();
       else if (item.dataset.act.startsWith("doc-")) this._documentation(item.dataset.act.slice(4));

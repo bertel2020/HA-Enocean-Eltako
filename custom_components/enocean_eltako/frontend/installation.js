@@ -228,12 +228,10 @@ export const INSTALLATION_STYLE = `
   .installation .itop .itab { font-size: calc(15px * var(--fs)); padding: 10px 14px 12px; }
   .installation .itop .itools { padding-bottom: 8px; }
   .installation .itop .groups { display: flex; gap: 4px; flex: 1 1 340px; flex-wrap: wrap; }
-  /* phones: the tabs scroll in one line with the menu beside them, the tools of a list use the width */
+  /* phones: the tabs wrap with the menu beside them, the tools of a list use the width */
   @media (max-width: 720px) {
-    .installation .itop { flex-wrap: nowrap; gap: 4px; }
-    .installation .itop .groups { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .installation .itop .groups::-webkit-scrollbar { display: none; }
-    .installation .itop .groups { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 12px; }
+    .installation .itop { flex-wrap: nowrap; gap: 4px; align-items: flex-start; }
+    .installation .itop .groups { flex: 1 1 0; min-width: 0; }
     .installation .itop .itab { flex: none; white-space: nowrap; padding: 10px 10px 12px; }
     .installation .itop .itools { flex: none; }
     .installation .itools { justify-content: flex-start; align-items: center; }
@@ -397,6 +395,14 @@ export const INSTALLATION_STYLE = `
   .installation .fbar .chips .chip b { font-weight: 500; margin-left: 2px; }
   .installation .fbar .fsep { flex: none; width: 1px; align-self: stretch; background: var(--line); margin: 2px 2px; }
   .installation .gbar .seg button { white-space: nowrap; }
+  /* phones: the views share the whole width, the kinds scroll in a line of their own */
+  @media (max-width: 720px) {
+    .installation .fbar { flex-wrap: wrap; overflow: visible; }
+    .installation .fbar .seg { flex: 1 1 100%; overflow: hidden; }
+    .installation .fbar .seg button { flex: 1 1 auto; min-width: 0; padding: 6px 4px; white-space: normal; }
+    .installation .fbar .chips { flex: 1 1 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .installation .fbar .fsep { display: none; }
+  }
   .installation .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .installation .chips .chip { min-height: 32px; padding: 0 12px; border-radius: 16px; font-weight: 500; }
   .installation .chips .isub.lead { min-width: 40px; }
