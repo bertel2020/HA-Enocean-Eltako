@@ -210,6 +210,12 @@ export function fakeHass(params = new URLSearchParams()) {
           else bus.installation[list].push(item);
           return { id: item.id, installation: bus.installation, checks: bus.checks, types: BUS_TYPES };
         }
+        case "enocean_eltako/installation/move_cabinet": {
+          const cabinets = bus.installation.cabinets;
+          const at = cabinets.findIndex((c) => c.id === msg.cabinet_id);
+          [cabinets[at], cabinets[at + msg.direction]] = [cabinets[at + msg.direction], cabinets[at]];
+          return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES };
+        }
         case "enocean_eltako/installation/move":
           return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES };
         case "enocean_eltako/installation/remove": {

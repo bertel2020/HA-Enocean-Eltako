@@ -297,6 +297,19 @@ class Installation:
         self._commit(before)
         return cabinet, ""
 
+    def move_cabinet(self, cabinet_id: str, direction: int) -> str:
+        """Swap a cabinet with the one before or after it: the bus runs through them in order."""
+        cabinets = self.data["cabinets"]
+        at = next((i for i, c in enumerate(cabinets) if c["id"] == cabinet_id), None)
+        if at is None:
+            return "not_found"
+        other = at + direction
+        if not 0 <= other < len(cabinets):
+            return "at_end"
+        cabinets[at], cabinets[other] = cabinets[other], cabinets[at]
+        self._save()
+        return ""
+
     def remove_cabinet(self, cabinet_id: str) -> bool:
         old = next((c for c in self.data["cabinets"] if c["id"] == cabinet_id), None)
         if old is None:

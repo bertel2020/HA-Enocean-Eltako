@@ -839,6 +839,25 @@ async def test_the_panel_moves_a_module(hass: HomeAssistant, gateway, hass_ws_cl
     assert (await client.receive_json())["error"]["code"] == "row_full"
 
 
+@pytest.mark.parametrize("gateway", [BUS_DEVICES], indirect=True)
+async def test_the_panel_orders_the_cabinets(hass: HomeAssistant, gateway, hass_ws_client) -> None:  # noqa: F811
+    installation = get_installation(hass)
+    installation.set_cabinet({"name": "Garage", "rows": [{"name": "R1", "te": 12}]})
+    installation.set_cabinet({"name": "Technikraum", "rows": [{"name": "R1", "te": 12}]})
+    second = installation.data["cabinets"][1]["id"]
+    client = await hass_ws_client(hass)
+    move = {"type": "enocean_eltako/installation/move_cabinet", "cabinet_id": second}
+    await client.send_json({"id": 1, **move, "direction": -1})
+    reply = await client.receive_json()
+    assert reply["success"]
+    names = [c["name"] for c in reply["result"]["installation"]["cabinets"]]
+    assert names == ["Technikraum", "Garage"]
+    await client.send_json({"id": 2, **move, "direction": -1})
+    assert (await client.receive_json())["error"]["code"] == "at_end"
+    await client.send_json({"id": 3, **move, "cabinet_id": "nope", "direction": 1})
+    assert (await client.receive_json())["error"]["code"] == "not_found"
+
+
 def test_what_was_heard_is_compared_with_the_documentation() -> None:
     data, bus, master, supply, fud, fsb = _rail()  # FUD14 at address 1, FSB14 at 5
     fsb["channels"] = [

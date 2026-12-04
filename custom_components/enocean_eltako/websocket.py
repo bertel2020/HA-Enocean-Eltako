@@ -124,6 +124,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_installation_set)
     websocket_api.async_register_command(hass, ws_installation_remove)
     websocket_api.async_register_command(hass, ws_installation_move)
+    websocket_api.async_register_command(hass, ws_installation_move_cabinet)
     websocket_api.async_register_command(hass, ws_installation_listen)
     async_setup_takeover_websocket(hass)
 
@@ -1555,6 +1556,26 @@ async def ws_installation_move(
     installation = await async_get_installation(hass)
     if reason := installation.move_module(msg["module_id"], msg["direction"]):
         connection.send_error(msg["id"], reason, f"the module was not moved: {reason}")
+        return
+    connection.send_result(msg["id"], installation.payload())
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "enocean_eltako/installation/move_cabinet",
+        vol.Required("cabinet_id"): vol.All(str, vol.Length(min=1, max=32)),
+        vol.Required("direction"): vol.In([-1, 1]),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_installation_move_cabinet(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Change the order of the cabinets: the bus runs through them one after the other."""
+    installation = await async_get_installation(hass)
+    if reason := installation.move_cabinet(msg["cabinet_id"], msg["direction"]):
+        connection.send_error(msg["id"], reason, f"the cabinet was not moved: {reason}")
         return
     connection.send_result(msg["id"], installation.payload())
 

@@ -7,6 +7,7 @@
 ### Neu
 
 - **Panel, Schränke:** die Schrankansicht zeigt alle Schränke gleichzeitig in Busreihenfolge; jeder lässt sich für sich aus- und wieder einblenden (je Browser gemerkt). Dazwischen steht, wie der Bus von einem Schrank zum nächsten kommt, von Reihe zu Reihe, mit Art der Verbindung und Länge; die FBA14-Busankoppler sind hervorgehoben.
+- **Panel, Schränke bearbeiten:** statt eines Formulars unter den Schienen wird der Schrank an seiner Überschrift bearbeitet (Name, Notiz, Reihenfolge, entfernen), jede Reihe an ihrem Kopf (Name, Breite, Reihenfolge, entfernen) und „Bus weiter“ unter der Schiene oder an der Verbindung zwischen den Schränken; Reihen werden am Ende ihres Schranks angelegt. Die Reihenfolge der Schränke, also die des Busses, lässt sich ändern. Speichern ändert nur das Bearbeitete; Eingaben bleiben, bis sie gespeichert oder abgebrochen werden. Beim Entfernen einer belegten Reihe wird vorher gefragt und die Geräte werden genannt.
 
 ### Geändert
 
@@ -14,7 +15,7 @@
 
 ### Behoben
 
-- **Panel, Schrank bearbeiten:** Eingaben unter „Schrank und Reihen bearbeiten“ gehen nicht mehr verloren, wenn ein anderer Schrank oder eine andere Ansicht geöffnet oder das Speichern abgelehnt wird; sie bleiben, bis sie gespeichert oder verworfen werden, der Schrank ist solange markiert, und vor dem Überschreiben einer anderswo gemachten Änderung wird gefragt. Beim Entfernen einer belegten Reihe wird vorher gefragt und die Geräte werden genannt. Ein 1 TE breites Gerät ohne Bus ist hochkant beschriftet, statt den Namen umzubrechen, und „1 Reihe“ / „1 Gerät“ stehen im Singular.
+- **Panel, Schränke:** ein 1 TE breites Gerät ohne Bus ist hochkant beschriftet, statt den Namen umzubrechen, und „1 Reihe“ / „1 Gerät“ stehen im Singular.
 - **Panel, Schrankdokumentation:** die Ankreuzkästchen in den Formularen für Modul und Bus (½ TE Abstand, Trennbrücke, Abschlusswiderstand, Gateway-Zugang) sind wieder sichtbar, mit und ohne Haken.
 - **Panel auf dem Handy:** die Überschrift von Telegramme und Geräte wird nicht mehr abgeschnitten (Aktualisieren liegt dort im ⋮-Menü), alle Tabs der Anlage sind sichtbar, und der Schalter zwischen allen, Bus-, Funk- und virtuellen Geräten passt in die Breite.
 - **Panel:** eine Sender-ID in der Geräteliste bricht nicht mehr mitten durch, und der Hinweis mit möglichen Profilen eines unbekannten Senders wird über zwei Zeilen als ein Kasten dargestellt.

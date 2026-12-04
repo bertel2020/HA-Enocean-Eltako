@@ -20,8 +20,6 @@ const typeKey = (type) => String(type ?? "").replace(/\s+/g, "").toUpperCase();
 const fmtNum = (n) => String(n).replace(".", ",");
 const watts = (text) => (/^\d{1,4}([.,]\d{1,3})?$/.test(String(text ?? "").trim()) ? Number(String(text).trim().replace(",", ".")) : null);
 
-const cabinetState = (c) => JSON.stringify([c?.name ?? "", c?.note ?? "", (c?.rows ?? []).map((r) => [r.id, r.name, r.te, r.next?.kind ?? "", r.next?.length_m ?? null])]);
-
 const HIDDEN_KEY = "enocean_eltako_cabinets_hidden"; // the cabinets switched off, per browser
 const loadHidden = () => {
   try {
@@ -79,7 +77,7 @@ const saveCols = (cols) => {
   }
 };
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, cabEdit: {}, cabDrafts: {}, cabRev: 0, optIn: false, seconds: 60, listening: null, left: 0 });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, optIn: false, seconds: 60, listening: null, left: 0 });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -224,8 +222,8 @@ export const BUS_STYLE = `
   .installation .bv-form label { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
   .installation .bv-form label.wide { grid-column: 1 / -1; }
   .installation .bv-form label.check { display: flex; align-items: center; gap: 6px; color: var(--text); }
-  .installation .bv-form input:not([type="checkbox"]), .installation .bv-form select, .installation .bv-rowedit input, .installation .bv-rowedit select, .installation .bv-chedit input, .installation .bv-chedit select { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 8px; border: 1px solid var(--input-line); border-radius: 6px; background: var(--surface); color: var(--text); min-width: 0; width: 100%; box-sizing: border-box; }
-  .installation .bv-form input:focus, .installation .bv-form select:focus, .installation .bv-rowedit input:focus, .installation .bv-rowedit select:focus, .installation .bv-chedit input:focus, .installation .bv-chedit select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
+  .installation .bv-form input:not([type="checkbox"]), .installation .bv-form select, .installation .bv-chedit input, .installation .bv-chedit select { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 8px; border: 1px solid var(--input-line); border-radius: 6px; background: var(--surface); color: var(--text); min-width: 0; width: 100%; box-sizing: border-box; }
+  .installation .bv-form input:focus, .installation .bv-form select:focus, .installation .bv-chedit input:focus, .installation .bv-chedit select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
   .installation .bv-err { color: var(--bad); font-size: calc(12px * var(--fs)); }
   .installation .bv-chlist { display: grid; gap: 6px; }
   .installation .bv-list th:first-child, .installation .bv-list td:first-child { min-width: 150px; }
@@ -238,9 +236,6 @@ export const BUS_STYLE = `
   .installation .bv-chedit .no { font-family: ui-monospace, monospace; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .installation .bv-note { font-size: calc(12px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
   .installation .bv-cab { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
-  .installation .bv-cab.hl, .installation .bv-rowedit.hl { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
-  .installation .bv-rowedit { display: grid; grid-template-columns: minmax(0, 1.4fr) 70px minmax(0, 1fr) 80px 32px; gap: 6px; align-items: center; border-radius: 8px; padding: 2px; }
-  .installation .bv-rowuse { font-size: calc(12px * var(--fs)); color: var(--muted); display: flex; gap: 4px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; padding: 0 2px 6px; }
   .installation details.bv-legacy > summary { cursor: pointer; font-weight: 500; padding: 6px 0; }
   .installation .bv-err.top { margin: 0; }
   .installation .bv-list td.bv-a { white-space: nowrap; }
@@ -252,7 +247,35 @@ export const BUS_STYLE = `
   .installation details.bv-colmenu label:has(input:disabled) { opacity: .6; cursor: default; }
   .installation label.bv-optin { display: flex; gap: 8px; align-items: center; font-size: calc(13px * var(--fs)); }
   .installation label.bv-optin input { width: auto; margin: 0; }
-  .installation details.bv-cabedit > summary { cursor: pointer; font-weight: 500; padding: 4px 0; }
+  .installation .bv-cab.hl { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .installation .bv-tbtn { font: inherit; font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--accent); background: none; border: 0; border-radius: 8px; padding: 4px 10px; min-height: 28px; cursor: pointer; }
+  .installation .bv-tbtn:hover { background: var(--accent-soft); }
+  .installation .bv-tbtn.danger { color: var(--bad); }
+  .installation .bv-tbtn:focus-visible, .installation button.bvr-foot:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .installation .bv-cabhead .bv-tbtn, .installation .bvr-label .bv-tbtn, .installation .bv-passage .bv-tbtn { margin-left: auto; }
+  .installation button.bvr-foot { justify-self: start; display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font: inherit; font-size: calc(12px * var(--fs)); background: none; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; min-height: 28px; cursor: pointer; text-align: left; color: var(--muted); }
+  .installation button.bvr-foot:hover { border-color: var(--input-line); color: var(--text); }
+  .installation button.bvr-foot b { font-weight: 500; color: var(--accent); }
+  .installation .bve { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding: 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+  .installation .bve label, .installation .bve .bve-field { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
+  .installation .bve input { font: inherit; font-size: calc(14px * var(--fs)); color: var(--text); background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; padding: 0 10px; min-height: 38px; width: 220px; max-width: 100%; box-sizing: border-box; }
+  .installation .bve input.num { width: 100px; }
+  .installation .bve input.long { width: 340px; }
+  .installation .bve input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
+  .installation .bve .bve-end { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+  .installation .bve .seg { background: var(--surface); flex-wrap: wrap; }
+  .installation .bve .seg button { min-height: 36px; }
+  .installation .bve .chip { min-height: 38px; }
+  .installation .bve .bv-err { flex-basis: 100%; }
+  .installation .bv-addrow { justify-self: start; }
+  @media (max-width: 560px) {
+    .installation .bve label, .installation .bve input, .installation .bve input.long { width: 100%; }
+    .installation .bve label.short, .installation .bve input.num { width: 120px; }
+    .installation .bve .bve-end { width: 100%; justify-content: flex-end; }
+    .installation .bve .bve-field, .installation .bve .seg { width: 100%; }
+    .installation .bve .seg { display: grid; grid-template-columns: 1fr 1fr; }
+    .installation .bve .seg button { border: 0; box-shadow: 1px 0 var(--line), 0 1px var(--line); }
+  }
   .installation .chip.bv-cabchip { gap: 8px; }
   .installation .bv-cabchip i { width: 16px; height: 16px; flex: none; display: inline-grid; place-content: center; border-radius: 5px; border: 2px solid var(--muted); }
   .installation .bv-cabchip[aria-pressed="true"] i { background: var(--accent); border-color: var(--accent); }
@@ -273,8 +296,6 @@ export const BUS_STYLE = `
   @media (max-width: 560px) {
     .installation .bv-hide-s { display: none; }
     .installation .bv-chedit { grid-template-columns: 30px minmax(0, 1fr); }
-    .installation .bv-rowedit { grid-template-columns: minmax(0, 1fr) 64px 32px; }
-    .installation .bv-rowedit .bv-next { grid-column: 1 / -1; }
   }`;
 
 export const busView = {
@@ -789,10 +810,12 @@ export const busView = {
     }
     const used = mods.reduce((n, m) => n + this._bvTe(v, m) + (m.spacer_before ? 0.5 : 0), 0);
     const foreign = mods.filter((m) => OFF.includes(this._bvRole(v, m))).length;
-    const next = foot && row.next?.kind ? `<div class="bvr-foot">↳ ${esc(B.busOn(B.next[row.next.kind], row.next.length_m))}</div>` : "";
+    const goes = row.next?.kind ? B.busOn(B.next[row.next.kind], row.next.length_m) : B.busNone;
+    // on paper only what is written down; on screen the line is the button that changes it
+    const next = print ? (row.next?.kind ? `<div class="bvr-foot">↳ ${esc(goes)}</div>` : "") : `${foot ? `<button class="bvr-foot" data-bve-open="link|${esc(row.id)}">↳ ${esc(goes)} <b>${esc(B.change)}</b></button>` : ""}${this._bvEditor(v, `link|${row.id}`)}`;
     const cab = v.rows.get(row.id)?.cab;
     const devices = print || !cab ? "" : ` <button class="tag" data-in-rowdevices="${esc(`${cab.name} · ${row.name}`)}" title="${esc(this._t.inst.rowDevicesHint)}">→ ${esc(this._t.inst.views.all)}</button>`;
-    return `<div class="bvr-row${this._in.bus.hl === row.id ? " hl" : ""}" data-bv-rail="${esc(row.id)}"><div class="bvr-label"><b>${esc(row.name)}</b><span class="isub">${esc(B.rowUse2(fmtNum(used), row.te, mods.length - foreign, foreign))}</span>${devices}</div><div class="bvr-wrap"><div class="bvr-rail" style="--cols:${cols}">${items.join("")}</div></div>${next}</div>`;
+    return `<div class="bvr-row${this._in.bus.hl === row.id ? " hl" : ""}" data-bv-rail="${esc(row.id)}"><div class="bvr-label"><b>${esc(row.name)}</b><span class="isub">${esc(B.rowUse2(fmtNum(used), row.te, mods.length - foreign, foreign))}</span>${devices}${print ? "" : `<button class="bv-tbtn" data-bve-open="row|${esc(row.id)}" aria-label="${esc(`${row.name}: ${B.editRow}`)}">${esc(B.edit)}</button>`}</div>${print ? "" : this._bvEditor(v, `row|${row.id}`)}<div class="bvr-wrap"><div class="bvr-rail" style="--cols:${cols}">${items.join("")}</div></div>${next}</div>`;
   },
 
   _bvLegend() {
@@ -807,20 +830,8 @@ export const busView = {
     const cabinets = v.data.cabinets;
     const several = cabinets.length > 1;
     const shown = (c) => !several || !state.hidden.has(c.id);
-    const switches = several ? cabinets.map((c) => `<button class="chip bv-cabchip" data-bv-cabshow="${esc(c.id)}" aria-pressed="${shown(c)}"><i aria-hidden="true"></i>${esc(c.name)}<span data-bv-mark="${esc(c.id)}" title="${esc(B.unsaved)}"${state.cabDrafts[c.id] ? "" : " hidden"}>•<span class="sr-only"> ${esc(B.unsaved)}</span></span></button>`).join("") : "";
+    const switches = several ? cabinets.map((c) => `<button class="chip bv-cabchip" data-bv-cabshow="${esc(c.id)}" aria-pressed="${shown(c)}"><i aria-hidden="true"></i>${esc(c.name)}<span data-bv-mark="${esc(c.id)}" title="${esc(B.unsaved)}"${this._bvUnsaved(c.id) ? "" : " hidden"}>•<span class="sr-only"> ${esc(B.unsaved)}</span></span></button>`).join("") : "";
     const showAll = cabinets.every(shown) ? "" : `<button class="chip text" data-bv-cabshow="*">${esc(B.showAll)}</button>`;
-    const editForm = (stored) => {
-      const draft = state.cabDrafts[stored.id];
-      const c = draft ?? stored;
-      const rows = c.rows.map((r) => {
-        const mods = this._bvOrder(v, v.data.modules.filter((m) => m.row === r.id));
-        const used = mods.reduce((n, m) => n + this._bvTe(v, m) + (m.spacer_before ? 0.5 : 0), 0);
-        const next = NEXT.map((k) => `<option value="${k}"${(r.next?.kind ?? "") === k ? " selected" : ""}>${esc(B.next[k || "none"])}</option>`).join("");
-        return `<div class="bv-rowedit${r.id && state.hl === r.id ? " hl" : ""}" data-bv-row="${esc(r.id)}"><input data-bvr="name" value="${esc(r.name)}" aria-label="${esc(B.rowName)}" placeholder="${esc(B.rowName)}"><input data-bvr="te" type="number" min="1" max="48" step="1" value="${esc(r.te)}" aria-label="${esc(B.rowTe)}" title="${esc(B.rowTe)}"><select class="bv-next" data-bvr="kind" aria-label="${esc(B.rowNext)}">${next}</select><input class="bv-next" data-bvr="length" type="number" min="0" max="1000" step="0.5" value="${esc(r.next?.length_m ?? "")}" placeholder="${esc(B.metres)}" aria-label="${esc(B.metres)}"><button class="bv-ibtn" data-bv-rowdel="${esc(r.id)}" title="${esc(B.rowRemove)}" aria-label="${esc(B.rowRemove)}">${svg(ICON.close)}</button><div class="bv-rowuse">${esc(B.rowUse(fmtNum(used), r.te, mods.length))}</div></div>`;
-      }).join("");
-      const unsaved = draft ? "" : " hidden";
-      return `<details class="bv-cabedit" data-bv-cabedit="${esc(c.id)}" data-rev="${state.cabRev}"${state.cabEdit[c.id] ? " open" : ""}><summary>${esc(B.editCabinet)}<span class="isub" data-bv-unsaved${unsaved}> · ${esc(B.unsaved)}</span></summary>${draft && draft.base !== cabinetState(stored) ? `<p class="bv-err" role="alert">${esc(B.cabinetChanged)}</p>` : ""}<div class="bv-form"><label class="wide"><span>${esc(B.cabinetName)}</span><input data-bvc="name" value="${esc(c.name)}" autocomplete="off"></label><label class="wide"><span>${esc(B.note)}</span><input data-bvc="note" value="${esc(c.note)}" autocomplete="off"></label></div><div class="bv-bar"><b>${esc(B.rows)}</b><span class="isub">${esc(B.rowsHint)}</span></div>${rows || `<div class="isub">${esc(B.noRows)}</div>`}<div class="bv-bar"><button class="chip small" data-bv-rowadd="${esc(c.id)}">${esc(B.addRow)}</button><span class="isub bv-unsaved" role="status" data-bv-unsaved${unsaved}>${esc(B.unsaved)}</span><span class="grow"></span><button class="chip small" data-bv-cabreset="${esc(c.id)}" data-bv-unsaved${unsaved}>${esc(B.discard)}</button><button class="chip small" data-bv-cabdel="${esc(c.id)}">${esc(B.cabinetRemove)}</button><button class="chip small primary" data-bv-cabsave="${esc(c.id)}">${esc(B.save)}</button></div></details>`;
-    };
     const unplaced = v.modules.filter((m) => !m.row && !m.placeholder);
     const tray = unplaced.length ? `<div class="bv-box"><b>${esc(B.withoutPlace(unplaced.length))}</b><div class="chips">${unplaced.map((m) => `<button class="chip small" data-bv-go="module|${esc(m.id)}">${esc(this._bvTitle(v, m))}${this._bvRange(v, m) ? ` · ${esc(this._bvRange(v, m))}` : ""}</button>`).join("")}</div><span class="isub">${esc(B.withoutPlaceHint)}</span></div>` : "";
     const sections = (v.checks.supplies?.mode ?? "range") === "place" ? "" : `<p class="bv-note">${esc(B.bandsLater)}</p>`;
@@ -833,7 +844,8 @@ export const busView = {
         return found ? this._bvL("row", id, esc(`${found.cab.name}, ${found.row.name}`)) : "";
       };
       const how = l.kind ? `${B.passage[l.kind]}${l.length_m != null ? `, ${B.about(fmtNum(l.length_m))}` : ""}` : B.passageOpen;
-      return `<div class="bv-passage${l.kind ? "" : " open"}" data-bv-passage="${esc(l.from_cabinet)}">${end(l.from_row)}<span aria-hidden="true">→</span>${end(l.to_row)}<span>· ${esc(how)}</span></div>`;
+      // the editor sits under the rail it belongs to: a hidden cabinet is shown to change it
+      return `<div class="bv-passage${l.kind ? "" : " open"}" data-bv-passage="${esc(l.from_cabinet)}">${end(l.from_row)}<span aria-hidden="true">→</span>${end(l.to_row)}<span>· ${esc(how)}</span><button class="bv-tbtn" data-bve-open="link|${esc(l.from_row)}">${esc(B.change)}</button></div>`;
     };
     const card = (c) => {
       if (!shown(c)) {
@@ -843,7 +855,7 @@ export const busView = {
       // a passage below says how the bus leaves: the same words under the last rail would repeat it
       const leaving = links.find((l) => l.from_cabinet === c.id && l.kind);
       const rails = c.rows.map((r, i) => this._bvRail(v, r, { edit: state.arrange, coupled, foot: !(leaving?.from_row === r.id && i === c.rows.length - 1) })).join("");
-      return `<section class="bv-cab${state.hl === c.id ? " hl" : ""}" data-bv-cab="${esc(c.id)}"><div class="bv-cabhead"><h3>${esc(c.name)}</h3><span class="isub">${esc(B.cabinetSub(c.rows.length))}</span></div>${state.error && state.cabinet === c.id ? `<div class="bv-err top" role="alert">${esc(state.error)}</div>` : ""}${rails || `<div class="isub">${esc(B.noRows)}</div>`}${editForm(c)}</section>`;
+      return `<section class="bv-cab${state.hl === c.id ? " hl" : ""}" data-bv-cab="${esc(c.id)}"><div class="bv-cabhead"><h3>${esc(c.name)}</h3><span class="isub">${esc(B.cabinetSub(c.rows.length))}${c.note ? ` · ${esc(c.note)}` : ""}</span><button class="bv-tbtn" data-bve-open="cab|${esc(c.id)}">${esc(B.editCabinet)}</button></div>${this._bvEditor(v, `cab|${c.id}`)}${state.error && state.cabinet === c.id ? `<div class="bv-err top" role="alert">${esc(state.error)}</div>` : ""}${rails || `<div class="isub">${esc(B.noRows)}</div>`}<button class="chip small bv-addrow" data-bv-rowadd="${esc(c.id)}">+ ${esc(B.addRow)}</button></section>`;
     };
     const all = cabinets.map((c) => card(c) + links.filter((l) => l.from_cabinet === c.id).map(passage).join("")).join("");
     const foot = cabinets.some(shown) ? `${this._bvLegend()}${sections}` : "";
@@ -1366,12 +1378,10 @@ export const busView = {
       this.shadowRoot.querySelector("#installation details.bv-colmenu")?.removeAttribute("open");
     }
     if (e.target.closest("[data-in-goto], [data-in-snd]") && state.drawer) Object.assign(state, { drawer: null, history: [], draft: null });
-    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bv-rowdel], [data-bv-cabsave], [data-bv-cabreset], [data-bv-cabdel], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
+    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bve-open], [data-bve-do], [data-bve-kind], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
     if (!el || !this.shadowRoot.getElementById("installation")?.contains(el)) {
       const legacy = e.target.closest("details.bv-legacy > summary");
       if (legacy) state.legacyOpen = !legacy.parentElement.open;
-      const cabEdit = e.target.closest("details.bv-cabedit > summary");
-      if (cabEdit) state.cabEdit[cabEdit.parentElement.dataset.bvCabedit] = !cabEdit.parentElement.open;
       return false;
     }
     if (el.disabled) return true;
@@ -1419,18 +1429,18 @@ export const busView = {
         state.draft.module.first_address = Number(d.bvDocaddr);
         this._renderInstallation();
       });
-    } else if (d.bvRowadd) this._bvRowAdd(d.bvRowadd);
+    } else if (d.bvRowadd) this._bvAddRow(d.bvRowadd);
     else if (d.bvMove) {
       const [id, dir] = d.bvMove.split("|");
       this._bvMove(id, Number(dir));
     } else if (d.bvCabshow) this._bvShowCabinet(d.bvCabshow);
-    else if ("bvRowdel" in d) this._bvRowDel(el);
-    else if (d.bvCabsave) this._bvSaveCabinet(d.bvCabsave);
-    else if (d.bvCabreset) this._bvForgetCabinet(d.bvCabreset);
-    else if (d.bvCabdel) {
-      const B = this._t.inst.busv;
-      const name = this._bv().data.cabinets.find((c) => c.id === d.bvCabdel)?.name ?? B.cabinetName;
-      this._bvAsk({ title: name, text: B.removeCabinetConfirm, ok: B.remove, cancel: B.cancel }).then((yes) => yes && this._bvRemove("cabinet", d.bvCabdel));
+    else if (d.bveOpen) this._bvEdit(d.bveOpen);
+    else if (d.bveDo) this._bvEditDo(el.closest("[data-bve]").dataset.bve, d.bveDo);
+    else if ("bveKind" in d) {
+      const key = el.closest("[data-bve]").dataset.bve;
+      this._in.bus.editors[key].values.kind = d.bveKind;
+      this._renderInstallation();
+      this._bvFocus(`[data-bve="${CSS.escape(key)}"] [data-bve-kind="${CSS.escape(d.bveKind)}"]`);
     }
     else this._bvAct(d.bvAct, el);
     return true;
@@ -1485,13 +1495,13 @@ export const busView = {
       Object.assign(state, { arrange: !state.arrange, error: "" });
       this._renderInstallation();
     } else if (act === "foreign-new") this._bvNewForeign(v);
-    else if (act === "cabinet-new") this._bvSaveCabinet("", { name: this._t.inst.busv.cabinetDefault(v.data.cabinets.length + 1), note: "", rows: [{ name: this._t.inst.busv.rowDefault(1), te: 12 }] });
+    else if (act === "cabinet-new") this._bvNewCabinet(v);
   },
 
   _busInput(e) {
-    const editor = e.target.closest?.("details[data-bv-cabedit]");
+    const editor = e.target.closest?.("[data-bve]");
     if (editor) {
-      this._bvKeepCabinet(editor);
+      this._bvKeep(editor);
       return true;
     }
     const filter = e.target.closest?.("select[data-bv-lrole], select[data-bv-lplace]");
@@ -1634,103 +1644,194 @@ export const busView = {
     });
   },
 
-  _bvRowAdd(cabinetId) {
-    const card = this.shadowRoot.querySelector(`#installation [data-bv-cab="${CSS.escape(cabinetId)}"]`);
-    if (!card) return;
-    const rows = card.querySelectorAll("[data-bv-row]").length;
-    const B = this._t.inst.busv;
-    const html = `<div class="bv-rowedit" data-bv-row=""><input data-bvr="name" value="${esc(B.rowDefault(rows + 1))}" aria-label="${esc(B.rowName)}"><input data-bvr="te" type="number" min="1" max="48" step="1" value="12" aria-label="${esc(B.rowTe)}"><select class="bv-next" data-bvr="kind" aria-label="${esc(B.rowNext)}">${NEXT.map((k) => `<option value="${k}">${esc(B.next[k || "none"])}</option>`).join("")}</select><input class="bv-next" data-bvr="length" type="number" min="0" step="0.5" placeholder="${esc(B.metres)}" aria-label="${esc(B.metres)}"><button class="bv-ibtn" data-bv-rowdel="" title="${esc(B.rowRemove)}" aria-label="${esc(B.rowRemove)}">${svg(ICON.close)}</button></div>`;
-    const last = [...card.querySelectorAll("[data-bv-row]")].pop();
-    if (last) last.insertAdjacentHTML("afterend", html);
-    else card.querySelector("[data-bv-rowadd]")?.closest(".bv-bar")?.insertAdjacentHTML("beforebegin", html);
-    this._bvKeepCabinet(card.querySelector("details[data-bv-cabedit]"));
-  },
+  // ---- editing a cabinet, a row and the way the bus goes on, where they are ----------------------
+  // An editor is one entry in state.editors, "cab|id", "row|id" or "link|rowid": the values when
+  // it was opened (was) and as typed (values). It survives every redraw and way elsewhere until it
+  // is saved or cancelled. Saving changes only the fields that were edited in what is stored by
+  // then, so a change made elsewhere meanwhile stays.
 
-  async _bvRowDel(button) {
-    // a row with devices in it: say which of them lose their place when the cabinet is saved
-    const row = button.closest("[data-bv-row]");
-    const editor = button.closest("details[data-bv-cabedit]");
-    if (!row || !editor) return;
-    const B = this._t.inst.busv;
-    const v = this._bv();
-    const id = row.dataset.bvRow;
-    const placed = id ? this._bvOrder(v, v.data.modules.filter((m) => m.row === id)) : [];
-    if (placed.length) {
-      const name = row.querySelector('[data-bvr="name"]').value.trim() || B.rowName;
-      const devices = placed.map((m) => this._bvTitle(v, m)).join(", ");
-      if (!(await this._bvAsk({ title: B.rowRemoveTitle(name), text: B.rowRemoveText(placed.length, devices), ok: B.rowRemove, cancel: B.cancel }))) return;
+  _bvStored(key) {
+    const [type, id] = key.split("|");
+    const cabinets = this._bv().data.cabinets;
+    if (type === "cab") {
+      const cabinet = cabinets.find((c) => c.id === id);
+      return cabinet ? { type, cabinet, values: { name: cabinet.name, note: cabinet.note ?? "" } } : null;
     }
-    // the view may have been drawn again while the question was open
-    const open = this.shadowRoot.querySelector(`#installation details[data-bv-cabedit="${CSS.escape(editor.dataset.bvCabedit)}"]`);
-    const gone = id ? open?.querySelector(`[data-bv-row="${CSS.escape(id)}"]`) : row;
-    if (!gone) return;
-    gone.remove();
-    this._bvKeepCabinet(open);
+    const cabinet = cabinets.find((c) => c.rows.some((r) => r.id === id));
+    const row = cabinet?.rows.find((r) => r.id === id);
+    if (!row) return null;
+    const values = type === "row" ? { name: row.name, te: String(row.te) } : { kind: row.next?.kind ?? "", length: row.next?.length_m == null ? "" : String(row.next.length_m) };
+    return { type, cabinet, row, values };
   },
 
-  // what is typed in "edit cabinet and rows" survives every redraw and way elsewhere until it is
-  // saved or discarded; nothing is stored before that
-  _bvKeepCabinet(editor) {
-    if (!editor) return;
-    const id = editor.dataset.bvCabedit;
-    const value = (el, selector) => el.querySelector(selector)?.value ?? "";
-    const drafts = this._in.bus.cabDrafts;
-    drafts[id] = {
-      id,
-      // what was stored when the typing began: a later change elsewhere must not be overwritten unseen
-      base: drafts[id]?.base ?? cabinetState(this._bv().data.cabinets.find((c) => c.id === id)),
-      name: value(editor, '[data-bvc="name"]'),
-      note: value(editor, '[data-bvc="note"]'),
-      rows: [...editor.querySelectorAll("[data-bv-row]")].map((row) => ({
-        id: row.dataset.bvRow,
-        name: value(row, '[data-bvr="name"]'),
-        te: value(row, '[data-bvr="te"]'),
-        next: { kind: value(row, '[data-bvr="kind"]'), length_m: value(row, '[data-bvr="length"]') },
-      })),
-    };
-    editor.querySelectorAll("[data-bv-unsaved]").forEach((el) => { el.hidden = false; });
-    const mark = this.shadowRoot.querySelector(`#installation [data-bv-mark="${CSS.escape(id)}"]`);
-    if (mark) mark.hidden = false;
+  _bvEditor(v, key) {
+    const open = this._in.bus.editors[key];
+    if (!open) return "";
+    const B = this._t.inst.busv;
+    const [type, id] = key.split("|");
+    const x = open.values;
+    const field = (name, label, attrs = "", cls = "") => `<label class="${cls}">${esc(label)}<input data-bve-f="${name}" value="${esc(x[name])}" ${attrs} autocomplete="off"></label>`;
+    const button = (act, label, cls = "chip", off = false) => `<button class="${cls}" data-bve-do="${act}"${off ? " disabled" : ""}>${esc(label)}</button>`;
+    const unsaved = this._bvChanged(open) ? "" : " hidden";
+    const end = `<span class="bve-end"><span class="isub" role="status" data-bve-unsaved${unsaved}>${esc(B.unsaved)}</span>${button("cancel", B.cancel)}${button("save", B.save, "chip primary")}</span>`;
+    const error = open.error ? `<span class="bv-err" role="alert">${esc(open.error)}</span>` : "";
+    let body = "";
+    if (type === "cab") {
+      const at = v.data.cabinets.findIndex((c) => c.id === id);
+      body = `${field("name", B.cabinetName)}${field("note", B.note, 'class="long"')}<span>${button("up", `↑ ${B.up}`, "chip", at <= 0)} ${button("down", `↓ ${B.down}`, "chip", at >= v.data.cabinets.length - 1)}</span>${button("remove", B.cabinetRemove, "bv-tbtn danger")}`;
+    } else if (type === "row") {
+      const rows = v.rows.get(id)?.cab.rows ?? [];
+      const at = rows.findIndex((r) => r.id === id);
+      body = `${field("name", B.rowName)}${field("te", B.rowTe, 'class="num" type="number" min="1" max="48" step="1"', "short")}<span>${button("up", `↑ ${B.up}`, "chip", at <= 0)} ${button("down", `↓ ${B.down}`, "chip", at >= rows.length - 1)}</span>${button("remove", B.rowRemove, "bv-tbtn danger")}`;
+    } else {
+      const kinds = NEXT.map((k) => `<button type="button" data-bve-kind="${k}" aria-pressed="${x.kind === k}">${esc(k ? B.passage[k] : B.passageEnd)}</button>`).join("");
+      const length = x.kind === "fba14" || x.kind === "cable" ? field("length", B.lengthM, 'class="num" type="number" min="0" max="1000" step="0.5"', "short") : "";
+      body = `<span class="bve-field">${esc(B.rowNext)}<span class="seg" role="group" aria-label="${esc(B.rowNext)}">${kinds}</span></span>${length}`;
+    }
+    return `<div class="bve" data-bve="${esc(key)}">${body}${end}${error}</div>`;
   },
 
-  _bvForgetCabinet(id, draw = true) {
+  _bvChanged(open) {
+    return Object.keys(open.values).some((k) => open.values[k] !== open.was[k]);
+  },
+
+  _bvUnsaved(cabinetId) {
+    // whether a cabinet holds typed and unsaved input, for the mark on its switch
+    return Object.entries(this._in.bus.editors).some(([key, open]) => open.cabinet === cabinetId && this._bvChanged(open));
+  },
+
+  _bvFocus(selector) {
+    this.shadowRoot.querySelector(`#installation ${selector}`)?.focus();
+  },
+
+  _bvEdit(key) {
     const state = this._in.bus;
-    delete state.cabDrafts[id];
-    state.cabRev += 1; // the same markup as before the typing must be drawn anew
-    if (!draw) return;
-    if (state.cabinet === id) Object.assign(state, { cabinet: "", error: "" });
+    const found = this._bvStored(key);
+    if (!found) return;
+    state.editors[key] ??= { cabinet: found.cabinet.id, was: found.values, values: { ...found.values }, error: "" };
+    // the editor sits in the cabinet: show it
+    if (state.hidden.delete(found.cabinet.id)) saveHidden(state.hidden);
     this._renderInstallation();
-    // the button that was pressed is gone: the focus goes to the head of the form
-    this.shadowRoot.querySelector(`#installation details[data-bv-cabedit="${CSS.escape(id)}"] > summary`)?.focus();
+    this._bvFocus(`[data-bve="${CSS.escape(key)}"] :is(input, button)`);
   },
 
-  async _bvSaveCabinet(cabinetId, given = null) {
+  _bvKeep(editor) {
+    const open = this._in.bus.editors[editor.dataset.bve];
+    if (!open) return;
+    editor.querySelectorAll("[data-bve-f]").forEach((input) => (open.values[input.dataset.bveF] = input.value));
+    const note = editor.querySelector("[data-bve-unsaved]");
+    if (note) note.hidden = !this._bvChanged(open);
+    const mark = this.shadowRoot.querySelector(`#installation [data-bv-mark="${CSS.escape(open.cabinet)}"]`);
+    if (mark) mark.hidden = !this._bvUnsaved(open.cabinet);
+  },
+
+  _bvCloseEditor(key, draw = true) {
+    delete this._in.bus.editors[key];
+    if (!draw) return;
+    this._renderInstallation();
+    this._bvFocus(`[data-bve-open="${CSS.escape(key)}"]`);
+  },
+
+  // one change to what is stored of a cabinet now; true when the server has taken it
+  async _bvPutCabinet(cabinetId, change) {
+    const stored = this._bv().data.cabinets.find((c) => c.id === cabinetId);
+    if (!stored) return false;
+    const item = JSON.parse(JSON.stringify(stored));
+    item.rows.forEach((r) => (r.next ??= { kind: "", length_m: null }));
+    change(item);
+    this._in.bus.cabinet = cabinetId;
+    if (!(await this._bvCall({ type: "enocean_eltako/installation/set", kind: "cabinet", item }))) return false;
+    this._in.bus.cabinet = "";
+    return true;
+  },
+
+  async _bvNewCabinet(v) {
+    const B = this._t.inst.busv;
+    const item = { name: B.cabinetDefault(v.data.cabinets.length + 1), note: "", rows: [{ name: B.rowDefault(1), te: 12 }] };
+    this._in.bus.cabinet = "";
+    if (await this._bvCall({ type: "enocean_eltako/installation/set", kind: "cabinet", item })) await this._bvReload();
+  },
+
+  async _bvAddRow(cabinetId) {
+    const B = this._t.inst.busv;
+    const done = await this._bvPutCabinet(cabinetId, (c) => c.rows.push({ name: B.rowDefault(c.rows.length + 1), te: 12, next: { kind: "", length_m: null } }));
+    if (done) await this._bvReload();
+  },
+
+  async _bvEditDo(key, act) {
     const state = this._in.bus;
-    let item = given;
-    if (!item) {
-      const card = this.shadowRoot.querySelector(`#installation [data-bv-cab="${CSS.escape(cabinetId)}"]`);
-      if (!card) return;
-      const v = this._bv();
-      const old = v.data.cabinets.find((c) => c.id === cabinetId) ?? {};
-      const draft = state.cabDrafts[cabinetId];
-      if (draft && draft.base !== cabinetState(old)) {
-        const T = this._t.inst.busv;
-        if (!(await this._bvAsk({ title: old.name ?? T.cabinetName, text: T.cabinetChanged, ok: T.saveAnyway, cancel: T.cancel }))) return;
-        draft.base = cabinetState(old); // answered: do not ask again for the same change
+    const open = state.editors[key];
+    const found = this._bvStored(key);
+    if (act === "cancel" || !open || !found) return this._bvCloseEditor(key);
+    const B = this._t.inst.busv;
+    const { type, cabinet, row } = found;
+    open.error = "";
+    if (act === "up" || act === "down") {
+      const step = act === "up" ? -1 : 1;
+      let done;
+      if (type === "cab") done = !!(await this._bvCall({ type: "enocean_eltako/installation/move_cabinet", cabinet_id: cabinet.id, direction: step }));
+      else {
+        done = await this._bvPutCabinet(cabinet.id, (c) => {
+          const at = c.rows.findIndex((r) => r.id === row.id);
+          const [a, b] = [c.rows[at], c.rows[at + step]];
+          if (!b) return;
+          // how the bus goes on belongs to the position, not to the row
+          [a.next, b.next] = [b.next, a.next];
+          [c.rows[at], c.rows[at + step]] = [b, a];
+        });
       }
-      const rows = [...card.querySelectorAll("[data-bv-row]")].map((row) => {
-        const get = (name) => row.querySelector(`[data-bvr="${name}"]`).value.trim();
-        const length = get("length");
-        return { ...(row.dataset.bvRow ? { id: row.dataset.bvRow } : {}), name: get("name"), te: Number(get("te")) || 12, next: { kind: get("kind"), length_m: length === "" ? null : Number(length) } };
-      });
-      item = { ...old, id: cabinetId, name: card.querySelector('[data-bvc="name"]').value.trim(), note: card.querySelector('[data-bvc="note"]').value.trim(), rows };
+      if (!done) return;
+      await this._bvReload();
+      // at the end of its list the button is off: the focus goes to the other one
+      return this._bvFocus(`[data-bve="${CSS.escape(key)}"] :is([data-bve-do="${act}"]:not(:disabled), [data-bve-do="${act === "up" ? "down" : "up"}"]:not(:disabled))`);
     }
-    state.cabinet = cabinetId;
-    const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "cabinet", item });
-    if (!result) return;
-    state.cabinet = "";
-    if (cabinetId) this._bvForgetCabinet(cabinetId, false);
+    if (act === "remove") {
+      if (type === "cab") {
+        if (await this._bvAsk({ title: cabinet.name, text: B.removeCabinetConfirm, ok: B.remove, cancel: B.cancel })) await this._bvRemove("cabinet", cabinet.id);
+        return;
+      }
+      // a row with devices in it: say which of them lose their place
+      const v = this._bv();
+      const placed = this._bvOrder(v, v.data.modules.filter((m) => m.row === row.id));
+      if (placed.length && !(await this._bvAsk({ title: B.rowRemoveTitle(row.name), text: B.rowRemoveText(placed.length, placed.map((m) => this._bvTitle(v, m)).join(", ")), ok: B.rowRemove, cancel: B.cancel }))) return;
+      const done = await this._bvPutCabinet(cabinet.id, (c) => {
+        const at = c.rows.findIndex((r) => r.id === row.id);
+        // the last row goes: the one above takes over where the bus went on
+        const above = c.rows[at - 1];
+        if (at === c.rows.length - 1 && above && ["", "bbv14"].includes(above.next.kind)) above.next = c.rows[at].next;
+        c.rows.splice(at, 1);
+      });
+      if (!done) return;
+      this._bvCloseEditor(key, false);
+      delete state.editors[`link|${row.id}`];
+      return this._bvReload();
+    }
+    // save: only what was edited
+    const x = open.values;
+    const edited = (name) => x[name] !== open.was[name];
+    if (type === "row" && edited("te") && !(Number.isInteger(Number(x.te)) && Number(x.te) >= 1 && Number(x.te) <= 48)) open.error = B.errors.invalid_te_row;
+    const length = x.length === "" || x.length == null ? null : Number(String(x.length).replace(",", "."));
+    if (type === "link" && length !== null && !(length >= 0 && length <= 1000)) open.error = B.errors.invalid_length;
+    if (open.error) return this._renderInstallation();
+    if (!this._bvChanged(open)) return this._bvCloseEditor(key);
+    const done = await this._bvPutCabinet(cabinet.id, (c) => {
+      if (type === "cab") {
+        if (edited("name") && x.name.trim()) c.name = x.name.trim();
+        if (edited("note")) c.note = x.note.trim();
+        return;
+      }
+      const target = c.rows.find((r) => r.id === row.id);
+      if (type === "row") {
+        if (edited("name") && x.name.trim()) target.name = x.name.trim();
+        if (edited("te")) target.te = Number(x.te);
+      } else {
+        target.next = { kind: x.kind, length_m: x.kind === "fba14" || x.kind === "cable" ? length : null };
+      }
+    });
+    if (!done) return;
+    this._bvCloseEditor(key, false);
     await this._bvReload();
+    this._bvFocus(`[data-bve-open="${CSS.escape(key)}"]`);
   },
 
   async _bvRemove(kind, id) {
@@ -1739,7 +1840,7 @@ export const busView = {
     if (kind === "cabinet") state.cabinet = id;
     const result = await this._bvCall({ type: "enocean_eltako/installation/remove", kind, item_id: id });
     if (!result) return;
-    if (kind === "cabinet") this._bvForgetCabinet(id, false);
+    if (kind === "cabinet") for (const [key, open] of Object.entries(state.editors)) if (open.cabinet === id) delete state.editors[key];
     Object.assign(state, { drawer: null, history: [], cabinet: "" });
     if (kind === "bus") state.id = "";
     await this._bvReload();
