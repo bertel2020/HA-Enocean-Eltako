@@ -403,6 +403,42 @@ for (const lang of ["en", "de"]) {
     // the cabinet drawn to scale: a rail per row, tiles at their slots, the bands of the supply sections
     expect("a cabinet with its three rows, each a rail", root.querySelectorAll("#installation .bv-cab").length === 1 && root.querySelectorAll("#installation [data-bv-row]").length === 3 && root.querySelectorAll("#installation .bvr-rail").length === 3, true);
     expect("the FAM14 is the master tile, two TE wide", root.querySelector('#installation .bvr-tile.master[data-bv-go="module|m_fam"]')?.getAttribute("style").includes("span 4"), true);
+    // editing a cabinet: typed values survive a way elsewhere; an occupied row asks before it goes
+    const cabEdit = () => root.querySelector("#installation details[data-bv-cabedit]");
+    const noteField = () => cabEdit().querySelector('[data-bvc="note"]');
+    const storedNote = noteField().value;
+    noteField().value = "left of the door";
+    noteField().dispatchEvent(new Event("input", { bubbles: true }));
+    expect("typing shows that it is not saved", cabEdit().querySelector("[data-bv-cabreset]").hidden, false);
+    root.querySelector('#installation [data-bv-sub="list"]').click();
+    await settle();
+    root.querySelector('#installation [data-bv-sub="cabinets"]').click();
+    await settle();
+    expect("typed cabinet values survive a way elsewhere", noteField().value, "left of the door");
+    expect("the cabinet is marked as not saved", root.querySelector('#installation [data-bv-mark="c1"]').hidden, false);
+    // changed elsewhere while typing: saving asks before it replaces that
+    panel._in.bus.cabDrafts.c1.base = "elsewhere";
+    const savedCabinets = () => fake.sent.filter((m) => m.type === "enocean_eltako/installation/set" && m.kind === "cabinet").length;
+    const sentCabinets = savedCabinets();
+    cabEdit().querySelector("[data-bv-cabsave]").click();
+    await settle();
+    expect("saving over a change from elsewhere asks first", !!root.querySelector(".bv-ask") && savedCabinets() === sentCabinets, true);
+    root.querySelector('.bv-ask [data-ask="no"]').click();
+    await settle();
+    cabEdit().querySelector("[data-bv-cabreset]").click();
+    await settle();
+    expect("discarding brings the stored value back", noteField().value, storedNote);
+    const rowCount = () => cabEdit().querySelectorAll("[data-bv-row]").length;
+    const rows = rowCount();
+    cabEdit().querySelector("[data-bv-rowdel]").click();
+    await settle();
+    expect("removing an occupied row asks first", !!root.querySelector(".bv-ask") && rowCount() === rows, true);
+    root.querySelector('.bv-ask [data-ask="yes"]').click();
+    await settle();
+    expect("confirmed, the row leaves the form", rowCount(), rows - 1);
+    cabEdit().querySelector("[data-bv-cabreset]").click();
+    await settle();
+    expect("and discarding brings it back", rowCount(), rows);
     expect("a device not on the bus is a hatched block", !!root.querySelector('#installation .bvr-tile.foreign[data-bv-go="module|m_ls"]'), true);
     expect("separator bridge, spacer and the row link are drawn", !!root.querySelector("#installation .bvr-tb") && !!root.querySelector("#installation .bvr-spacer") && root.querySelectorAll("#installation .bvr-foot").length === 2, true);
     expect("supply sections by place are bands below the rail", root.querySelectorAll("#installation .bvr-band").length >= 2, true);

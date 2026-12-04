@@ -20,6 +20,8 @@ const typeKey = (type) => String(type ?? "").replace(/\s+/g, "").toUpperCase();
 const fmtNum = (n) => String(n).replace(".", ",");
 const watts = (text) => (/^\d{1,4}([.,]\d{1,3})?$/.test(String(text ?? "").trim()) ? Number(String(text).trim().replace(",", ".")) : null);
 
+const cabinetState = (c) => JSON.stringify([c?.name ?? "", c?.note ?? "", (c?.rows ?? []).map((r) => [r.id, r.name, r.te, r.next?.kind ?? "", r.next?.length_m ?? null])]);
+
 const LIST_KEY = "enocean_eltako_bus_list"; // sorting and filters of the bus list, per browser
 const LIST_DEFAULT = { sort: "address", dir: 1, f: "", role: "", place: "" };
 const loadList = () => {
@@ -59,7 +61,7 @@ const saveCols = (cols) => {
   }
 };
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", arrange: false, cabEdit: false, optIn: false, seconds: 60, listening: null, left: 0 });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", arrange: false, cabEdit: false, cabDrafts: {}, cabRev: 0, optIn: false, seconds: 60, listening: null, left: 0 });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -721,13 +723,14 @@ export const busView = {
       const span = Math.max(1, Math.round(te * 2));
       const role = this._bvRole(v, m);
       const title = `${this._bvTitle(v, m)} · ${this._bvPlace(v, m)}`;
-      if (m.spacer_before && col > 1) items.push(`<div class="bvr-spacer" style="grid-column:${col - 1} / span 1" title="${esc(B.spacerShort)}"><span>½</span></div>`);
       const wide = te >= 2 ? " wide" : "";
+      if (m.spacer_before && col > 1) items.push(`<div class="bvr-spacer" style="grid-column:${col - 1} / span 1" title="${esc(B.spacerShort)}"><span>½</span></div>`);
       const moves = edit ? `<div class="bvr-moves" style="grid-column:${col} / span ${span}"><button data-bv-move="${esc(m.id)}|-1" title="${esc(B.moveLeft)}" aria-label="${esc(`${m.type} ${B.moveLeft}`)}">◀</button><button data-bv-move="${esc(m.id)}|1" title="${esc(B.moveRight)}" aria-label="${esc(`${m.type} ${B.moveRight}`)}">▶</button></div>` : "";
       const tag = print ? "div" : "button";
       const go = print ? "" : ` data-bv-go="module|${esc(m.id)}"`;
       if (OFF.includes(role)) {
-        items.push(`<${tag} class="bvr-tile foreign wide" data-r="foreign"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" title="${esc(title)}"><span class="bvr-type">${esc(m.name || m.type || B.roles.foreign)}</span><span class="bvr-lbl">${esc(B.notOnBusTe(fmtNum(te)))}</span></${tag}>${moves}`);
+        const label = te >= 2 ? `<span class="bvr-lbl">${esc(B.notOnBusTe(fmtNum(te)))}</span>` : "";
+        items.push(`<${tag} class="bvr-tile foreign${wide}" data-r="foreign"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" title="${esc(title)}"><span class="bvr-type">${esc(m.name || m.type || B.roles.foreign)}</span>${label}</${tag}>${moves}`);
       } else {
         const count = this._bvCount(v, m);
         const leds = Array.from({ length: Math.min(count, 16) }, (_, i) => {
@@ -772,15 +775,18 @@ export const busView = {
     const B = this._t.inst.busv;
     const state = this._in.bus;
     const cab = v.data.cabinets.find((c) => c.id === state.cab) ?? v.data.cabinets[0];
-    const chips = v.data.cabinets.length > 1 ? v.data.cabinets.map((c) => `<button class="chip" data-bv-cabsel="${esc(c.id)}" aria-pressed="${c.id === cab?.id}">${esc(c.name)}</button>`).join("") : "";
-    const editForm = (c) => {
+    const chips = v.data.cabinets.length > 1 ? v.data.cabinets.map((c) => `<button class="chip" data-bv-cabsel="${esc(c.id)}" aria-pressed="${c.id === cab?.id}">${esc(c.name)}<span data-bv-mark="${esc(c.id)}" title="${esc(B.unsaved)}"${state.cabDrafts[c.id] ? "" : " hidden"}>•<span class="sr-only"> ${esc(B.unsaved)}</span></span></button>`).join("") : "";
+    const editForm = (stored) => {
+      const draft = state.cabDrafts[stored.id];
+      const c = draft ?? stored;
       const rows = c.rows.map((r) => {
         const mods = this._bvOrder(v, v.data.modules.filter((m) => m.row === r.id));
         const used = mods.reduce((n, m) => n + this._bvTe(v, m) + (m.spacer_before ? 0.5 : 0), 0);
         const next = NEXT.map((k) => `<option value="${k}"${(r.next?.kind ?? "") === k ? " selected" : ""}>${esc(B.next[k || "none"])}</option>`).join("");
-        return `<div class="bv-rowedit${state.hl === r.id ? " hl" : ""}" data-bv-row="${esc(r.id)}"><input data-bvr="name" value="${esc(r.name)}" aria-label="${esc(B.rowName)}" placeholder="${esc(B.rowName)}"><input data-bvr="te" type="number" min="1" max="48" step="1" value="${esc(r.te)}" aria-label="${esc(B.rowTe)}" title="${esc(B.rowTe)}"><select class="bv-next" data-bvr="kind" aria-label="${esc(B.rowNext)}">${next}</select><input class="bv-next" data-bvr="length" type="number" min="0" max="1000" step="0.5" value="${esc(r.next?.length_m ?? "")}" placeholder="${esc(B.metres)}" aria-label="${esc(B.metres)}"><button class="bv-ibtn" data-bv-rowdel="${esc(r.id)}" title="${esc(B.rowRemove)}" aria-label="${esc(B.rowRemove)}">${svg(ICON.close)}</button><div class="bv-rowuse">${esc(B.rowUse(fmtNum(used), r.te, mods.length))}</div></div>`;
+        return `<div class="bv-rowedit${r.id && state.hl === r.id ? " hl" : ""}" data-bv-row="${esc(r.id)}"><input data-bvr="name" value="${esc(r.name)}" aria-label="${esc(B.rowName)}" placeholder="${esc(B.rowName)}"><input data-bvr="te" type="number" min="1" max="48" step="1" value="${esc(r.te)}" aria-label="${esc(B.rowTe)}" title="${esc(B.rowTe)}"><select class="bv-next" data-bvr="kind" aria-label="${esc(B.rowNext)}">${next}</select><input class="bv-next" data-bvr="length" type="number" min="0" max="1000" step="0.5" value="${esc(r.next?.length_m ?? "")}" placeholder="${esc(B.metres)}" aria-label="${esc(B.metres)}"><button class="bv-ibtn" data-bv-rowdel="${esc(r.id)}" title="${esc(B.rowRemove)}" aria-label="${esc(B.rowRemove)}">${svg(ICON.close)}</button><div class="bv-rowuse">${esc(B.rowUse(fmtNum(used), r.te, mods.length))}</div></div>`;
       }).join("");
-      return `<details class="bv-cabedit" data-bv-cabedit${state.cabEdit ? " open" : ""}><summary>${esc(B.editCabinet)}</summary><div class="bv-form"><label class="wide"><span>${esc(B.cabinetName)}</span><input data-bvc="name" value="${esc(c.name)}" autocomplete="off"></label><label class="wide"><span>${esc(B.note)}</span><input data-bvc="note" value="${esc(c.note)}" autocomplete="off"></label></div><div class="bv-bar"><b>${esc(B.rows)}</b><span class="isub">${esc(B.rowsHint)}</span></div>${rows || `<div class="isub">${esc(B.noRows)}</div>`}<div class="bv-bar"><button class="chip small" data-bv-rowadd="${esc(c.id)}">${esc(B.addRow)}</button><span class="grow"></span><button class="chip small" data-bv-cabdel="${esc(c.id)}">${esc(B.cabinetRemove)}</button><button class="chip small primary" data-bv-cabsave="${esc(c.id)}">${esc(B.save)}</button></div></details>`;
+      const unsaved = draft ? "" : " hidden";
+      return `<details class="bv-cabedit" data-bv-cabedit="${esc(c.id)}" data-rev="${state.cabRev}"${state.cabEdit ? " open" : ""}><summary>${esc(B.editCabinet)}<span class="isub" data-bv-unsaved${unsaved}> · ${esc(B.unsaved)}</span></summary>${draft && draft.base !== cabinetState(stored) ? `<p class="bv-err" role="alert">${esc(B.cabinetChanged)}</p>` : ""}<div class="bv-form"><label class="wide"><span>${esc(B.cabinetName)}</span><input data-bvc="name" value="${esc(c.name)}" autocomplete="off"></label><label class="wide"><span>${esc(B.note)}</span><input data-bvc="note" value="${esc(c.note)}" autocomplete="off"></label></div><div class="bv-bar"><b>${esc(B.rows)}</b><span class="isub">${esc(B.rowsHint)}</span></div>${rows || `<div class="isub">${esc(B.noRows)}</div>`}<div class="bv-bar"><button class="chip small" data-bv-rowadd="${esc(c.id)}">${esc(B.addRow)}</button><span class="isub bv-unsaved" role="status" data-bv-unsaved${unsaved}>${esc(B.unsaved)}</span><span class="grow"></span><button class="chip small" data-bv-cabreset="${esc(c.id)}" data-bv-unsaved${unsaved}>${esc(B.discard)}</button><button class="chip small" data-bv-cabdel="${esc(c.id)}">${esc(B.cabinetRemove)}</button><button class="chip small primary" data-bv-cabsave="${esc(c.id)}">${esc(B.save)}</button></div></details>`;
     };
     const unplaced = v.modules.filter((m) => !m.row && !m.placeholder);
     const tray = unplaced.length ? `<div class="bv-box"><b>${esc(B.withoutPlace(unplaced.length))}</b><div class="chips">${unplaced.map((m) => `<button class="chip small" data-bv-go="module|${esc(m.id)}">${esc(this._bvTitle(v, m))}${this._bvRange(v, m) ? ` · ${esc(this._bvRange(v, m))}` : ""}</button>`).join("")}</div><span class="isub">${esc(B.withoutPlaceHint)}</span></div>` : "";
@@ -1306,7 +1312,7 @@ export const busView = {
       this.shadowRoot.querySelector("#installation details.bv-colmenu")?.removeAttribute("open");
     }
     if (e.target.closest("[data-in-goto], [data-in-snd]") && state.drawer) Object.assign(state, { drawer: null, history: [], draft: null });
-    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bv-rowdel], [data-bv-cabsave], [data-bv-cabdel], [data-bv-move], [data-bv-cabsel], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
+    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bv-rowdel], [data-bv-cabsave], [data-bv-cabreset], [data-bv-cabdel], [data-bv-move], [data-bv-cabsel], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
     if (!el || !this.shadowRoot.getElementById("installation")?.contains(el)) {
       const legacy = e.target.closest("details.bv-legacy > summary");
       if (legacy) state.legacyOpen = !legacy.parentElement.open;
@@ -1367,8 +1373,9 @@ export const busView = {
       Object.assign(state, { cab: d.bvCabsel, error: "" });
       this._renderInstallation();
     }
-    else if (d.bvRowdel) el.closest("[data-bv-row]")?.remove();
+    else if ("bvRowdel" in d) this._bvRowDel(el);
     else if (d.bvCabsave) this._bvSaveCabinet(d.bvCabsave);
+    else if (d.bvCabreset) this._bvForgetCabinet(d.bvCabreset);
     else if (d.bvCabdel) {
       const B = this._t.inst.busv;
       const name = this._bv().data.cabinets.find((c) => c.id === d.bvCabdel)?.name ?? B.cabinetName;
@@ -1420,6 +1427,11 @@ export const busView = {
   },
 
   _busInput(e) {
+    const editor = e.target.closest?.("details[data-bv-cabedit]");
+    if (editor) {
+      this._bvKeepCabinet(editor);
+      return true;
+    }
     const filter = e.target.closest?.("select[data-bv-lrole], select[data-bv-lplace]");
     if (filter) {
       const L = this._in.bus.list;
@@ -1569,6 +1581,65 @@ export const busView = {
     const last = [...card.querySelectorAll("[data-bv-row]")].pop();
     if (last) last.insertAdjacentHTML("afterend", html);
     else card.querySelector("[data-bv-rowadd]")?.closest(".bv-bar")?.insertAdjacentHTML("beforebegin", html);
+    this._bvKeepCabinet(card.querySelector("details[data-bv-cabedit]"));
+  },
+
+  async _bvRowDel(button) {
+    // a row with devices in it: say which of them lose their place when the cabinet is saved
+    const row = button.closest("[data-bv-row]");
+    const editor = button.closest("details[data-bv-cabedit]");
+    if (!row || !editor) return;
+    const B = this._t.inst.busv;
+    const v = this._bv();
+    const id = row.dataset.bvRow;
+    const placed = id ? this._bvOrder(v, v.data.modules.filter((m) => m.row === id)) : [];
+    if (placed.length) {
+      const name = row.querySelector('[data-bvr="name"]').value.trim() || B.rowName;
+      const devices = placed.map((m) => this._bvTitle(v, m)).join(", ");
+      if (!(await this._bvAsk({ title: B.rowRemoveTitle(name), text: B.rowRemoveText(placed.length, devices), ok: B.rowRemove, cancel: B.cancel }))) return;
+    }
+    // the view may have been drawn again while the question was open
+    const open = this.shadowRoot.querySelector(`#installation details[data-bv-cabedit="${CSS.escape(editor.dataset.bvCabedit)}"]`);
+    const gone = id ? open?.querySelector(`[data-bv-row="${CSS.escape(id)}"]`) : row;
+    if (!gone) return;
+    gone.remove();
+    this._bvKeepCabinet(open);
+  },
+
+  // what is typed in "edit cabinet and rows" survives every redraw and way elsewhere until it is
+  // saved or discarded; nothing is stored before that
+  _bvKeepCabinet(editor) {
+    if (!editor) return;
+    const id = editor.dataset.bvCabedit;
+    const value = (el, selector) => el.querySelector(selector)?.value ?? "";
+    const drafts = this._in.bus.cabDrafts;
+    drafts[id] = {
+      id,
+      // what was stored when the typing began: a later change elsewhere must not be overwritten unseen
+      base: drafts[id]?.base ?? cabinetState(this._bv().data.cabinets.find((c) => c.id === id)),
+      name: value(editor, '[data-bvc="name"]'),
+      note: value(editor, '[data-bvc="note"]'),
+      rows: [...editor.querySelectorAll("[data-bv-row]")].map((row) => ({
+        id: row.dataset.bvRow,
+        name: value(row, '[data-bvr="name"]'),
+        te: value(row, '[data-bvr="te"]'),
+        next: { kind: value(row, '[data-bvr="kind"]'), length_m: value(row, '[data-bvr="length"]') },
+      })),
+    };
+    editor.querySelectorAll("[data-bv-unsaved]").forEach((el) => { el.hidden = false; });
+    const mark = this.shadowRoot.querySelector(`#installation [data-bv-mark="${CSS.escape(id)}"]`);
+    if (mark) mark.hidden = false;
+  },
+
+  _bvForgetCabinet(id, draw = true) {
+    const state = this._in.bus;
+    delete state.cabDrafts[id];
+    state.cabRev += 1; // the same markup as before the typing must be drawn anew
+    if (!draw) return;
+    if (state.cabinet === id) Object.assign(state, { cabinet: "", error: "" });
+    this._renderInstallation();
+    // the button that was pressed is gone: the focus goes to the head of the form
+    this.shadowRoot.querySelector(`#installation details[data-bv-cabedit="${CSS.escape(id)}"] > summary`)?.focus();
   },
 
   async _bvSaveCabinet(cabinetId, given = null) {
@@ -1579,6 +1650,12 @@ export const busView = {
       if (!card) return;
       const v = this._bv();
       const old = v.data.cabinets.find((c) => c.id === cabinetId) ?? {};
+      const draft = state.cabDrafts[cabinetId];
+      if (draft && draft.base !== cabinetState(old)) {
+        const T = this._t.inst.busv;
+        if (!(await this._bvAsk({ title: old.name ?? T.cabinetName, text: T.cabinetChanged, ok: T.saveAnyway, cancel: T.cancel }))) return;
+        draft.base = cabinetState(old); // answered: do not ask again for the same change
+      }
       const rows = [...card.querySelectorAll("[data-bv-row]")].map((row) => {
         const get = (name) => row.querySelector(`[data-bvr="${name}"]`).value.trim();
         const length = get("length");
@@ -1590,6 +1667,7 @@ export const busView = {
     const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "cabinet", item });
     if (!result) return;
     state.cabinet = "";
+    if (cabinetId) this._bvForgetCabinet(cabinetId, false);
     await this._bvReload();
   },
 
@@ -1599,6 +1677,7 @@ export const busView = {
     if (kind === "cabinet") state.cabinet = id;
     const result = await this._bvCall({ type: "enocean_eltako/installation/remove", kind, item_id: id });
     if (!result) return;
+    if (kind === "cabinet") this._bvForgetCabinet(id, false);
     Object.assign(state, { drawer: null, history: [], cabinet: "" });
     if (kind === "bus") state.id = "";
     await this._bvReload();

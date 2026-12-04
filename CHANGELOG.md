@@ -10,6 +10,7 @@
 
 ### Fixed
 
+- **Panel, editing a cabinet:** what is typed under "Edit cabinet and rows" is no longer lost when another cabinet or view is opened or a save is refused; it stays until it is saved or discarded, the cabinet is marked meanwhile, and saving over a change made elsewhere asks first. Removing a row with devices in it asks first and names them. A device of 1 TE that is not on the bus is lettered upright instead of breaking its name, and "1 row" / "1 device" are worded correctly.
 - **Panel, cabinet documentation:** the checkboxes in the module and bus forms (½ TE space, separator bridge, terminating resistor, gateway access) are visible again, ticked or not.
 - **Panel on phones:** the title of Telegrams and Devices is no longer cut off (refresh moved into the ⋮ menu there), all tabs of Installation are visible, and the switch between all, bus, radio and virtual devices fits the width.
 - **Panel:** a sender ID in the device list no longer breaks in the middle, and the hint with possible profiles of an unknown sender is drawn as one box when it takes two lines.

@@ -1987,6 +1987,8 @@ export const installation = {
   _installationInput(e) {
     const state = this._in;
     if (e.target.closest?.("[data-bv-form], [data-bv-busform]")) state.bus.dirty = true;
+    const cabEditor = e.target.closest?.("details[data-bv-cabedit]");
+    if (cabEditor) return this._bvKeepCabinet(cabEditor);
     if (e.target.matches("[data-in-paste]")) {
       state.paste = e.target.value;
       state.pasteResult = "";
