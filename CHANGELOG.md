@@ -2,6 +2,18 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## Unreleased
+
+### Fixed
+
+- **Changing the connection:** a loaded gateway is reloaded only once, by its update listener, without a second reload from the config flow beside it, which Home Assistant does not want. A gateway that is not loaded, or whose data did not change, is still reloaded.
+
+## Unreleased
+
+### Fixed
+
+- **Reconfigure and rediscovery:** a changed gateway entry is reloaded once instead of twice, and Home Assistant 2026.12 no longer reports the integration's way of reloading it.
+
 ## 1.19.0 - 2026-12-04
 
 ### New

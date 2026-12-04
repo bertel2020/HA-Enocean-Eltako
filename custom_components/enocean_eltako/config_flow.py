@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Mapping
 from typing import Any
 from uuid import uuid4
 
@@ -463,10 +464,9 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
         for entry in candidates:
             if _base_part(entry) == format_id(base_id) and not _is_connected(entry):
                 _LOGGER.info("%s moved to %s", entry.title, connection)
-                return self.async_update_reload_and_abort(
-                    entry,
-                    data_updates={CONF_DEVICE: connection.as_dict(), **(data_updates or {})},
-                    reason="already_configured",
+                new = {CONF_DEVICE: connection.as_dict(), **(data_updates or {})}
+                return self._async_update_and_reload(
+                    entry, data={**entry.data, **new}, reason="already_configured"
                 )
         return None
 
@@ -850,7 +850,35 @@ class EnOceanEltakoConfigFlow(DeviceForm, ConfigFlow, domain=DOMAIN):
         if self._proxy is not None:
             data[CONF_PROXY_STATUS_PORT] = int(self._proxy["status_port"])
             options[CONF_PROXY_REPLAY] = True  # telegrams missed during restarts
-        return self.async_update_reload_and_abort(entry, data=data, options=options)
+        return self._async_update_and_reload(entry, data=data, options=options)
+
+    @callback
+    def _async_update_and_reload(
+        self,
+        entry: ConfigEntry,
+        *,
+        data: Mapping[str, Any],
+        options: Mapping[str, Any] | None = None,
+        reason: str | None = None,
+    ) -> ConfigFlowResult:
+        """Update the entry and reload it once, also when nothing changed.
+
+        A loaded entry has the update listener that reloads it on every change; Home Assistant
+        does not want a reload from the flow beside it. Without one (setup failed or retries)
+        the flow reloads.
+        """
+        kwargs: dict[str, Any] = {"data": data}
+        if options is not None:
+            kwargs["options"] = options
+        if reason is not None:
+            kwargs["reason"] = reason
+        if not entry.update_listeners:
+            return self.async_update_reload_and_abort(entry, **kwargs)
+        unchanged = entry.data == data and (options is None or entry.options == options)
+        result = self.async_update_and_abort(entry, **kwargs)
+        if unchanged:  # the listener only hears of changes
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return result
 
     async def async_step_bus_group(
         self, user_input: dict[str, Any] | None = None
