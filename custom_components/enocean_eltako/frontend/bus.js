@@ -203,8 +203,7 @@ export const BUS_STYLE = `
   .installation .bv-form label { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
   .installation .bv-form label.wide { grid-column: 1 / -1; }
   .installation .bv-form label.check { display: flex; align-items: center; gap: 6px; color: var(--text); }
-  .installation .bv-form input, .installation .bv-form select, .installation .bv-rowedit input, .installation .bv-rowedit select, .installation .bv-chedit input, .installation .bv-chedit select { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 8px; border: 1px solid var(--input-line); border-radius: 6px; background: var(--surface); color: var(--text); min-width: 0; width: 100%; box-sizing: border-box; }
-  .installation .bv-form label.check input { width: auto; padding: 0; border: 0; border-radius: 0; background: none; accent-color: var(--accent); }
+  .installation .bv-form input:not([type="checkbox"]), .installation .bv-form select, .installation .bv-rowedit input, .installation .bv-rowedit select, .installation .bv-chedit input, .installation .bv-chedit select { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 8px; border: 1px solid var(--input-line); border-radius: 6px; background: var(--surface); color: var(--text); min-width: 0; width: 100%; box-sizing: border-box; }
   .installation .bv-form input:focus, .installation .bv-form select:focus, .installation .bv-rowedit input:focus, .installation .bv-rowedit select:focus, .installation .bv-chedit input:focus, .installation .bv-chedit select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
   .installation .bv-err { color: var(--bad); font-size: calc(12px * var(--fs)); }
   .installation .bv-chlist { display: grid; gap: 6px; }
