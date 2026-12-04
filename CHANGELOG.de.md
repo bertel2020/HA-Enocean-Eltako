@@ -6,6 +6,7 @@
 
 ### Neu
 
+- **Panel, Dokumentation:** eine Leiste der Ansichten direkt unter Dokumentation (Schränke, Liste, Adressen, Netzteile und Bus lesen) statt dreier Schalterreihen. Darüber der Bus in einer Zeile, darunter der schwerwiegendste Befund mit Sprung dorthin und alle Prüfungen; die Kacheln und die beiden Buskarten entfallen. Mit Bus und Schränken öffnet die Dokumentation mit den Schränken. In der Liste bleiben Alle, Bus, Funk und Virtuell als Filter, Bus zeigt die Geräte mit ihren Kanälen. Die Erklärung zu Einbauorten und Abständen ist eingeklappt.
 - **Panel, Schränke:** die Schrankansicht zeigt alle Schränke gleichzeitig in Busreihenfolge; jeder lässt sich für sich aus- und wieder einblenden (je Browser gemerkt). Dazwischen steht, wie der Bus von einem Schrank zum nächsten kommt, von Reihe zu Reihe, mit Art der Verbindung und Länge; die FBA14-Busankoppler sind hervorgehoben.
 - **Panel, Schränke bearbeiten:** statt eines Formulars unter den Schienen wird der Schrank an seiner Überschrift bearbeitet (Name, Notiz, Reihenfolge, entfernen), jede Reihe an ihrem Kopf (Name, Breite, Reihenfolge, entfernen) und „Bus weiter“ unter der Schiene oder an der Verbindung zwischen den Schränken; Reihen werden am Ende ihres Schranks angelegt. Die Reihenfolge der Schränke, also die des Busses, lässt sich ändern. Speichern ändert nur das Bearbeitete; Eingaben bleiben, bis sie gespeichert oder abgebrochen werden. Beim Entfernen einer belegten Reihe wird vorher gefragt und die Geräte werden genannt.
 

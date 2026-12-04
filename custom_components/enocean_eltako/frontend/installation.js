@@ -134,7 +134,7 @@ const saveGroup = (group) => {
 
 // the view's state when the panel starts
 export const installationState = () => ({
-  doc: null, error: false, tab: "devices", view: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", linkFilter: "all", linkSource: "all", linkAdd: "", testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
+  doc: null, error: false, tab: "devices", view: "", listView: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", linkFilter: "all", linkSource: "all", linkAdd: "", testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
 });
 
 export const INSTALLATION_STYLE = `
@@ -1049,11 +1049,22 @@ export const installation = {
     const all = gateways(state.doc).flatMap((gw) => [...gw.devices, ...this._instExtras(gw)]);
     // each view counts the rows of the devices table it stands for, as the kind chips do
     const count = (view) => all.filter((d) => !VIEW_KINDS[view] || VIEW_KINDS[view].includes(kindOf(d))).length;
+    // the first look: the cabinets where there are some, else all devices
+    if (!state.view) {
+      const cabinets = state.doc.installation?.buses?.length && state.doc.installation.cabinets?.length;
+      Object.assign(state, { view: cabinets ? "bus" : "all" });
+      if (cabinets) state.bus.sub = "cabinets";
+    }
     const seg = VIEWS.map((v) => `<button data-in-view="${v}" aria-pressed="${state.view === v}">${esc(t.views[v])}<span class="isub">${count(v)}</span></button>`).join("");
     this._artChips = "";
     const body = { all: () => this._instDevices(), virt: () => this._instVirt(), bus: () => this._instBus(), funk: () => this._instFunk() }[state.view]();
     // one filter bar: the views, then the kinds of the view
-    return `<div class="gbar fbar"><div class="seg" role="group" aria-label="${esc(t.views.label)}">${seg}</div>${this._artChips ? `<span class="fsep" aria-hidden="true"></span>${this._artChips}` : ""}</div>${body}`;
+    const filter = `<div class="gbar fbar"><div class="seg" role="group" aria-label="${esc(t.views.label)}">${seg}</div>${this._artChips ? `<span class="fsep" aria-hidden="true"></span>${this._artChips}` : ""}</div>`;
+    if (!state.doc.installation?.buses?.length) return `${filter}${body}`; // radio only: the list is all there is
+    const v = this._bv();
+    const main = state.view !== "bus" || state.bus.sub === "list" ? "list" : state.bus.sub;
+    // outside the bus view its drawer is drawn here: the bus line opens it from every view
+    return `${this._bvFrame(v, main)}${main === "list" ? filter : ""}${body}${state.view === "bus" ? "" : this._bvDrawer(v)}`;
   },
 
   _instPlace(gw, d) {
@@ -1521,12 +1532,27 @@ export const installation = {
     return true;
   },
 
+  // a view of the device list: "List" comes back to the one shown last; the bus one is its modules
+  _instList(view) {
+    Object.assign(this._in, { tab: "devices", view, listView: view, art: "all" });
+    if (view === "bus") Object.assign(this._in.bus, { sub: "list", drawer: null, history: [] });
+  },
+
   _installationClick(e) {
     const state = this._in;
     // every way out of an open drawer asks first when it holds unsaved input; the guard clears
     // the flag on "discard", so the click is then handled again as usual
-    if (state.bus.dirty && state.bus.drawer && e.target.closest("[data-in-goto], [data-in-snd], [data-in-back], [data-in-busgo], [data-bv-bus]")) {
+    if (state.bus.dirty && state.bus.drawer && e.target.closest("[data-in-goto], [data-in-snd], [data-in-back], [data-in-busgo], [data-bv-bus], [data-in-main], [data-in-view]")) {
       this._bvGuard().then((go) => go && this._installationClick(e));
+      return;
+    }
+    const main = e.target.closest("[data-in-main]");
+    if (main) {
+      const name = main.dataset.inMain;
+      // the list is the devices as last filtered; every other view is one of the bus
+      Object.assign(state, { tab: "devices", view: name === "list" ? state.listView : "bus" });
+      Object.assign(state.bus, { sub: name === "list" ? (state.view === "bus" ? "list" : state.bus.sub) : name, drawer: null, history: [], dirty: false });
+      this._renderInstallation();
       return;
     }
     const back = e.target.closest("[data-in-back]");
@@ -1562,7 +1588,8 @@ export const installation = {
     const rowdevices = e.target.closest("[data-in-rowdevices]");
     if (rowdevices) {
       // a row of a cabinet: its devices in the devices table, grouped by place
-      Object.assign(state, { tab: "devices", view: "all", art: "all", group: "location", q: rowdevices.dataset.inRowdevices });
+      this._instList("all");
+      Object.assign(state, { group: "location", q: rowdevices.dataset.inRowdevices });
       this._renderInstallation();
       return;
     }
@@ -1632,8 +1659,7 @@ export const installation = {
     }
     const view = e.target.closest("[data-in-view]");
     if (view) {
-      state.view = view.dataset.inView;
-      state.art = "all";
+      this._instList(view.dataset.inView);
       state.selected.clear();
       this._renderInstallation();
       return;
@@ -1653,9 +1679,7 @@ export const installation = {
     const kind = e.target.closest("[data-in-kind]");
     if (kind) {
       // a kind tag opens the view that belongs to it
-      state.tab = "devices";
-      state.view = VIEW_OF[kind.dataset.inKind] ?? "all";
-      state.art = "all";
+      this._instList(VIEW_OF[kind.dataset.inKind] ?? "all");
       this._renderInstallation();
       return;
     }
@@ -1675,9 +1699,7 @@ export const installation = {
         this._showDevice(goto.dataset.inGoto);
         return;
       }
-      state.tab = "devices";
-      state.view = "all";
-      state.art = "all";
+      this._instList("all");
       state.q = "";
       state.hl = goto.dataset.inGoto;
       this._renderInstallation();
@@ -1902,8 +1924,7 @@ export const installation = {
     } else if (act === "doc-add") this._instDocAdd();
     else if (act === "next-open") {
       // the devices without a place, the cursor in the first one
-      state.view = "all";
-      state.art = "all";
+      this._instList("all");
       state.miss.loc = true;
       this._renderInstallation();
       this.shadowRoot.querySelector("#installation .place input")?.focus();
@@ -2371,9 +2392,7 @@ export const installation = {
       gw.manual = [...gw.manual, entry];
       if (!(await this._instSaveManual(gw))) return;
     }
-    state.tab = "devices";
-    state.view = "funk";
-    state.art = "all";
+    this._instList("funk");
     state.hl = `manual|${entry.id}`;
     this._renderInstallation();
   },

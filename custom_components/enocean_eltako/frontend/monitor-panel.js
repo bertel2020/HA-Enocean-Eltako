@@ -2388,8 +2388,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     const last = this._rows.find((r) => same(r.sender) === same(sender));
     // a press or release telegram is a button, a contact or data telegram a sensor, a VLD telegram an actuator
     const kind = { F6: "taster", D2: "aktor" }[last?.rorg] ?? (last ? "sensor" : "taster");
-    this._in.tab = "devices";
-    this._in.view = "funk";
+    this._instList("funk");
     if (entry) this._in.hl = `manual|${entry.id}`;
     else {
       this._in.docForm = true;

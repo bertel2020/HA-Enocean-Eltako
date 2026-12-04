@@ -410,10 +410,26 @@ count in the command statistics.
 tabs: **Devices**, **Sender IDs**, **Links** and **Log**. The tables are the same rows as in the
 printout.
 
-**Devices** has a switch between four views at the top. Every row names its **kind** as a tag
+**Devices** (the documentation) has, with a documented Eltako bus, one bar with the views
+**Cabinets**, **List**, **Addresses** and **Supplies** and **Read the bus**; with a bus and cabinets
+it opens with the cabinets. Above it the bus stands in one line (master, place, base ID, access from
+Home Assistant), below it the most serious finding of the checks with **Show** and **All checks**.
+The **List** has a switch between four views.
+Every row names its **kind** as a tag
 (Eltako bus, radio sensor, radio button, radio actuator, virtual, power supply); a click on it opens
 the view of that kind, and a device with sender IDs from the pool carries **Sender 1, 2**, which
 jumps to the Sender IDs tab.
+
+The views of the bar besides the list:
+
+- **Cabinets** shows all cabinets at once as DIN rails to scale; each one can be hidden. Between two
+  cabinets a line says how the bus gets across (for instance an FBA14 bus coupler and the length).
+  Editing happens in place: **Edit cabinet** at its heading (name, note, order, which is also the
+  bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues**.
+- **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,
+  **Read the bus** (experimental) listens for answers and compares them with the documentation.
+
+The four views of the **List**:
 
 - **All devices** has typed fields you edit in place: place (three fields: cabinet, row, slot),
   circuit, fuse, installation date, revision (the date code, as it decides the learn function),
@@ -426,14 +442,9 @@ jumps to the Sender IDs tab.
   devices: they have no place. Select rows to set one field for all of them, or **paste from a
   spreadsheet**: a header row, an Address column and columns named like the fields; empty cells
   change nothing, and **Copy the table** gives the same layout to edit and paste back.
-- **Bus** shows the Eltako bus grouped by **power supply**: each supply is a header row with its
-  type, watts and the bus addresses it feeds (all edited right there), with a load bar and a
-  warning when it is overloaded; addresses no supply feeds sit in a group of their own. A strip of
-  tiles names duplicate addresses, used and free addresses, the total power and the state of the
-  supplies. Devices of the Eltako series 14 (FSR14, FUD14, FSB14 ...) count as Eltako bus even
-  without an address: they sit in the group **No bus address yet** until you write it down. You edit bus address, feedback ID and power in the row (the power is what the device
-  takes from the bus; without a value of your own the one from Eltako's planning guide counts,
-  marked **table**).
+- **Bus** lists the DIN rail devices of the bus with their channels: address, place, device in Home
+  Assistant, senders, feedback ID and power, with filters for duplicate and missing addresses. A
+  click on a device or channel opens its details for editing.
 - **Radio** lists the radio devices (buttons, sensors, actuators) and the entries written down by
   hand. The columns (menu **Columns**): place, sender ID (all of them for a device with several
   IDs), what it sends, **supply** (battery type, mains), part of, **signal** and **link**. The

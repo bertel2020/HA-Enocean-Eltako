@@ -433,10 +433,27 @@ umschaltender Wipptaster wird nicht getestet. Ein Dimmer bekommt seine aktuelle 
 in vier Reitern: **Geräte**, **Sender-IDs**, **Verbindungen** und **Protokoll**. Die Tabellen
 sind dieselben Zeilen wie im Ausdruck.
 
-**Geräte** hat oben einen Umschalter zwischen vier Ansichten. Jede Zeile nennt ihre **Art** als
+**Geräte** (die Dokumentation) hat bei einem dokumentierten Eltako-Bus eine Leiste mit den
+Ansichten **Schränke**, **Liste**, **Adressen** und **Netzteile** sowie **Bus lesen**; mit Bus und
+Schränken öffnet sie mit den Schränken. Darüber steht der Bus in einer Zeile (Master, Einbauort,
+Base-ID, Zugang aus Home Assistant), darunter der schwerwiegendste Befund der Prüfungen mit
+**Ansehen** und **Alle Prüfungen**. Die **Liste** hat einen Umschalter zwischen vier Ansichten.
+Jede Zeile nennt ihre **Art** als
 Kennzeichen (Eltako-Bus, Funk Sensor, Funk Taster, Funk Aktor, Virtuell, Netzteil); ein Klick darauf
 öffnet die Ansicht dieser Art, und ein Gerät mit Sender-IDs aus dem Pool trägt **Sender 1, 2**, das
 in den Reiter Sender-IDs springt.
+
+Die Ansichten der Leiste neben der Liste:
+
+- **Schränke** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich
+  ausblenden. Zwischen zwei Schränken steht, wie der Bus hinüberkommt (etwa Busankoppler FBA14 und
+  Länge). Bearbeitet wird vor Ort: **Schrank bearbeiten** an der Überschrift (Name, Notiz,
+  Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,
+  Reihenfolge) und **Ändern** bei **Bus weiter**.
+- **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
+  **Bus lesen** (experimentell) hört auf Antworten und vergleicht sie mit der Dokumentation.
+
+Die vier Ansichten der **Liste**:
 
 - **Alle Geräte** hat typisierte Felder, die du direkt bearbeitest: Ort (drei Felder: Schrank,
   Reihe, Platz), Stromkreis, Sicherung, Einbaudatum, Revision (der Datumscode, denn er bestimmt die
@@ -449,15 +466,9 @@ in den Reiter Sender-IDs springt.
   du ein Feld für alle auf einmal, oder du **fügst aus einer Tabellenkalkulation ein**: eine
   Kopfzeile, eine Spalte Adresse und Spalten, die wie die Felder heißen; leere Zellen ändern
   nichts, und **Tabelle kopieren** liefert dasselbe Layout zum Bearbeiten und Zurückfügen.
-- **Bus** zeigt den Eltako-Bus gruppiert nach **Netzteil**: Jedes Netzteil ist eine Kopfzeile mit
-  Typ, Watt und den Bus-Adressen, die es versorgt (alles direkt dort bearbeitbar), mit
-  Auslastungsbalken und einer Warnung bei Überlast; Adressen, die kein Netzteil versorgt, stehen in
-  einer eigenen Gruppe. Eine Kachelleiste nennt doppelte Adressen, belegte und freie Adressen, die
-  Gesamtleistung und den Zustand der Netzteile. Geräte der Eltako-Baureihe 14 (FSR14, FUD14,
-  FSB14 …) zählen als Eltako-Bus, auch ohne Adresse: sie stehen in der Gruppe **Noch keine
-  Bus-Adresse**, bis du die Adresse einträgst. Bus-Adresse, Rückmelde-ID und Leistung bearbeitest
-  du in der Zeile (die Leistung ist die Aufnahme am Bus; ohne eigenen Wert gilt der der
-  Eltako-Planungshilfe, mit **Tabelle** markiert).
+- **Bus** listet die Reiheneinbaugeräte des Busses mit ihren Kanälen: Adresse, Einbauort, Gerät in
+  Home Assistant, Sender, Rückmelde-ID und Leistung, mit Filtern für doppelte und fehlende
+  Adressen. Ein Klick auf ein Gerät oder einen Kanal öffnet seine Details zum Bearbeiten.
 - **Funk** listet die Funk-Geräte (Taster, Sensoren, Aktoren) und die von Hand notierten Einträge.
   Die Spalten (Menü **Spalten**): Ort, Sender-ID (bei mehreren IDs eines Geräts alle), Sendet,
   **Versorgung** (Batterietyp, Netz), Gehört zu, **Signal** und **Verbindung**. Das Signal ist ein
