@@ -209,13 +209,13 @@ for (const lang of ["en", "de"]) {
     empty.click();
     await settle();
     const placePicker = root.querySelector('#installation [data-in-place][data-in-key="sub3"] select[data-in-prow]');
-    expect("the place offers the documented cabinets and rows", [...placePicker.options].map((o) => o.value).includes("Keller-Verteiler · Reihe 1"), true);
-    placePicker.value = "Keller-Verteiler · Reihe 1";
+    expect("the place offers the documented cabinets and rows", [...placePicker.options].map((o) => o.value).includes("Technikraum · Reihe 1"), true);
+    placePicker.value = "Technikraum · Reihe 1";
     const slotBox = root.querySelector('#installation [data-in-place][data-in-key="sub3"] [data-in-part="2"]');
     slotBox.value = "9";
     placePicker.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
-    expect("a picked place is sent as cabinet · row · slot", fake.sent.some((m) => m.type === "enocean_eltako/set_fields" && m.items[0]?.device === "sub3" && m.items[0].values.location === "Keller-Verteiler · Reihe 1 · 9"), true);
+    expect("a picked place is sent as cabinet · row · slot", fake.sent.some((m) => m.type === "enocean_eltako/set_fields" && m.items[0]?.device === "sub3" && m.items[0].values.location === "Technikraum · Reihe 1 · 9"), true);
     root.querySelector('#installation [data-in-place][data-in-key="sub3"] [data-in-placeclear]').click();
     await settle();
     expect("✕ removes the place", fake.sent.filter((m) => m.type === "enocean_eltako/set_fields" && m.items[0]?.device === "sub3").pop().items[0].values.location, "");
@@ -306,7 +306,7 @@ for (const lang of ["en", "de"]) {
     const busText = () => root.querySelector("#instBody").textContent;
     expect("the bus head names the master and the radio gateway as access", !!root.querySelector("#installation .bv-card.master [data-bv-go='module|m_fam']") && root.querySelector("#installation .bv-card.access").textContent.includes("FAM-USB Keller"), true);
     expect("the bus tiles: devices, channels, addresses, supplies, checks", root.querySelectorAll("#installation button.tile[data-bv-sub]").length, 5);
-    expect("one row per module of the bus", root.querySelectorAll("#installation table.bv-list tr.bv-mod").length, 10);
+    expect("one row per module of the bus", root.querySelectorAll("#installation table.bv-list tr.bv-mod").length, 12);
     expect("the bus list ends every row in the menu column", [...root.querySelectorAll("#installation table.bv-list tbody tr")].every((r) => r.lastElementChild.matches("td.rmenu")), true);
     expect("the channels below their module", root.querySelectorAll("#installation table.bv-list tr.bv-ch").length, 12);
     expect("a duplicate address is marked", root.querySelectorAll("#installation table.bv-list tr.dup").length, 2);
@@ -344,14 +344,14 @@ for (const lang of ["en", "de"]) {
     await bvClick('[data-bv-lf="ha"]');
     expect("only in Home Assistant: every channel has its device link", [...list().querySelectorAll("tr.bv-ch")].every((r) => r.querySelector("[data-in-goto]")), true);
     await bvClick('[data-bv-lf="ha"]');
-    expect("a chip clicked again shows all", list().querySelectorAll("tr.bv-mod").length, 10);
+    expect("a chip clicked again shows all", list().querySelectorAll("tr.bv-mod").length, 12);
     const role = root.querySelector("#installation select[data-bv-lrole]");
     role.value = "supply";
     role.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
     expect("filtered by role", [...list().querySelectorAll("tr.bv-mod")].every((r) => r.dataset.r === "supply") && list().querySelectorAll("tr.bv-mod").length > 0, true);
     await bvClick("[data-bv-lreset]");
-    expect("reset: all again", list().querySelectorAll("tr.bv-mod").length === 10 && !root.querySelector("#installation [data-bv-lreset]"), true);
+    expect("reset: all again", list().querySelectorAll("tr.bv-mod").length === 12 && !root.querySelector("#installation [data-bv-lreset]"), true);
     // the columns, one by one; address and device stay
     const cols = heads().length;
     expect("address and device cannot be switched off", root.querySelector('#installation input[data-bv-lcol="address"]').disabled && root.querySelector('#installation input[data-bv-lcol="device"]').disabled, true);
@@ -369,7 +369,7 @@ for (const lang of ["en", "de"]) {
     await settle();
     const drawer = () => root.querySelector("#installation aside.bv-drawer");
     expect("a module opens its drawer with the channels and a form", !!drawer() && drawer().querySelectorAll(".bv-chrow").length === 4 && drawer().querySelectorAll("[data-bvch]").length === 4, true);
-    expect("the drawer's crumbs name cabinet, row and slot", drawer().querySelector(".bv-crumbs").textContent.includes("Keller-Verteiler"), true);
+    expect("the drawer's crumbs name cabinet, row and slot", drawer().querySelector(".bv-crumbs").textContent.includes("Technikraum"), true);
     drawer().querySelector('[data-bv-go="channel|m_fsr:1"]').click();
     await settle();
     expect("a channel names its address, feedback ID and senders", drawer().textContent.includes("00000081") && drawer().querySelectorAll('[data-bv-go^="sender|"]').length > 0, true);
@@ -401,7 +401,11 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-bv-sub="cabinets"]').click();
     await settle();
     // the cabinet drawn to scale: a rail per row, tiles at their slots, the bands of the supply sections
-    expect("a cabinet with its three rows, each a rail", root.querySelectorAll("#installation .bv-cab").length === 1 && root.querySelectorAll("#installation [data-bv-row]").length === 3 && root.querySelectorAll("#installation .bvr-rail").length === 3, true);
+    expect("both cabinets at once, a rail per row", root.querySelectorAll("#installation .bv-cab").length === 2 && root.querySelectorAll("#installation [data-bv-row]").length === 4 && root.querySelectorAll("#installation .bvr-rail").length === 4, true);
+    const passage = () => root.querySelector('#installation [data-bv-passage="c1"]');
+    expect("between them the passage of the bus, from row to row", !!passage()?.querySelector('[data-bv-go="row|r3"]') && !!passage().querySelector('[data-bv-go="row|r4"]') && /FBA14.*14 m/.test(passage().textContent), true);
+    expect("its couplers are marked", root.querySelectorAll("#installation .bvr-tile.coupled").length, 2);
+    expect("one legend for all cabinets", root.querySelectorAll("#installation .bvr-legend").length, 1);
     expect("the FAM14 is the master tile, two TE wide", root.querySelector('#installation .bvr-tile.master[data-bv-go="module|m_fam"]')?.getAttribute("style").includes("span 4"), true);
     // editing a cabinet: typed values survive a way elsewhere; an occupied row asks before it goes
     const cabEdit = () => root.querySelector("#installation details[data-bv-cabedit]");
@@ -447,15 +451,21 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-bv-move="m_fsb|-1"]').click();
     await settle();
     expect("arranging asks the server to swap with the neighbour", fake.sent.some((m) => m.type === "enocean_eltako/installation/move" && m.module_id === "m_fsb" && m.direction === -1), true);
-    root.querySelector('#installation [data-bv-cabsel="c2"]').click();
+    root.querySelector('#installation [data-bv-cabshow="c1"]').click();
     await settle();
-    expect("another cabinet is chosen", root.querySelector("#installation .bv-cab h3").textContent, "UV Obergeschoss");
+    expect("a cabinet switched off is folded, the passage stays", !!root.querySelector('#installation [data-bv-folded="c1"]') && root.querySelectorAll("#installation .bv-cab").length === 1 && !!passage(), true);
+    expect("the choice is kept per browser", localStorage.getItem("enocean_eltako_cabinets_hidden"), '["c1"]');
+    passage().querySelector('[data-bv-go="row|r3"]').click();
+    await settle();
+    expect("a jump into a hidden cabinet shows it", root.querySelectorAll("#installation .bv-cab").length, 2);
+    root.querySelector('#installation [data-bv-cabshow="c1"]').click();
+    await settle();
     root.querySelector('#installation [data-bv-act="foreign-new"]').click();
     await settle();
     expect("a device not on the bus is written down in the drawer, with a free slot", drawer()?.querySelector('[data-bvf="role"] option[selected]')?.value === "foreign" && drawer().querySelector('[data-bvf="slot"]').value === "3", true);
     root.querySelector('#installation [data-bv-act="close"]').click();
     await settle();
-    root.querySelector('#installation [data-bv-cabsel="c1"]').click();
+    root.querySelector('#installation [data-bv-cabshow="*"]').click();
     await settle();
     // the printout: the rails, the channels by place, the open checks and label strips to scale
     const host = root.host;

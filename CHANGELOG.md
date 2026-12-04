@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### New
+
+- **Panel, cabinets:** the cabinet view shows all cabinets at once, in bus order; each one is switched off and on again on its own (kept per browser). Between them a line says how the bus gets from one cabinet to the next, from row to row, with the kind of connection and the length; its FBA14 bus couplers are marked.
+
 ### Changed
 
 - **Panel, freeing a sender ID:** the question is a dialog over the page instead of a box between the map and the table, and its text says that the actuator must have forgotten the ID. The table of the sender IDs updates after the release without a reload. The dialogs of the panel lose the stray line and margin under their buttons.

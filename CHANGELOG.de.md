@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Neu
+
+- **Panel, Schränke:** die Schrankansicht zeigt alle Schränke gleichzeitig in Busreihenfolge; jeder lässt sich für sich aus- und wieder einblenden (je Browser gemerkt). Dazwischen steht, wie der Bus von einem Schrank zum nächsten kommt, von Reihe zu Reihe, mit Art der Verbindung und Länge; die FBA14-Busankoppler sind hervorgehoben.
+
 ### Geändert
 
 - **Panel, Sender-ID freigeben:** die Rückfrage ist ein Dialog über der Seite statt eines Kastens zwischen Belegungsplan und Tabelle, und ihr Text sagt, dass der Aktor die ID verlernt haben muss. Die Tabelle der Sender-IDs aktualisiert sich nach der Freigabe ohne Neuladen. Die Dialoge des Panels haben die falsche Linie und den Rand unter den Buttons nicht mehr.

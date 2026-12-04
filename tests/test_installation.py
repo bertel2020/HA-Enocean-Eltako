@@ -11,7 +11,11 @@ from custom_components.enocean_eltako.bus_devices import BUS_TYPES, bus_power, b
 from custom_components.enocean_eltako.const import DOMAIN
 from custom_components.enocean_eltako.documentation import VERSION, collect
 from custom_components.enocean_eltako.installation import STORAGE_KEY, get_installation
-from custom_components.enocean_eltako.installation_checks import run_checks, supply_loads
+from custom_components.enocean_eltako.installation_checks import (
+    cabinet_links,
+    run_checks,
+    supply_loads,
+)
 from custom_components.enocean_eltako.installation_data import (
     absorb,
     address_count,
@@ -740,6 +744,32 @@ def test_the_rail_checks_air_terminator_and_row_links() -> None:
     assert "terminator_twice" in {
         i["code"] for i in run_checks(data, {}, set())["buses"][bus]["items"]
     }
+
+
+def test_the_bus_passes_from_cabinet_to_cabinet() -> None:
+    data, bus, _master, _supply, _fud, fsb = _rail()
+    assert run_checks(data, {}, set())["buses"][bus]["links"] == []  # one cabinet
+    data["cabinets"].append(
+        {
+            "id": "c2",
+            "name": "Garage",
+            "area_id": None,
+            "note": "",
+            "rows": [{"id": "r3", "name": "R3", "te": 12, "next": {"kind": "", "length_m": None}}],
+        }
+    )
+    fsb.update(row="r3")
+    link = {"from_cabinet": "c1", "from_row": "r1", "to_cabinet": "c2", "to_row": "r3"}
+    assert run_checks(data, {}, set())["buses"][bus]["links"] == [
+        {**link, "kind": "", "length_m": None}
+    ]
+    # the coupler sits in a row of its own below the last bus device: the bus leaves there
+    first, below = data["cabinets"][0]["rows"]
+    first["next"] = {"kind": "bbv14", "length_m": None}
+    below["next"] = {"kind": "fba14", "length_m": 14.0}
+    assert cabinet_links(data, data["modules"]) == [
+        {**link, "from_row": "r2", "kind": "fba14", "length_m": 14.0}
+    ]
 
 
 def test_supply_sections_by_place_are_named_and_fall_back_to_ranges() -> None:

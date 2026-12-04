@@ -71,6 +71,41 @@ def bus_order(data: dict[str, Any], modules: list[dict[str, Any]]) -> list[dict[
     return sorted(placed, key=lambda m: (*position[m["row"]], m["slot"]))
 
 
+def cabinet_links(data: dict[str, Any], modules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """How a bus gets from one cabinet to the next, in bus order.
+
+    It leaves a cabinet at the lowest row, from its last bus device on, that says how the bus
+    goes on (the row of a bus coupler may hold no bus device itself), and enters the next one at
+    the row of its first bus device. kind is "" when that is not written down.
+    """
+    rows = rows_by_id(data)
+    on_bus = [m for m in bus_order(data, modules) if role(m) not in ("foreign", "accessory")]
+    spans: list[tuple[dict[str, Any], str, str]] = []  # cabinet, first and last row with a device
+    for module in on_bus:
+        cabinet = rows[module["row"]][0]
+        if spans and spans[-1][0]["id"] == cabinet["id"]:
+            spans[-1] = (cabinet, spans[-1][1], module["row"])
+        else:
+            spans.append((cabinet, module["row"], module["row"]))
+    links = []
+    for (cabinet, _, last), (following, first, _) in zip(spans, spans[1:], strict=False):
+        start = next(i for i, row in enumerate(cabinet["rows"]) if row["id"] == last)
+        below = cabinet["rows"][start:]
+        exit_row = next((r for r in reversed(below) if (r.get("next") or {}).get("kind")), below[0])
+        step = exit_row.get("next") or {}
+        links.append(
+            {
+                "from_cabinet": cabinet["id"],
+                "from_row": exit_row["id"],
+                "to_cabinet": following["id"],
+                "to_row": first,
+                "kind": step.get("kind", ""),
+                "length_m": step.get("length_m"),
+            }
+        )
+    return links
+
+
 def _state(load: float, capacity: float | None) -> str:
     if capacity is None:
         return "ok"
@@ -233,6 +268,7 @@ def run_checks(
         found = _bus_checks(data, bus, devices, loaded, result["unassigned"])
         if observed and bus["id"] in observed:
             found["items"] += _observed_checks(data, bus, observed[bus["id"]])
+        found["links"] = cabinet_links(data, [m for m in data["modules"] if m["bus"] == bus["id"]])
         result["buses"][bus["id"]] = found
     return result
 
