@@ -414,6 +414,9 @@ def type_choices(model: DeviceModel) -> list[str]:
     return [kind for kind in family if kind in CATALOG] if len(family) > 1 else []
 
 
+SENDER_CHOICES = 5  # free sender IDs offered in a sender field
+
+
 def sender_field(profile: str) -> str:
     return f"sender_{profile}"
 
@@ -481,6 +484,21 @@ class DeviceForm:
             return cast(SenderPool, runtime.bus.senders.pool)
         return cast(SenderPool, runtime.senders.pool)
 
+    def _sender_selector(self, index: int) -> SelectSelector:
+        """A sender ID field: pick one of the next free IDs or type another.
+
+        Field n lists the n-th free ID first, so taking the top entry never gives two
+        fields of a device the same ID.
+        """
+        free = [format_id(s) for s in self._pool().free_ids(index + SENDER_CHOICES)]
+        return SelectSelector(
+            SelectSelectorConfig(
+                options=free[index:] + free[:index],
+                custom_value=True,
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
+
     def _fields(
         self, model: DeviceModel, current: dict[str, str], *, new: bool = False
     ) -> dict[Any, Any]:
@@ -502,7 +520,7 @@ class DeviceForm:
                     key = vol.Required(field)
             else:
                 key = vol.Optional(field)
-            schema[key] = TextSelector()
+            schema[key] = self._sender_selector(index)
         if model.kind in ("switch", "psc", "vld_switch"):
             default = Platform.SWITCH.value if model.kind == "psc" else Platform.LIGHT.value
             schema[vol.Required(OPT_PLATFORM, default=default)] = SelectSelector(

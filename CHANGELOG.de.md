@@ -6,6 +6,7 @@
 
 ### Neu
 
+- **Geräteformular, Sender-IDs:** jedes Sender-ID-Feld hat eine Liste der nächsten freien IDs aus dem Pool, ein geleertes Feld lässt sich so mit einer Auswahl wieder füllen; eine andere ID kann weiterhin eingetippt werden.
 - **Panel, Schränke:** eine Suche in den Schränken (Name, Typ, Ort, ID, Adresse) hebt die gefundenen Geräte hervor und blendet die anderen ab; Treffer in ausgeblendeten Schränken werden mit aufgelistet. „Zustand zeigen“ bringt den Zustand der Kanäle auf die Module (an, aus, Wert, nicht verfügbar, lange nicht gehört) und hält ihn aktuell.
 - **Panel, Dokumentation:** eine Leiste der Ansichten direkt unter Dokumentation (Schränke, Liste, Adressen, Netzteile und Bus lesen) statt dreier Schalterreihen. Darüber der Bus in einer Zeile, darunter der schwerwiegendste Befund mit Sprung dorthin und alle Prüfungen; die Kacheln und die beiden Buskarten entfallen. Mit Bus und Schränken öffnet die Dokumentation mit den Schränken. In der Liste bleiben Alle, Bus, Funk und Virtuell als Filter, Bus zeigt die Geräte mit ihren Kanälen. Die Erklärung zu Einbauorten und Abständen ist eingeklappt.
 - **Panel, Schränke:** die Schrankansicht zeigt alle Schränke gleichzeitig in Busreihenfolge; jeder lässt sich für sich aus- und wieder einblenden (je Browser gemerkt). Dazwischen steht, wie der Bus von einem Schrank zum nächsten kommt, von Reihe zu Reihe, mit Art der Verbindung und Länge; die FBA14-Busankoppler sind hervorgehoben.

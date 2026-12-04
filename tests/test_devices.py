@@ -148,6 +148,10 @@ async def test_switch_actuator_with_rocker_only(hass: HomeAssistant, gateway) ->
     schema = result["data_schema"].schema
     sender_key = next(k for k in schema if k == "sender_rocker")
     assert sender_key.description["suggested_value"] == ""  # stays cleared
+    # the next free IDs can be picked again; the second field starts one further
+    assert schema["sender_rocker"].config["options"][:2] == ["FF-B7-44-81", "FF-B7-44-82"]
+    assert schema["sender_central"].config["options"][0] == "FF-B7-44-82"
+    assert schema["sender_central"].config["custom_value"]
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
         {

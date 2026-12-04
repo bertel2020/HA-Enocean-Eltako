@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import islice
 from typing import Any
 
 from .ids import format_id, parse_id
@@ -76,6 +77,11 @@ class SenderPool:
             if self._is_free(sender):
                 return sender
         return None
+
+    def free_ids(self, limit: int) -> list[int]:
+        """The next free IDs, at most limit."""
+        free = (s for s in range(self.start, self.start + self.size) if self._is_free(s))
+        return list(islice(free, limit))
 
     def free_count(self) -> int:
         return sum(self._is_free(s) for s in range(self.start, self.start + self.size))

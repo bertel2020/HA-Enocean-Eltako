@@ -6,6 +6,7 @@
 
 ### New
 
+- **Device form, sender IDs:** each sender ID field has a list of the next free IDs of the pool, so a cleared field can be filled again with one pick; another ID can still be typed.
 - **Panel, cabinets:** a search over the cabinets (name, type, place, ID, address) marks the devices it finds and dims the others; hits in hidden cabinets are listed too. "Show state" puts the state of the channels on the modules (on, off, a value, unavailable, not heard for long), kept up to date while it is on.
 - **Panel, documentation:** one bar of views right under Documentation (Cabinets, List, Addresses, Supplies, and Read the bus) instead of three rows of switches. Above them the bus in one line, below them the most serious finding with a jump to it and all checks; the tiles and the two bus cards are gone. With a bus and cabinets the documentation opens with the cabinets. In the list, All, Bus, Radio and Virtual stay as a filter, Bus showing the modules with their channels. The explanation of places and spacing is folded away.
 - **Panel, cabinets:** the cabinet view shows all cabinets at once, in bus order; each one is switched off and on again on its own (kept per browser). Between them a line says how the bus gets from one cabinet to the next, from row to row, with the kind of connection and the length; its FBA14 bus couplers are marked.
