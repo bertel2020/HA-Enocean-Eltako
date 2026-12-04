@@ -58,13 +58,16 @@ def object_id(prefix: str | None, device_name: str | None, entity_name: str | No
     return slugify(" ".join(p for p in (prefix, device_name, entity_name) if p))
 
 
-def _device_name(
-    hass: HomeAssistant, identifiers: set[tuple[str, str]], fallback: str | None
-) -> str | None:
-    device = dr.async_get(hass).async_get_device(identifiers=identifiers)
-    if device is None:
-        return fallback
-    return device.name_by_user or device.name
+def _device_name(hass: HomeAssistant, entry_id: str, info: Any) -> str | None:
+    """The name of the entity's device: as the registry has it, else as the entity gives it."""
+    # a dataclass from Home Assistant 2026.12 on, where dict access is deprecated; a dict before
+    as_dict = getattr(info, "as_dict", None)
+    values: Mapping[str, Any] = as_dict() if as_dict else info or {}
+    registry = dr.async_get(hass)
+    for identifier in values.get("identifiers", ()):
+        if device := registry.async_get_device_by_identifier(identifier, entry_id):
+            return device.name_by_user or device.name
+    return values.get("name")
 
 
 class PrefixedEntityId(Entity):
@@ -84,11 +87,10 @@ class PrefixedEntityId(Entity):
         prefix = own_prefix(options) if self._prefix_names_device else gateway_prefix(options)
         if prefix is None:
             return  # Home Assistant's own entity ID
-        info = self.device_info or {}
         device = (
             None
             if self._prefix_names_device
-            else _device_name(hass, info.get("identifiers", set()), info.get("name"))
+            else _device_name(hass, self._gateway_entry.entry_id, self.device_info)
         )
         name = self.name if isinstance(self.name, str) else None
         # taken over by Home Assistant only for an entity it has not registered yet

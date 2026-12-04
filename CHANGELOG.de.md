@@ -19,6 +19,7 @@
 
 ### Behoben
 
+- **Home Assistant 2026.12:** Das Protokoll meldet die veralteten Wege nicht mehr, auf denen die Integration die Geräteinformationen gefüllt und gelesen, Geräte nachgeschlagen und die Temperaturen der Klima-Entitäten angegeben hat; 2027 hätten sie nicht mehr funktioniert.
 - **Panel, Schränke:** ein 1 TE breites Gerät ohne Bus ist hochkant beschriftet, statt den Namen umzubrechen, und „1 Reihe“ / „1 Gerät“ stehen im Singular.
 - **Panel, Schrankdokumentation:** die Ankreuzkästchen in den Formularen für Modul und Bus (½ TE Abstand, Trennbrücke, Abschlusswiderstand, Gateway-Zugang) sind wieder sichtbar, mit und ohne Haken.
 - **Panel auf dem Handy:** die Überschrift von Telegramme und Geräte wird nicht mehr abgeschnitten (Aktualisieren liegt dort im ⋮-Menü), alle Tabs der Anlage sind sichtbar, und der Schalter zwischen allen, Bus-, Funk- und virtuellen Geräten passt in die Breite.

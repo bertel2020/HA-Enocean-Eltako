@@ -73,7 +73,42 @@ async def async_setup_entry(
             async_add_entities([ThermostatClimate(device)], config_subentry_id=subentry_id)
 
 
-class RoomControllerClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
+# Home Assistant 2026.12 renamed the temperature members to native_*; the old names are deprecated
+NATIVE_TEMPERATURES = hasattr(ClimateEntity, "native_current_temperature")
+
+
+class CelsiusClimate(ClimateEntity):
+    """The native_* temperature members of Home Assistant 2026.12, for older releases as well.
+
+    The old names may only exist there: from 2026.12 on, providing them at all is reported.
+    """
+
+    _attr_native_current_temperature: float | None = None
+    _attr_native_target_temperature: float | None = None
+
+    if NATIVE_TEMPERATURES:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
+
+        @property
+        def native_current_temperature(self) -> float | None:
+            return self._attr_native_current_temperature
+
+        @property
+        def native_target_temperature(self) -> float | None:
+            return self._attr_native_target_temperature
+
+        @property
+        def current_temperature(self) -> float | None:
+            return self.native_current_temperature
+
+        @property
+        def target_temperature(self) -> float | None:
+            return self.native_target_temperature
+
+
+class RoomControllerClimate(EnOceanEntity, CelsiusClimate, RestoreEntity):
     """Read-only image of a controller operated on site."""
 
     _attr_name = None
@@ -81,7 +116,6 @@ class RoomControllerClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
     _attr_hvac_mode = HVACMode.HEAT
     # the feature shows the setpoint; setting it is refused (operated on site)
     _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(self, device: EnOceanDevice) -> None:
         super().__init__(device, "climate")
@@ -94,8 +128,8 @@ class RoomControllerClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         if (last := await self.async_get_last_state()) is not None:
-            self._attr_current_temperature = last.attributes.get("current_temperature")
-            self._attr_target_temperature = last.attributes.get(ATTR_TEMPERATURE)
+            self._attr_native_current_temperature = last.attributes.get("current_temperature")
+            self._attr_native_target_temperature = last.attributes.get(ATTR_TEMPERATURE)
             self._attr_current_humidity = last.attributes.get("current_humidity")
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
@@ -103,24 +137,24 @@ class RoomControllerClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
 
     def _apply(self, values: dict[str, Any]) -> bool:
         before = (
-            self._attr_current_temperature,
-            self._attr_target_temperature,
+            self._attr_native_current_temperature,
+            self._attr_native_target_temperature,
             self._attr_current_humidity,
         )
         if "humidity" in values:  # a FUTH: its hygrostat
             self._attr_current_humidity = values["humidity"]
         if "temperature" in values:
-            self._attr_current_temperature = values["temperature"]
+            self._attr_native_current_temperature = values["temperature"]
         if "setpoint" in values:
-            self._attr_target_temperature = values["setpoint"]
+            self._attr_native_target_temperature = values["setpoint"]
         return before != (
-            self._attr_current_temperature,
-            self._attr_target_temperature,
+            self._attr_native_current_temperature,
+            self._attr_native_target_temperature,
             self._attr_current_humidity,
         )
 
 
-class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
+class HeatingClimate(EnOceanEntity, CelsiusClimate, RestoreEntity):
     """Home Assistant as room controller for an Eltako heating actuator."""
 
     _attr_name = None
@@ -130,7 +164,6 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         | ClimateEntityFeature.TURN_ON
         | ClimateEntityFeature.TURN_OFF
     )
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_min_temp = 5
     _attr_max_temp = 30
     _attr_target_temperature_step = 0.5
@@ -145,7 +178,7 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         interval = int(device.options.get(OPT_SEND_INTERVAL) or DEFAULT_SEND_INTERVAL)
         self._interval = max(10, min(MAX_SEND_INTERVAL, interval))
         self._attr_hvac_mode = HVACMode.HEAT
-        self._attr_target_temperature = DEFAULT_SETPOINT
+        self._attr_native_target_temperature = DEFAULT_SETPOINT
         self._last_ok = time.monotonic()
         self._issue_id = f"climate_silent_{device.unique_prefix}"
 
@@ -155,7 +188,7 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
             if last.state in self._attr_hvac_modes:
                 self._attr_hvac_mode = HVACMode(last.state)
             if (target := last.attributes.get(ATTR_TEMPERATURE)) is not None:
-                self._attr_target_temperature = float(target)
+                self._attr_native_target_temperature = float(target)
         self._read_sensor()
         # unload, reload or the device removed: the issue goes, the next setup checks again
         self.async_on_remove(lambda: ir.async_delete_issue(self.hass, DOMAIN, self._issue_id))
@@ -168,7 +201,7 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         if (target := kwargs.get(ATTR_TEMPERATURE)) is not None:
-            self._attr_target_temperature = float(target)
+            self._attr_native_target_temperature = float(target)
         self._send()
         self.async_write_ha_state()
 
@@ -180,11 +213,11 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
 
     @callback
     def _async_cycle(self, _now: Any) -> None:
-        before = self._attr_current_temperature
+        before = self._attr_native_current_temperature
         self._read_sensor()
         self._send()
         self._check_silence()
-        if self._attr_current_temperature != before:
+        if self._attr_native_current_temperature != before:
             self.async_write_ha_state()
 
     def _read_sensor(self) -> None:
@@ -193,20 +226,24 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         if self._sensor is None:
             return
         state = self.hass.states.get(self._sensor)
-        self._attr_current_temperature = finite_float(state.state) if state is not None else None
+        self._attr_native_current_temperature = (
+            finite_float(state.state) if state is not None else None
+        )
 
     @callback
     def _send(self) -> None:
-        if self._sensor is not None and self._attr_current_temperature is None:
+        if self._sensor is not None and self._attr_native_current_temperature is None:
             return  # no room temperature; the actuator keeps its last values
         setpoint = (
-            0.0 if self._attr_hvac_mode == HVACMode.OFF else self._attr_target_temperature or 0
+            0.0
+            if self._attr_hvac_mode == HVACMode.OFF
+            else self._attr_native_target_temperature or 0
         )
         try:
             self._device.send(
                 # without an entity the actuator's own thermostat measures (setpoint only)
                 heating.encode_controller(
-                    setpoint, self._attr_current_temperature if self._sensor else None
+                    setpoint, self._attr_native_current_temperature if self._sensor else None
                 ),
                 priority=Priority.AUTOMATION,
                 key="controller",
@@ -247,9 +284,12 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         if "mode" not in values:
             # the actuator's acknowledgement: its thermostat's temperature, if HA has none
             temperature = values.get("temperature")
-            if self._sensor is not None or temperature in (None, self._attr_current_temperature):
+            if self._sensor is not None or temperature in (
+                None,
+                self._attr_native_current_temperature,
+            ):
                 return False
-            self._attr_current_temperature = temperature
+            self._attr_native_current_temperature = temperature
             return True
         if values["mode"] == "off":
             action = HVACAction.OFF
@@ -263,7 +303,7 @@ class HeatingClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         return True
 
 
-class ThermostatClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
+class ThermostatClimate(EnOceanEntity, CelsiusClimate, RestoreEntity):
     """A switching actuator channel with its own thermostat (Home Assistant regulates)."""
 
     _attr_translation_key = "thermostat"
@@ -274,7 +314,6 @@ class ThermostatClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         | ClimateEntityFeature.TURN_ON
         | ClimateEntityFeature.TURN_OFF
     )
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(self, device: EnOceanDevice) -> None:
         super().__init__(device, "thermostat")
@@ -354,11 +393,11 @@ class ThermostatClimate(EnOceanEntity, ClimateEntity, RestoreEntity):
         return HVACAction.HEATING if self._ctl.status == Status.HEATING else HVACAction.IDLE
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         return self._ctl.setpoint
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         if (temperature := self._ctl.temperature) is None:
             return None
         precision = self._attr_precision or 0.1

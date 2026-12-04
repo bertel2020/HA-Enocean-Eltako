@@ -19,6 +19,7 @@
 
 ### Fixed
 
+- **Home Assistant 2026.12:** the log no longer reports the deprecated ways the integration filled and read the device info, looked up devices and gave the temperatures of the climate entities; they would have stopped working in 2027.
 - **Panel, cabinets:** a device of 1 TE that is not on the bus is lettered upright instead of breaking its name, and "1 row" / "1 device" are worded correctly.
 - **Panel, cabinet documentation:** the checkboxes in the module and bus forms (½ TE space, separator bridge, terminating resistor, gateway access) are visible again, ticked or not.
 - **Panel on phones:** the title of Telegrams and Devices is no longer cut off (refresh moved into the ⋮ menu there), all tabs of Installation are visible, and the switch between all, bus, radio and virtual devices fits the width.

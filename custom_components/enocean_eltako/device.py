@@ -247,7 +247,15 @@ class EnOceanDevice:
 
     @property
     def device_info(self) -> DeviceInfo:
-        info = DeviceInfo(
+        # a device under another one is linked after the platforms are set up (the registry ID
+        # of the other may not exist yet): __init__._async_link_devices. The key is left out
+        # then, since None would remove the link; it goes into the constructor, as the device
+        # info is a dict before Home Assistant 2026.12 and a dataclass from there on
+        link: dict[str, Any] = {}
+        build: Callable[..., DeviceInfo] = DeviceInfo  # mypy: no ** into the dict form
+        if self.part_of is None and (gateway := self.entry.runtime_data.gateway_device_id):
+            link["via_device_id"] = gateway
+        return build(
             identifiers={(DOMAIN, self.unique_prefix)},
             name=self.subentry.title,
             manufacturer=self.model.manufacturer,
@@ -255,12 +263,8 @@ class EnOceanDevice:
             # the EEP stands once: as the model when there is no type, else as the model ID
             model_id=str(self.model.receive) if self.model.receive and self._model_label else None,
             serial_number=format_id(self.device_id),
+            **link,
         )
-        # a device under another one is linked after the platforms are set up (the registry ID
-        # of the other may not exist yet): __init__._async_link_devices
-        if self.part_of is None and (gateway := self.entry.runtime_data.gateway_device_id):
-            info["via_device_id"] = gateway
-        return info
 
     def start(self) -> Callable[[], None]:
         dispatcher = self.entry.runtime_data.hub.dispatcher
