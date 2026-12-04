@@ -2,7 +2,7 @@
 
 A bus does not belong to one gateway (a FAM-USB reaches it by radio, an FGW14-USB sits on it), so
 its buses, cabinets with their rows and modules with their channels live in a store of their own
-(enocean_eltako.installation, version 1), not in the notes of a gateway. What the notes held for
+(enocean_eltako.installation, version 2), not in the notes of a gateway. What the notes held for
 the bus before (notes version 7: bus address, feedback ID and power of a device, power supplies
 with address ranges, bus entries by hand) is taken over once per gateway; the notes keep those
 fields as a copy that this store writes back, so the older views, the print and the CSV read
@@ -24,7 +24,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .bus_devices import ADDRESSES, BUS_TYPES, is_bus_model
 from .const import CONF_BASE_ID, CONF_BUS_GROUP, CONF_MODEL, DOMAIN
-from .installation_checks import run_checks
+from .installation_checks import cabinet_links, run_checks
 from .installation_data import (
     BUS_FIELDS,
     MIRROR_FIELDS,
@@ -34,12 +34,15 @@ from .installation_data import (
     check_bus,
     check_cabinet,
     check_module,
+    couple,
     empty,
     ensure_master,
+    is_coupler,
     manual_values,
     move_module,
     normalize,
     remove_module,
+    rows_by_id,
     supply_values,
     sync_manual,
     sync_supplies,
@@ -49,7 +52,7 @@ from .protocol.bus.observe import Heard, answers, base_candidates
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
 
-STORAGE_VERSION = 1
+STORAGE_VERSION = 2  # 2: the FBA14 bus couplers name each other
 STORAGE_KEY = f"{DOMAIN}.installation"
 DATA_INSTALLATION: HassKey[Installation] = HassKey(f"{DOMAIN}_installation")
 _LOCK: HassKey[asyncio.Lock] = HassKey(f"{DOMAIN}_installation_lock")
@@ -81,12 +84,41 @@ def device_of(device: Any, notes: Notes) -> dict[str, Any]:
     }
 
 
+def couple_from_rows(data: dict[str, Any]) -> dict[str, Any]:
+    """Version 1 said "continues with an FBA14" at a row. Where that clearly means two couplers,
+    one in that row and one in the cabinet the bus reaches there, they are coupled and the row's
+    note goes; anything less clear stays as it was written."""
+    rows = rows_by_id(data)
+    for bus in data["buses"]:
+        modules = [m for m in data["modules"] if m["bus"] == bus["id"]]
+        for link in cabinet_links(data, modules):
+            if link["kind"] != "fba14" or "coupler" in link:
+                continue
+            free = [m for m in modules if is_coupler(m) and not m["peer"] and m["row"]]
+            out = [m for m in free if m["row"] == link["from_row"]]
+            into = [m for m in free if rows[m["row"]][0]["id"] == link["to_cabinet"]]
+            if len(out) != 1 or len(into) != 1:
+                continue
+            out[0]["peer"], into[0]["peer"] = into[0]["id"], out[0]["id"]
+            out[0]["peer_length_m"] = into[0]["peer_length_m"] = link["length_m"]
+            rows[link["from_row"]][1]["next"] = {"kind": "", "length_m": None}
+    return data
+
+
+class _InstallationStore(Store[dict[str, Any]]):
+    async def _async_migrate_func(
+        self, old_major_version: int, old_minor_version: int, old_data: dict[str, Any]
+    ) -> dict[str, Any]:
+        data = normalize(old_data)
+        return couple_from_rows(data) if old_major_version < 2 else data
+
+
 class Installation:
     """The store and every change of it; a change is written back to the notes' copy."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
-        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self._store = _InstallationStore(hass, STORAGE_VERSION, STORAGE_KEY)
         self.data: dict[str, Any] = empty()
         # per bus what was heard on demand (not stored: it is read again when asked for)
         self.observed: dict[str, dict[str, Any]] = {}
@@ -249,6 +281,9 @@ class Installation:
     # ---- edits from the panel -----------------------------------------------------------------
 
     def set_module(self, raw: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+        stored = next((m for m in self.data["modules"] if m["id"] == raw.get("id")), None)
+        if stored is not None and "peer" not in raw:
+            raw = {**raw, "peer": stored["peer"], "peer_length_m": stored["peer_length_m"]}
         module, reason = check_module(self.data, raw)
         if module is None:
             return None, reason
@@ -262,6 +297,7 @@ class Installation:
             self.data["modules"][self.data["modules"].index(old)] = module
         else:
             self.data["modules"].append(module)
+        couple(self.data, module)
         self._commit(before)
         return module, ""
 
@@ -363,7 +399,7 @@ class Installation:
         """The installation of an export (version 3): taken when overwriting or when nothing is
         documented here yet; gateways of the file are mapped to the ones set up here. How many
         modules were taken."""
-        mapped = normalize(block)
+        mapped = couple_from_rows(normalize(block))  # a file from before the coupling
         real = [m for m in self.data["modules"] if not m["placeholder"]]
         if not mapped["modules"] or (real and not overwrite):
             return 0

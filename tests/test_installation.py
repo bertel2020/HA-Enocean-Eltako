@@ -10,7 +10,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.enocean_eltako.bus_devices import BUS_TYPES, bus_power, bus_type
 from custom_components.enocean_eltako.const import DOMAIN
 from custom_components.enocean_eltako.documentation import VERSION, collect
-from custom_components.enocean_eltako.installation import STORAGE_KEY, get_installation
+from custom_components.enocean_eltako.installation import (
+    STORAGE_KEY,
+    async_get_installation,
+    couple_from_rows,
+    get_installation,
+)
 from custom_components.enocean_eltako.installation_checks import (
     cabinet_links,
     run_checks,
@@ -24,10 +29,12 @@ from custom_components.enocean_eltako.installation_data import (
     check_bus,
     check_cabinet,
     check_module,
+    couple,
     empty,
     manual_values,
     normalize,
     parse_place,
+    remove_module,
     supply_values,
     sync_manual,
     sync_supplies,
@@ -452,7 +459,7 @@ async def test_notes_of_version_7_are_taken_over_when_the_gateway_loads(
     assert hass_storage[f"enocean_eltako.notes.{entry.entry_id}"]["data"][
         "migrated_to_installation"
     ]
-    assert hass_storage[STORAGE_KEY]["version"] == 1
+    assert hass_storage[STORAGE_KEY]["version"] == 2
     assert hass_storage[STORAGE_KEY]["data"]["modules"] == data["modules"]
 
     # once taken over, a reload takes nothing again
@@ -758,6 +765,21 @@ def test_the_bus_passes_from_cabinet_to_cabinet() -> None:
             "rows": [{"id": "r3", "name": "R3", "te": 12, "next": {"kind": "", "length_m": None}}],
         }
     )
+    # a bus coupler alone shows that the bus arrives there, also one "not on the bus";
+    # another device that is not on the bus does not
+    other, _ = check_module(
+        data, {"bus": bus, "type": "LS", "role": "foreign", "row": "r3", "slot": 5}
+    )
+    data["modules"].append(other)
+    assert cabinet_links(data, data["modules"]) == []
+    coupler, _ = check_module(
+        data, {"bus": bus, "type": "FBA14", "role": "foreign", "row": "r3", "slot": 7}
+    )
+    data["modules"].append(coupler)
+    assert [(x["to_cabinet"], x["to_row"]) for x in cabinet_links(data, data["modules"])] == [
+        ("c2", "r3")
+    ]
+    data["modules"].remove(coupler)
     fsb.update(row="r3")
     link = {"from_cabinet": "c1", "from_row": "r1", "to_cabinet": "c2", "to_row": "r3"}
     assert run_checks(data, {}, set())["buses"][bus]["links"] == [
@@ -770,6 +792,98 @@ def test_the_bus_passes_from_cabinet_to_cabinet() -> None:
     assert cabinet_links(data, data["modules"]) == [
         {**link, "from_row": "r2", "kind": "fba14", "length_m": 14.0}
     ]
+
+
+def _two_cabinets():
+    """The rail of _rail() and a garage, each with an FBA14."""
+    data, bus, master, supply, fud, fsb = _rail()
+    data["cabinets"].append(
+        {
+            "id": "c2",
+            "name": "Garage",
+            "area_id": None,
+            "note": "",
+            "rows": [{"id": "r3", "name": "R3", "te": 12, "next": {"kind": "", "length_m": None}}],
+        }
+    )
+    couplers = []
+    for module_id, row, slot in (("a", "r2", 8), ("b", "r3", 1)):
+        module, reason = check_module(
+            data, {"id": module_id, "bus": bus, "type": "FBA14", "row": row, "slot": slot}
+        )
+        assert module is not None, reason
+        data["modules"].append(module)
+        couplers.append(module)
+    return data, bus, fsb, couplers
+
+
+def test_two_bus_couplers_name_each_other() -> None:
+    data, bus, _fsb, (a, b) = _two_cabinets()
+    codes = {i["code"] for i in run_checks(data, {}, set())["buses"][bus]["items"]}
+    assert "coupler_unpaired" in codes
+    saved, reason = check_module(data, {**a, "peer": "b", "peer_length_m": "15"})
+    assert reason == "" and saved is not None
+    data["modules"][data["modules"].index(a)] = saved
+    couple(data, saved)
+    assert (b["peer"], b["peer_length_m"]) == ("a", 15.0)
+    found = run_checks(data, {}, set())["buses"][bus]
+    assert "coupler_unpaired" not in {i["code"] for i in found["items"]}
+    assert found["links"] == [
+        {
+            "from_cabinet": "c1",
+            "from_row": "r2",
+            "to_cabinet": "c2",
+            "to_row": "r3",
+            "kind": "fba14",
+            "length_m": 15.0,
+            "coupler": "a",
+        }
+    ]
+    assert check_module(data, {**saved, "peer": saved["id"]})[1] == "invalid_peer"
+    assert check_module(data, {**saved, "peer": data["modules"][0]["id"]})[1] == "invalid_peer"
+    assert check_module(data, {**saved, "peer_length_m": "-1"})[1] == "invalid_length"
+    # a third coupler takes over: the former other end is free again
+    c, _ = check_module(
+        data, {"id": "c", "bus": bus, "type": "FBA14", "row": "r3", "slot": 4, "peer": "a"}
+    )
+    data["modules"].append(c)
+    couple(data, c)
+    assert saved["peer"] == "c" and b["peer"] is None
+    remove_module(data, "c")
+    assert saved["peer"] is None
+
+
+def test_version_1_rows_that_continue_with_a_coupler_become_a_coupling() -> None:
+    data, _bus, _fsb, (a, b) = _two_cabinets()
+    data["cabinets"][0]["rows"][1]["next"] = {"kind": "fba14", "length_m": 15.0}
+    for module in data["modules"]:
+        del module["peer"], module["peer_length_m"]  # as version 1 stored it
+    new = couple_from_rows(normalize(data))
+    ends = {m["id"]: (m["peer"], m["peer_length_m"]) for m in new["modules"] if m["id"] in "ab"}
+    assert ends == {"a": ("b", 15.0), "b": ("a", 15.0)}
+    assert new["cabinets"][0]["rows"][1]["next"]["kind"] == ""
+    # two couplers in the garage: which one is meant is not clear, the note stays
+    extra = {**b, "id": "x", "slot": 5.0}
+    data["modules"].append(extra)
+    kept = couple_from_rows(normalize(data))
+    assert all(m["peer"] is None for m in kept["modules"])
+    assert kept["cabinets"][0]["rows"][1]["next"]["kind"] == "fba14"
+
+
+async def test_a_stored_installation_of_version_1_is_migrated(
+    hass: HomeAssistant, hass_storage
+) -> None:
+    data, _bus, _fsb, _couplers = _two_cabinets()
+    data["cabinets"][0]["rows"][1]["next"] = {"kind": "fba14", "length_m": 15.0}
+    for module in data["modules"]:
+        del module["peer"], module["peer_length_m"]
+    hass_storage[STORAGE_KEY] = {"version": 1, "minor_version": 1, "key": STORAGE_KEY, "data": data}
+    installation = await async_get_installation(hass)
+    assert {m["id"]: m["peer"] for m in installation.data["modules"] if m["id"] in "ab"} == {
+        "a": "b",
+        "b": "a",
+    }
+    assert installation.data["cabinets"][0]["rows"][1]["next"]["kind"] == ""
 
 
 def test_supply_sections_by_place_are_named_and_fall_back_to_ranges() -> None:

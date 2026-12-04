@@ -421,6 +421,7 @@ for (const lang of ["en", "de"]) {
     const passage = () => root.querySelector('#installation [data-bv-passage="c1"]');
     expect("between them the passage of the bus, from row to row", !!passage()?.querySelector('[data-bv-go="row|r3"]') && !!passage().querySelector('[data-bv-go="row|r4"]') && /FBA14.*14 m/.test(passage().textContent), true);
     expect("its couplers are marked", root.querySelectorAll("#installation .bvr-tile.coupled").length, 2);
+    expect("below their rails they say where they lead, changed at the device", /FBA14.*Garage/.test(root.querySelector('#installation [data-bv-rail="r3"] button.bvr-foot[data-bv-go="module|m_fba1"]')?.textContent) && !!root.querySelector('#installation [data-bv-rail="r4"] button.bvr-foot[data-bv-go="module|m_fba2"]') && !!passage().querySelector('[data-bv-go="module|m_fba1"]'), true);
     expect("one legend for all cabinets", root.querySelectorAll("#installation .bvr-legend").length, 1);
     expect("the FAM14 is the master tile, two TE wide", root.querySelector('#installation .bvr-tile.master[data-bv-go="module|m_fam"]')?.getAttribute("style").includes("span 4"), true);
     // editing in place: typed values survive a way elsewhere, a save changes only what was edited
@@ -460,13 +461,24 @@ for (const lang of ["en", "de"]) {
     type("row|r1", "name", "Top");
     await press('[data-bve="row|r1"] [data-bve-do="save"]');
     const savedRow = cabinetSaves().pop();
-    expect("a row is saved with the rest of its cabinet untouched", savedRow?.item.rows.length === 3 && savedRow.item.rows[0].name === "Top" && savedRow.item.rows[2].next.kind === "fba14", true);
-    await press('[data-bv-passage="c1"] [data-bve-open="link|r3"]');
-    await press('[data-bve="link|r3"] [data-bve-kind="cable"]');
-    type("link|r3", "length", "20");
-    await press('[data-bve="link|r3"] [data-bve-do="save"]');
+    expect("a row is saved with the rest of its cabinet untouched", savedRow?.item.rows.length === 3 && savedRow.item.rows[0].name === "Top" && savedRow.item.rows[1].next.kind === "bbv14", true);
+    await press('[data-bve-open="link|r1"]');
+    expect("a row is not offered the coupler as a way: that is said at the device", q('[data-bve="link|r1"] [data-bve-kind="fba14"]'), null);
+    await press('[data-bve="link|r1"] [data-bve-kind="cable"]');
+    type("link|r1", "length", "20");
+    await press('[data-bve="link|r1"] [data-bve-do="save"]');
     const linked = cabinetSaves().pop();
-    expect("the way to the next cabinet is changed at the passage", linked?.item.rows[2].next.kind === "cable" && linked.item.rows[2].next.length_m === 20, true);
+    expect("the way the bus goes on is changed below the rail", linked?.item.rows[0].next.kind === "cable" && linked.item.rows[0].next.length_m === 20, true);
+    await press('[data-bv-passage="c1"] [data-bv-go="module|m_fba1"]');
+    const couplerForm = () => root.querySelector("#installation aside.bv-drawer [data-bv-form]");
+    expect("the passage opens the coupler with its other end and the length", couplerForm()?.querySelector('[data-bvf="peer"] option[selected]')?.value === "m_fba2" && couplerForm().querySelector('[data-bvf="peer_length_m"]').value === "14", true);
+    // happy-dom reads a select parsed with a selected option as its second one: set what a browser shows
+    couplerForm().querySelectorAll("select").forEach((sel) => (sel.value = sel.querySelector("option[selected]")?.value ?? sel.options[0].value));
+    couplerForm().querySelector('[data-bvf="peer_length_m"]').value = "18,5";
+    await press('[data-bv-act="module-save"]');
+    const coupled = fake.sent.filter((m) => m.type === "enocean_eltako/installation/set" && m.kind === "module").pop();
+    expect("the coupling is saved with the coupler", coupled?.item.id === "m_fba1" && coupled.item.peer === "m_fba2" && coupled.item.peer_length_m === "18,5", true);
+    await press('[data-bv-act="close"]');
     await press('[data-bve-open="cab|c2"]');
     type("cab|c2", "name", "  ");
     const savesBefore2 = cabinetSaves().length;

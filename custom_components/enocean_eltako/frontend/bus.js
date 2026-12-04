@@ -22,6 +22,7 @@ const searchable = (parts) => {
   return `${text} \n ${text.replace(/(?<=[0-9a-f]{2})-(?=[0-9a-f]{2})/g, "")}`;
 };
 const typeKey = (type) => String(type ?? "").replace(/\s+/g, "").toUpperCase();
+const isCoupler = (m) => typeKey(m.type) === "FBA14"; // a bus coupler: one at each end of a cable
 const fmtNum = (n) => String(n).replace(".", ",");
 const watts = (text) => (/^\d{1,4}([.,]\d{1,3})?$/.test(String(text ?? "").trim()) ? Number(String(text).trim().replace(",", ".")) : null);
 
@@ -321,6 +322,9 @@ export const BUS_STYLE = `
     .installation .bv-viewbar .seg button { padding: 0 4px; }
     .installation .bv-viewbar > .chip { margin-left: 0; width: 100%; justify-content: center; }
   }
+  .installation .bv-pair { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; padding: 10px 12px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+  .installation .bv-pair p { grid-column: 1 / -1; margin: 0; }
+  @media (max-width: 560px) { .installation .bv-pair { grid-template-columns: minmax(0, 1fr); } }
   .installation .bv-find input { width: 100%; max-width: 420px; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); min-height: 38px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
   .installation .bv-find input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
   .installation .bv-hits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: calc(13px * var(--fs)); color: var(--muted); }
@@ -873,8 +877,25 @@ export const busView = {
     const used = mods.reduce((n, m) => n + this._bvTe(v, m) + (m.spacer_before ? 0.5 : 0), 0);
     const foreign = mods.filter((m) => OFF.includes(this._bvRole(v, m))).length;
     const goes = row.next?.kind ? B.busOn(B.next[row.next.kind], row.next.length_m) : B.busNone;
+    // a coupler says itself where it leads, and is changed at the device
+    const here = v.rows.get(row.id)?.cab;
+    const couplers = mods.filter(isCoupler);
+    const ways = couplers.map((m) => {
+      const other = v.byId.get(m.peer);
+      const there = other ? v.rows.get(other.row) : null;
+      let words = B.couplerAlone;
+      if (other) {
+        const links = v.checks.links ?? [];
+        const direction = links.some((l) => l.coupler === m.id) ? "to" : links.some((l) => l.coupler === other.id) ? "from" : "with";
+        words = `${B.couplerWay[direction](there ? `${there.cab.id === here?.id ? "" : `${there.cab.name}, `}${there.row.name}` : B.noPlace)}${m.peer_length_m != null ? `, ${B.about(fmtNum(m.peer_length_m))}` : ""}`;
+      }
+      return print ? `<div class="bvr-foot">↳ ${esc(words)}</div>` : `<button class="bvr-foot" data-bv-go="module|${esc(m.id)}">↳ ${esc(words)} <b>${esc(other ? B.atCoupler : B.couple)}</b></button>`;
+    }).join("");
+    // at the lowest rail of a cabinet that leads on by a coupler there is no second way to ask about
+    const last = here?.rows.at(-1)?.id === row.id;
+    const asked = foot && !(last && !row.next?.kind && couplers.some((m) => m.peer));
     // on paper only what is written down; on screen the line is the button that changes it
-    const next = print ? (row.next?.kind ? `<div class="bvr-foot">↳ ${esc(goes)}</div>` : "") : `${foot ? `<button class="bvr-foot" data-bve-open="link|${esc(row.id)}">↳ ${esc(goes)} <b>${esc(B.change)}</b></button>` : ""}${this._bvEditor(v, `link|${row.id}`)}`;
+    const next = print ? `${row.next?.kind ? `<div class="bvr-foot">↳ ${esc(goes)}</div>` : ""}${ways}` : `${ways}${asked ? `<button class="bvr-foot" data-bve-open="link|${esc(row.id)}">↳ ${esc(goes)} <b>${esc(B.change)}</b></button>` : ""}${this._bvEditor(v, `link|${row.id}`)}`;
     const cab = v.rows.get(row.id)?.cab;
     const devices = print || !cab ? "" : ` <button class="tag" data-in-rowdevices="${esc(`${cab.name} · ${row.name}`)}" title="${esc(this._t.inst.rowDevicesHint)}">→ ${esc(this._t.inst.views.all)}</button>`;
     return `<div class="bvr-row${this._in.bus.hl === row.id ? " hl" : ""}" data-bv-rail="${esc(row.id)}"><div class="bvr-label"><b>${esc(row.name)}</b><span class="isub">${esc(B.rowUse2(fmtNum(used), row.te, mods.length - foreign, foreign))}</span>${devices}${print ? "" : `<button class="bv-tbtn" data-bve-open="row|${esc(row.id)}" aria-label="${esc(`${row.name}: ${B.editRow}`)}">${esc(B.edit)}</button>`}</div>${print ? "" : this._bvEditor(v, `row|${row.id}`)}<div class="bvr-wrap"><div class="bvr-rail" style="--cols:${cols}">${items.join("")}</div></div>${next}</div>`;
@@ -901,7 +922,7 @@ export const busView = {
     const sections = (v.checks.supplies?.mode ?? "range") === "place" ? "" : `<p class="bv-note">${esc(B.bandsLater)}</p>`;
     // how the bus gets from one cabinet to the next, and the couplers that carry it
     const links = v.checks.links ?? [];
-    const coupled = new Set(links.filter((l) => l.kind === "fba14").flatMap((l) => [l.from_row, l.to_row]).flatMap((row) => v.data.modules.filter((m) => m.row === row && typeKey(m.type) === "FBA14").map((m) => m.id)));
+    const coupled = new Set(v.data.modules.filter((m) => isCoupler(m) && m.peer).map((m) => m.id));
     const passage = (l) => {
       const end = (id) => {
         const found = v.rows.get(id);
@@ -909,7 +930,7 @@ export const busView = {
       };
       const how = l.kind ? `${B.passage[l.kind]}${l.length_m != null ? `, ${B.about(fmtNum(l.length_m))}` : ""}` : B.passageOpen;
       // the editor sits under the rail it belongs to: a hidden cabinet is shown to change it
-      return `<div class="bv-passage${l.kind ? "" : " open"}" data-bv-passage="${esc(l.from_cabinet)}">${end(l.from_row)}<span aria-hidden="true">→</span>${end(l.to_row)}<span>· ${esc(how)}</span><button class="bv-tbtn" data-bve-open="link|${esc(l.from_row)}">${esc(B.change)}</button></div>`;
+      return `<div class="bv-passage${l.kind ? "" : " open"}" data-bv-passage="${esc(l.from_cabinet)}">${end(l.from_row)}<span aria-hidden="true">→</span>${end(l.to_row)}<span>· ${esc(how)}</span><button class="bv-tbtn" ${l.coupler ? `data-bv-go="module|${esc(l.coupler)}"` : `data-bve-open="link|${esc(l.from_row)}"`}>${esc(B.change)}</button></div>`;
     };
     const card = (c) => {
       if (!shown(c)) {
@@ -1079,6 +1100,7 @@ export const busView = {
       ${role === "master" ? `<dt>${esc(B.baseId)}</dt><dd class="mono">${esc(v.buses.find((b) => b.id === m.bus)?.base_id || "–")}</dd>` : ""}
       <dt>${esc(B.power)}</dt><dd>${role === "master" ? esc(this._bvMasterText(v, m, true)) : role === "supply" ? esc(B.delivers(fmtNum(watts(m.supply_watts) ?? typeInfo?.supply ?? 12))) : p.w != null ? `${esc(fmtNum(p.w))} W <span class="isub">${esc(p.from === "user" ? B.entered : B.fromTable)}</span>` : `<span class="tag warn">${esc(B.noValue)}</span>`}</dd>
       <dt>${esc(B.supply)}</dt><dd>${s ? this._bvL("supply", s.module ?? "", esc(this._bvSupplyName(v, s))) : "–"}${m.legacy_range ? ` <span class="tag">${esc(B.rangeBefore(m.legacy_range.replace("-", "–")))}</span>` : ""}</dd>
+      ${isCoupler(m) ? `<dt>${esc(B.peerRow)}</dt><dd>${v.byId.get(m.peer) ? `${this._bvL("module", m.peer, esc(this._bvPlace(v, v.byId.get(m.peer)) || B.noPlace))}${m.peer_length_m != null ? ` · ${esc(B.about(fmtNum(m.peer_length_m)))}` : ""}` : `<span class="tag warn">${esc(B.noPeerTag)}</span>`}</dd>` : ""}
       <dt>${esc(B.circuitFuse)}</dt><dd>${esc(m.circuit || "–")} · ${esc(m.fuse || "–")}</dd>
       ${m.installed ? `<dt>${esc(B.installed)}</dt><dd>${esc(m.installed)}</dd>` : ""}
       ${m.note ? `<dt>${esc(B.note)}</dt><dd>${esc(m.note)}</dd>` : ""}
@@ -1116,12 +1138,20 @@ export const busView = {
     const supplyFields = OFF.includes(role) ? "" : role === "supply" || role === "master" ? `${field("supply_watts", role === "master" ? B.masterWattsField : B.supplyWatts, m.supply_watts, `inputmode="decimal" placeholder="${esc(role === "master" ? B.masterWattsPh : fmtNum(this._bvType(v, m)?.supply ?? 12))}"`)}${role === "supply" ? field("legacy_range", B.rangeField, m.legacy_range, 'placeholder="1-126"') : ""}` : field("power", B.powerField, m.power, `inputmode="decimal" placeholder="${esc(this._bvType(v, m)?.power != null ? fmtNum(this._bvType(v, m).power) : "W")}"`);
     const addr = this._bvCount(v, m) ? field("first_address", B.firstAddress, m.first_address ?? "", `type="number" min="1" max="${ADDRESSES}" placeholder="1–${ADDRESSES}"`) : "";
     const found = m.row ? v.rows.get(m.row) : null;
+    let pair = "";
+    if (isCoupler(m)) {
+      // the other couplers of this bus; one already coupled elsewhere says so: choosing it frees that one
+      const others = this._bvOrder(v, v.data.modules.filter((x) => x.id !== m.id && x.bus === m.bus && isCoupler(x)));
+      const options = others.map((x) => `<option value="${esc(x.id)}"${x.id === m.peer ? " selected" : ""}>${esc([this._bvPlace(v, x) || B.noPlace, x.name].filter(Boolean).join(" · "))}${x.peer && x.peer !== m.id ? ` ${esc(B.peerTaken)}` : ""}</option>`).join("");
+      pair = `<div class="bv-pair"><label><span>${esc(B.peer)}</span><select data-bvf="peer"><option value="">${esc(B.noPeer)}</option>${options}</select></label>${field("peer_length_m", B.peerLength, m.peer_length_m ?? "", 'inputmode="decimal"')}<p class="isub">${esc(others.length ? B.peerHint : B.peerNone)}</p></div>`;
+    }
     return `<div class="bv-box edit" data-bv-form="${esc(isNew ? "new" : m.id)}"><h3>${esc(isNew ? B.newModule : B.edit)}</h3><div class="bv-form">
         <label><span>${esc(B.type)}</span><input data-bvf="type" list="bv-types" value="${esc(m.type)}" autocomplete="off" placeholder="FSR14-4x"><datalist id="bv-types">${types}</datalist></label>
         ${field("name", B.name, m.name)}
         <label><span>${esc(B.role)}</span><select data-bvf="role">${roles}</select></label>
         ${buses}
         <label class="wide"><span>${esc(B.cabinetRow)}</span><select data-bvf="row">${rowOptions}</select></label>
+        ${pair}
         ${field("slot", B.slotField, m.slot ?? "", `type="number" min="1" max="48" step="0.5"`)}
         ${field("te", B.widthField, m.te ?? "", `type="number" min="0.5" max="48" step="0.5" placeholder="${esc(fmtNum(this._bvTe(v, { ...m, te: null })))}"`)}
         ${addr}
@@ -1748,6 +1778,8 @@ export const busView = {
       fuse: text("fuse"),
       installed: text("installed"),
       note: text("note"),
+      peer: val("peer") ? val("peer").value || null : base.peer ?? null,
+      peer_length_m: val("peer_length_m") ? val("peer_length_m").value.trim() || null : base.peer_length_m ?? null,
     };
     const rows = [...form.querySelectorAll("[data-bvch]")];
     if (rows.length) {
@@ -1868,7 +1900,7 @@ export const busView = {
       const at = rows.findIndex((r) => r.id === id);
       body = `${field("name", B.rowName)}${field("te", B.rowTe, 'class="num" type="number" min="1" max="48" step="1"', "short")}<span>${button("up", `↑ ${B.up}`, "chip", at <= 0)} ${button("down", `↓ ${B.down}`, "chip", at >= rows.length - 1)}</span>${button("remove", B.rowRemove, "bv-tbtn danger")}`;
     } else {
-      const kinds = NEXT.map((k) => `<button type="button" data-bve-kind="${k}" aria-pressed="${x.kind === k}">${esc(k ? B.passage[k] : B.passageEnd)}</button>`).join("");
+      const kinds = NEXT.filter((k) => k !== "fba14" || open.was.kind === "fba14").map((k) => `<button type="button" data-bve-kind="${k}" aria-pressed="${x.kind === k}">${esc(k ? B.passage[k] : B.passageEnd)}</button>`).join("");
       const length = x.kind === "fba14" || x.kind === "cable" ? field("length", B.lengthM, 'class="num" type="number" min="0" max="1000" step="0.5"', "short") : "";
       body = `<span class="bve-field">${esc(B.rowNext)}<span class="seg" role="group" aria-label="${esc(B.rowNext)}">${kinds}</span></span>${length}`;
     }

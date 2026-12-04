@@ -156,6 +156,20 @@ def _clean_channel(raw: Any) -> dict[str, Any] | None:
     }
 
 
+def is_coupler(module: dict[str, Any]) -> bool:
+    """A bus coupler FBA14, by its type: written down "not on the bus" or taken from the catalog."""
+    return str(module.get("type", "")).replace(" ", "").upper() == "FBA14"
+
+
+def _length(value: Any) -> float | None:
+    """A cable length in metres, 0 to 1000; None when there is none or it does not fit."""
+    try:
+        length = round(float(str(value).replace(",", ".")), 1) if value not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+    return length if length is None or 0 <= length <= 1000 else None
+
+
 def _clean_module(raw: Any) -> dict[str, Any] | None:
     if not isinstance(raw, dict) or not raw.get("id"):
         return None
@@ -203,6 +217,9 @@ def _clean_module(raw: Any) -> dict[str, Any] | None:
         else "",
         "revision": _text(raw.get("revision"), TEXT["revision"]),
         "note": _text(raw.get("note"), TEXT["note"]),
+        # an FBA14 bus coupler: the one at the other end of its cable, and the cable's length
+        "peer": _text(raw.get("peer"), 32) or None,
+        "peer_length_m": _length(raw.get("peer_length_m")),
         "channels": sorted(channels.values(), key=lambda c: c["n"]),
     }
 
@@ -277,11 +294,42 @@ def normalize(raw: Any) -> dict[str, Any]:
             module["bus"] = buses[0]["id"] if buses else ""
         if module["row"] not in row_ids:
             module["row"], module["slot"] = None, None
+    _keep_couplings(modules)
     module_ids = {m["id"] for m in modules}
     for bus in buses:
         if bus["master"] not in module_ids:
             bus["master"] = None
     return {"buses": buses, "cabinets": cabinets, "modules": modules}
+
+
+def _keep_couplings(modules: list[dict[str, Any]]) -> None:
+    """A coupling holds when both ends are couplers of one bus that name each other."""
+    by_id = {m["id"]: m for m in modules}
+    for module in modules:
+        other = by_id.get(module.get("peer") or "")
+        if not (
+            other is not None
+            and other is not module
+            and other.get("peer") == module["id"]
+            and is_coupler(module)
+            and is_coupler(other)
+            and other["bus"] == module["bus"]
+        ):
+            module["peer"] = module["peer_length_m"] = None
+
+
+def couple(data: dict[str, Any], module: dict[str, Any]) -> None:
+    """A module as just saved names its coupler (or none): the other end is told the same, and
+    whoever was coupled to one of the two before is free again."""
+    peer = module.get("peer")
+    for other in data["modules"]:
+        if other["id"] == module["id"]:
+            continue
+        if other["id"] == peer:
+            other["peer"], other["peer_length_m"] = module["id"], module.get("peer_length_m")
+        elif other.get("peer") in (module["id"], peer) and other.get("peer") is not None:
+            other["peer"] = other["peer_length_m"] = None
+    _keep_couplings(data["modules"])
 
 
 # ---- places ------------------------------------------------------------------------------------
@@ -415,6 +463,18 @@ def check_module(data: dict[str, Any], raw: dict[str, Any]) -> tuple[dict[str, A
         return None, "invalid_te"
     if raw.get("first_address") not in (None, "") and module["first_address"] is None:
         return None, "invalid_address"
+    if raw.get("peer_length_m") not in (None, "") and module["peer_length_m"] is None:
+        return None, "invalid_length"
+    if not is_coupler(module):
+        module["peer"] = module["peer_length_m"] = None
+    elif module["peer"] is not None:
+        other = next((m for m in data["modules"] if m["id"] == module["peer"]), None)
+        if other is None or other["id"] == module["id"] or not is_coupler(other):
+            return None, "invalid_peer"
+        if other["bus"] != module["bus"]:
+            return None, "invalid_peer"
+    else:
+        module["peer_length_m"] = None
     if len(raw.get("channels") or []) > MAX_CHANNELS or len(module["channels"]) != len(
         raw.get("channels") or []
     ):
@@ -942,6 +1002,7 @@ def remove_module(data: dict[str, Any], module_id: str) -> dict[str, Any] | None
     if module is None:
         return None
     data["modules"] = [m for m in data["modules"] if m["id"] != module_id]
+    _keep_couplings(data["modules"])
     for bus in data["buses"]:
         if bus["master"] == module_id:
             bus["master"] = None

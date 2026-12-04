@@ -20,6 +20,7 @@ from .installation_data import (
     _span,
     address_count,
     channel_address,
+    is_coupler,
     legacy_range,
     power_of,
     role,
@@ -71,24 +72,75 @@ def bus_order(data: dict[str, Any], modules: list[dict[str, Any]]) -> list[dict[
     return sorted(placed, key=lambda m: (*position[m["row"]], m["slot"]))
 
 
+def _coupling(
+    rows: dict[str, tuple[dict[str, Any], dict[str, Any]]],
+    couplers: dict[str, dict[str, Any]],
+    before: list[str],
+    cabinet_id: str,
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """The coupler pair leading from a cabinet before (the nearest first) into this one."""
+    found = []
+    for into in couplers.values():
+        out = couplers.get(into.get("peer") or "")
+        if out is None or rows[into["row"]][0]["id"] != cabinet_id:
+            continue
+        origin = rows[out["row"]][0]["id"]
+        if origin in before:
+            found.append((before.index(origin), out, into))
+    if not found:
+        return None
+    _, out, into = max(found, key=lambda x: x[0])
+    return out, into
+
+
+def _coupler_checks(modules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Bus couplers that do not say which coupler is at the other end of their cable."""
+    alone = [_module(m) for m in modules if is_coupler(m) and not m.get("peer")]
+    return [_item("warning", "coupler_unpaired", alone, count=len(alone))] if alone else []
+
+
 def cabinet_links(data: dict[str, Any], modules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """How a bus gets from one cabinet to the next, in bus order.
 
-    It leaves a cabinet at the lowest row, from its last bus device on, that says how the bus
-    goes on (the row of a bus coupler may hold no bus device itself), and enters the next one at
-    the row of its first bus device. kind is "" when that is not written down.
+    A cabinet is on the bus with a bus device in it or with a bus coupler FBA14, whatever role it
+    was written down with. Where a coupler of the cabinet reached next is coupled to one of a
+    cabinet before it (the one right before comes first), the bus passes there. Else it leaves
+    the cabinet before at the lowest row, from its last device on, that says how it goes on, and
+    enters at the row of the first device. kind is "" when neither is written down.
     """
     rows = rows_by_id(data)
-    on_bus = [m for m in bus_order(data, modules) if role(m) not in ("foreign", "accessory")]
-    spans: list[tuple[dict[str, Any], str, str]] = []  # cabinet, first and last row with a device
+    on_bus = [
+        m
+        for m in bus_order(data, modules)
+        if role(m) not in ("foreign", "accessory") or is_coupler(m)
+    ]
+    spans: list[tuple[dict[str, Any], str, str]] = []  # cabinet, first and last row on the bus
     for module in on_bus:
         cabinet = rows[module["row"]][0]
         if spans and spans[-1][0]["id"] == cabinet["id"]:
             spans[-1] = (cabinet, spans[-1][1], module["row"])
         else:
             spans.append((cabinet, module["row"], module["row"]))
+    couplers = {m["id"]: m for m in on_bus if is_coupler(m)}
     links = []
-    for (cabinet, _, last), (following, first, _) in zip(spans, spans[1:], strict=False):
+    for index, ((cabinet, _, last), (following, first, _)) in enumerate(
+        zip(spans, spans[1:], strict=False)
+    ):
+        pair = _coupling(rows, couplers, [s[0]["id"] for s in spans[: index + 1]], following["id"])
+        if pair is not None:
+            out, into = pair
+            links.append(
+                {
+                    "from_cabinet": rows[out["row"]][0]["id"],
+                    "from_row": out["row"],
+                    "to_cabinet": following["id"],
+                    "to_row": into["row"],
+                    "kind": "fba14",
+                    "length_m": out["peer_length_m"],
+                    "coupler": out["id"],
+                }
+            )
+            continue
         start = next(i for i, row in enumerate(cabinet["rows"]) if row["id"] == last)
         below = cabinet["rows"][start:]
         exit_row = next((r for r in reversed(below) if (r.get("next") or {}).get("kind")), below[0])
@@ -268,7 +320,9 @@ def run_checks(
         found = _bus_checks(data, bus, devices, loaded, result["unassigned"])
         if observed and bus["id"] in observed:
             found["items"] += _observed_checks(data, bus, observed[bus["id"]])
-        found["links"] = cabinet_links(data, [m for m in data["modules"] if m["bus"] == bus["id"]])
+        on_this = [m for m in data["modules"] if m["bus"] == bus["id"]]
+        found["items"] += _coupler_checks(on_this)
+        found["links"] = cabinet_links(data, on_this)
         result["buses"][bus["id"]] = found
     return result
 
@@ -533,8 +587,14 @@ def _rail_checks(
     for module in order:
         if module["row"] not in used_rows:
             used_rows.append(module["row"])
-    for row_id in used_rows[:-1]:
+    # a row the bus leaves its cabinet from by a coupled FBA14 needs no word about it
+    coupled = {
+        m["row"] for m in modules if is_coupler(m) and m.get("peer") and m.get("row") in rows
+    }
+    for row_id, following in zip(used_rows, used_rows[1:], strict=False):
         cabinet, row = rows[row_id]
+        if row_id in coupled and rows[following][0]["id"] != cabinet["id"]:
+            continue
         if not (row.get("next") or {}).get("kind"):
             items.append(
                 _item(
