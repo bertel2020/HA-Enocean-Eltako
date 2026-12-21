@@ -85,9 +85,12 @@ Supported gateways and how they connect are listed in [devices.md](devices.md).
   host and port. A MGW-ETH and the Device Proxy's gateways are found automatically and show up as
   discovered; a MGW-ETH that gets a new IP address is updated by itself.
 - **FGW14-USB** (Eltako bus of the series 14): see [Eltako bus with the FGW14-USB](#eltako-bus-with-the-fgw14-usb).
-  A FAM14 is the bus master and has no connection of its own to the computer; it needs a
-  gateway entry only when it is reached through an interface of its own. Gateways on the same
-  bus form a bus group with failover.
+  The FAM14 is the bus master and has a mini USB port of its own, which the PCT14 uses as well.
+  It needs no gateway entry for normal operation; you can add it on that port as the gateway
+  **Eltako FAM14** (you enter the base ID by hand). Gateways on the same bus form a bus group
+  with failover. Next to another bus gateway the FAM14 is connected only when needed and
+  released 5 minutes after the last send. Only one program can use the port at a time: disable
+  the entry before using the PCT14 while it is connected.
 - **Swapping a gateway:** the gateway's menu → **Reconfigure** first asks how the new gateway is
   connected: **through the Device Proxy app** (host and status port of the app, then the app's
   gateway by port) or **connected directly** (model, then USB port or network address).

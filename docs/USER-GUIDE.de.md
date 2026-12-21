@@ -91,9 +91,13 @@ Base-ID. Welche Gateways unterstützt sind und wie sie angebunden werden, steht 
   Host und Port angelegt. Ein MGW-ETH und die Gateways des Device Proxy werden automatisch
   gefunden und erscheinen als entdeckt; ein MGW-ETH mit neuer IP-Adresse wird selbst angepasst.
 - **FGW14-USB** (Eltako-Bus der Baureihe 14): siehe [Eltako-Bus mit dem FGW14-USB](#eltako-bus-mit-dem-fgw14-usb).
-  Der FAM14 ist der Bus-Master und hat keine eigene Verbindung zum Rechner; er braucht nur
-  dann einen Gateway-Eintrag, wenn er über eine eigene Schnittstelle erreichbar ist. Gateways
-  am selben Bus bilden eine Bus-Gruppe mit Failover.
+  Der FAM14 ist der Bus-Master und hat einen eigenen Mini-USB-Port, über den auch das PCT14
+  arbeitet. Für den Betrieb braucht er keinen Gateway-Eintrag; du kannst ihn an diesem Port aber
+  als Gateway **Eltako FAM14** anlegen (die Base-ID trägst du von Hand ein). Gateways am selben
+  Bus bilden eine Bus-Gruppe mit Failover. Neben einem anderen Bus-Gateway wird der FAM14 nur bei
+  Bedarf verbunden und 5 Minuten nach dem letzten Senden wieder freigegeben. Den Port kann immer
+  nur ein Programm nutzen: Deaktiviere den Eintrag, bevor du das PCT14 benutzt und er verbunden
+  ist.
 - **Gateway tauschen:** Menü des Gateways → **Neu konfigurieren** fragt zuerst, wie das
   neue Gateway angeschlossen ist: **über die App Device Proxy** (Host und Status-Port der App,
   dann das Gateway der App nach Port) oder **direkt angeschlossen** (Modell, dann USB-Port oder
