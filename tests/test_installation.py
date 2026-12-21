@@ -1233,3 +1233,110 @@ def test_a_long_place_text_is_cut_for_the_notes_copy(monkeypatch: pytest.MonkeyP
     fake = SimpleNamespace(data={}, _notes=lambda entry_id: notes)
     installation.Installation._mirror(fake, None, delete_manual=True)
     assert written and written[0]["location"] == "K" * FIELDS["location"]
+
+
+def _found(address, channels, model, *matches):
+    return {"address": address, "channels": channels, "model": model, "matches": list(matches)}
+
+
+def _match(n, key, **fields):
+    return {"n": n, "entry_id": "gw1", "device_key": key, **fields}
+
+
+def _bus_data(*modules):
+    return normalize(
+        {
+            "buses": [{"id": "b1", "access": []}],
+            "modules": [{"bus": "b1", **m} for m in modules],
+        }
+    )
+
+
+def test_what_was_read_is_documented_with_the_devices_at_its_addresses() -> None:
+    from custom_components.enocean_eltako.installation_data import document_inventory
+
+    data = _bus_data({"id": "m1", "type": "FSB14", "first_address": 9})
+    result = document_inventory(
+        data,
+        "b1",
+        [
+            _found(1, 4, "FSR14-4x", _match(1, "a", location="Keller"), _match(3, "c")),
+            _found(9, 2, "FSB14"),  # documented already
+            _found(126, 2, "FSB14"),  # beyond the last address: cannot be documented
+            _found(20, 1, ""),
+        ],
+    )
+    assert result == {"added": 2, "completed": 0, "skipped": 1, "documented": 1}
+    four = next(m for m in data["modules"] if m["first_address"] == 1)
+    assert four["type"] == "FSR14-4x"
+    assert [(c["n"], c["device_key"]) for c in four["channels"]] == [
+        (1, "a"),
+        (2, None),
+        (3, "c"),
+        (4, None),
+    ]
+    assert four["legacy_location"] == ""  # the devices say different places
+    assert next(m for m in data["modules"] if m["first_address"] == 20)["type"] == ""
+
+
+def test_modules_that_hold_the_devices_get_the_address_and_are_joined() -> None:
+    from custom_components.enocean_eltako.installation_data import document_inventory
+
+    def channel(n, key, **fields):
+        return {"n": n, "entry_id": "gw1", "device_key": key, **fields}
+
+    data = _bus_data(
+        {"id": "m1", "channels": [channel(1, "b", feedback_id="00000002")]},
+        {"id": "m2", "note": "keep me", "channels": [channel(1, "a", name="Diele")]},
+    )
+    found = [_found(1, 4, "FSR14-4x", _match(1, "a"), _match(2, "b"))]
+    assert document_inventory(data, "b1", found)["completed"] == 1
+    (module,) = data["modules"]
+    assert (module["id"], module["note"], module["first_address"]) == ("m2", "keep me", 1)
+    assert module["channels"][0]["name"] == "Diele"
+    assert module["channels"][1]["feedback_id"] == "00000002"
+
+
+@pytest.mark.parametrize(
+    "modules",
+    [
+        # two modules the user wrote something down for
+        [
+            {"id": "m1", "note": "x", "channels": [{"n": 1, "entry_id": "gw1", "device_key": "a"}]},
+            {"id": "m2", "note": "y", "channels": [{"n": 1, "entry_id": "gw1", "device_key": "b"}]},
+        ],
+        # a channel only written down, which renumbering would lose
+        [
+            {
+                "id": "m1",
+                "channels": [{"n": 1, "entry_id": "gw1", "device_key": "a"}, {"n": 2, "name": "x"}],
+            }
+        ],
+        # a device that is not at these addresses
+        [
+            {
+                "id": "m1",
+                "channels": [
+                    {"n": 1, "entry_id": "gw1", "device_key": "a"},
+                    {"n": 2, "entry_id": "gw1", "device_key": "z"},
+                ],
+            }
+        ],
+        # an address already, somewhere else
+        [
+            {
+                "id": "m1",
+                "first_address": 60,
+                "channels": [{"n": 1, "entry_id": "gw1", "device_key": "a"}],
+            }
+        ],
+    ],
+)
+def test_nothing_documented_is_changed_where_it_does_not_fit(modules) -> None:
+    from custom_components.enocean_eltako.installation_data import document_inventory
+
+    data = _bus_data(*modules)
+    before = repr(data)
+    found = [_found(1, 4, "FSR14-4x", _match(1, "a"), _match(2, "b"))]
+    assert document_inventory(data, "b1", found)["skipped"] == 1
+    assert repr(data) == before

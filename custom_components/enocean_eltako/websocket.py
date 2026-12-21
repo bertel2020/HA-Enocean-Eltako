@@ -132,6 +132,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_installation_move_cabinet)
     websocket_api.async_register_command(hass, ws_installation_listen)
     websocket_api.async_register_command(hass, ws_installation_read_fam14)
+    websocket_api.async_register_command(hass, ws_installation_document_fam14)
     async_setup_takeover_websocket(hass)
 
 
@@ -1549,6 +1550,25 @@ async def ws_installation_remove(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): "enocean_eltako/installation/document_fam14",
+        vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_installation_document_fam14(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Document what was read through the FAM14 and is not documented yet."""
+    installation = await async_get_installation(hass)
+    if (result := installation.document_fam14(msg["bus_id"])) is None:
+        connection.send_error(msg["id"], "not_found", "nothing was read on this bus")
+        return
+    connection.send_result(msg["id"], {**installation.payload(), "result": result})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): "enocean_eltako/installation/move",
         vol.Required("module_id"): vol.All(str, vol.Length(min=1, max=32)),
         vol.Required("direction"): vol.In([-1, 1]),
@@ -1703,6 +1723,15 @@ async def ws_installation_read_fam14(
         connection.send_message(websocket_api.event_message(msg["id"], event))
 
     async def run() -> None:
+        # The FAM14 executes no radio command while its bus is locked, whichever gateway sends
+        # it: the other gateways hold theirs back too (exclusive() does it for the bus group).
+        others = [
+            e.runtime_data.queue
+            for e in hass.config_entries.async_loaded_entries(DOMAIN)
+            if e.runtime_data.bus is None or e.runtime_data.bus.group is not group
+        ]
+        for queue in others:
+            queue.pause()
         try:
             async with group.exclusive(entry.entry_id) as gateway:
                 inventory = await read_bus(
@@ -1723,6 +1752,9 @@ async def ws_installation_read_fam14(
         else:
             installation.record_fam14(msg["bus_id"], inventory)
             send({"type": "done", **installation.payload()})
+        finally:
+            for queue in others:
+                queue.resume()
 
     # the result first, so events never come before it
     connection.send_result(msg["id"])

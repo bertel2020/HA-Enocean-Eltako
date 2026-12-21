@@ -263,7 +263,6 @@ export const BUS_STYLE = `
   .installation .bv-list td.bv-place { min-width: 150px; }
   .installation details.bv-colmenu label:has(input:disabled) { opacity: .6; cursor: default; }
   .installation label.bv-optin { display: flex; gap: 8px; align-items: center; font-size: calc(13px * var(--fs)); }
-  .installation label.bv-optin input { width: auto; margin: 0; }
   .installation .bv-cab.hl { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
   .installation .bv-tbtn { font: inherit; font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--accent); background: none; border: 0; border-radius: 8px; padding: 4px 10px; min-height: 28px; cursor: pointer; }
   .installation .bv-tbtn:hover { background: var(--accent-soft); }
@@ -1272,7 +1271,7 @@ export const busView = {
       const m = at.get(d.address);
       const as = m
         ? `${this._bvL("module", m.id, esc(m.name || m.type))}${d.model && m.type !== d.model ? ` <span class="tag warn">${esc(F.otherType(m.type))}</span>` : ""}`
-        : `<span class="tag warn">${esc(B.notDocumented)}</span> <button class="chip small" data-bv-docaddr="${esc(d.address)}" data-bv-doctype="${esc(types.has(d.model) ? d.model : "")}">${esc(B.document)}</button>`;
+        : `${d.matches?.length ? `${esc(d.matches.map((x) => x.name).join(", "))} ` : ""}<span class="tag warn">${esc(B.notDocumented)}</span> <button class="chip small" data-bv-docaddr="${esc(d.address)}" data-bv-doctype="${esc(types.has(d.model) ? d.model : "")}">${esc(B.document)}</button>`;
       const last = d.address + Math.max(d.channels, 1) - 1;
       return `<tr><td class="mono">${esc(last > d.address ? `${d.address}–${last}` : d.address)}</td><td>${esc(d.model || F.unknown)} <span class="isub mono">${esc(d.code)}</span></td><td class="bv-hide-s">${esc(d.version)}</td><td>${as}</td></tr>`;
     }).join("");
@@ -1280,7 +1279,12 @@ export const busView = {
       ? `<span class="tag ok">${esc(F.baseMatches)}</span>`
       : `<button class="chip small" data-bv-takebase="${esc(seen.base_id)}">${esc(B.take)}</button>`;
     const ago = this._t.ago(Math.max(0, Math.round(this._now() / 1000 - seen.time)));
-    return `${control}<div class="bv-box"><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
+    const open = seen.devices.filter((d) => !at.has(d.address));
+    const all = open.length
+      ? `<div class="bv-bar"><button class="chip" data-bv-act="fam-document">${esc(F.documentAll(open.length))}</button><span class="isub">${esc(F.inHa(open.filter((d) => d.matches?.length).length))}</span></div>`
+      : "";
+    const done = state.famDone ? `<p class="bv-note" role="status">${esc(F.documented(state.famDone))}</p>` : "";
+    return `${control}<div class="bv-box"><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}${all}${done}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
   },
 
   async _bvFamRead() {
@@ -1288,7 +1292,7 @@ export const busView = {
     const bus = this._bv().bus;
     if (!bus || !state.famOk || state.fam) return;
     const run = { address: 0, found: 0 };
-    Object.assign(state, { fam: run, famError: "" });
+    Object.assign(state, { fam: run, famError: "", famDone: null });
     const fail = (code) => {
       const errors = this._t.inst.busv.fam.errors;
       state.famError = errors[code] ?? errors.other;
@@ -1315,6 +1319,21 @@ export const busView = {
       fail(err?.code);
       this._renderInstallation();
     }
+  },
+
+  async _bvFamDocument() {
+    const F = this._t.inst.busv.fam;
+    const bus = this._bv().bus;
+    if (!bus || !(await this._bvAsk({ title: F.documentTitle, text: F.documentText, ok: F.documentOk, cancel: this._t.inst.busv.cancel }))) return;
+    const state = this._in.bus;
+    try {
+      const res = await this._hass.callWS({ type: "enocean_eltako/installation/document_fam14", bus_id: bus.id });
+      Object.assign(this._in.doc, { installation: res.installation, installation_checks: res.checks, installation_fam14: res.fam14, installation_fam14_gateways: res.fam14_gateways });
+      Object.assign(state, { famDone: res.result, famError: "" });
+    } catch (err) {
+      state.famError = F.errors.other;
+    }
+    this._renderInstallation();
   },
 
   async _bvFamStop() {
@@ -1854,6 +1873,7 @@ export const busView = {
     else if (act === "listen-stop") this._bvStopListen();
     else if (act === "fam-read") this._bvFamRead();
     else if (act === "fam-stop") this._bvFamStop();
+    else if (act === "fam-document") this._bvFamDocument();
     else if (act === "arrange") {
       Object.assign(state, { arrange: !state.arrange, error: "" });
       this._renderInstallation();

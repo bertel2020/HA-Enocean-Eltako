@@ -140,12 +140,15 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 3. **Anlage → Geräte → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
    wählen.
 
-Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und Home Assistant
-hält seine Befehle an den Bus zurück, bis das Lesen beendet ist. Geschrieben wird nichts. Ein
+Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und alle Gateways der Integration halten ihre Befehle zurück, bis das Lesen beendet ist. Geschrieben wird nichts. Ein
 Abbruch gibt den Bus frei. Reißt die Verbindung zum FAM14 dabei ab, wird die Freigabe bei der
-nächsten Verbindung nachgeholt; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt bis
-zum Neustart von Home Assistant erhalten; Base-ID und fehlende Geräte kommen nur auf deinen Klick
-in die Dokumentation. Welche Sender in einem Gerät eingelernt sind, wird noch nicht gelesen.
+nächsten Verbindung nachgeholt; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt auch
+nach einem Neustart erhalten; Base-ID und fehlende Geräte kommen nur auf deinen Klick in die
+Dokumentation. Ein Gerät in Home Assistant, dessen ID die Base-ID des FAM14 plus Adresse ist, steht
+in der Zeile dieser Adresse. **Alle dokumentieren** legt an, was noch nicht dokumentiert ist, mit
+Typ, Adresse und diesen Geräten; ein ohne Adresse dokumentiertes Gerät bekommt sie. Nichts
+Dokumentiertes wird entfernt oder überschrieben; was nicht passt, wird übersprungen und gezählt.
+Welche Sender in einem Gerät eingelernt sind, wird noch nicht gelesen.
 
 Eltako veröffentlicht dieses Protokoll nicht; die verwendeten Fakten stammen aus dem Quellcode von
 [eltako14bus](https://github.com/grimmpp/eltako14bus), Code wurde nicht übernommen.

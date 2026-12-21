@@ -132,12 +132,14 @@ devices on the bus (address, number of channels, type, version).
 3. Open **Installation → Devices → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
 
-While it reads, the bus is locked: no radio command is executed, and Home Assistant holds its
-commands to the bus back until the reading has ended. Nothing is written to the bus. Stopping
+While it reads, the bus is locked: no radio command is executed, and all gateways of the integration hold their commands back until the reading has ended. Nothing is written to the bus. Stopping
 the reading unlocks the bus. If the connection to the FAM14 is lost meanwhile, the unlock is sent
-again at the next connection; if the LEDs stay green, restart the FAM14. The result is kept until
-Home Assistant restarts; the base ID and missing devices go into the documentation only when
-you choose so. Which senders are taught into a device is not read yet.
+again at the next connection; if the LEDs stay green, restart the FAM14. The result is kept across restarts;
+the base ID and missing devices go into the documentation only when you choose so. A device in Home
+Assistant whose ID is the base ID of the FAM14 plus the address is shown in the row of that address.
+**Document all** adds what is not documented yet, with type, address and these devices; a device
+documented without an address gets it. Nothing documented is removed or overwritten; what does not
+fit is skipped and counted. Which senders are taught into a device is not read yet.
 
 Eltako does not publish this protocol; the facts used were observed in the source of
 [eltako14bus](https://github.com/grimmpp/eltako14bus), no code was taken over.

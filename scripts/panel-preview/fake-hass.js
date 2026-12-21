@@ -47,7 +47,7 @@ const device = (o) => ({ signal: null, follows: [], category: "lighting", group:
 // ?fam14 shows "Read from the FAM14"; what it "reads" is made up
 const famRead = () => ({ b1: { time: Date.now() / 1000 - 3, base_id: "FF-9A-1C-80", version: "1.1", silent: 0, devices: [
   { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5" },
-  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1" },
+  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1", matches: [{ n: 1, entry_id: "gw1", device_key: "sub2", name: "Dimmer Flur" }] },
   { address: 90, channels: 1, model: "", code: "99990000", version: "0.0" },
 ] } });
 
@@ -143,6 +143,8 @@ export function fakeHass(params = new URLSearchParams()) {
     callWS: async (msg) => {
       sent.push(msg);
       switch (msg.type) {
+        case "enocean_eltako/installation/document_fam14":
+          return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" }, result: { added: 2, completed: 0, skipped: 0, documented: 1 } };
         case "enocean_eltako/gateways":
           return gateways;
         case "enocean_eltako/device_details": {

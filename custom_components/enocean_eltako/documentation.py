@@ -267,7 +267,7 @@ def collect(hass: HomeAssistant) -> dict[str, Any]:
         "installation_checks": installation.checks() if installation else None,
         # what the bus view heard when asked to read the bus (experimental, not exported data)
         "installation_observed": installation.observed if installation else {},
-        "installation_fam14": installation.fam14_read if installation else {},
+        "installation_fam14": installation.fam14() if installation else {},
         "installation_fam14_gateways": installation.fam14_gateways() if installation else {},
         "bus_types": TYPES,
         "version": VERSION,

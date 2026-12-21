@@ -6,7 +6,11 @@
 
 ### Neu
 
-- **Den Bus über den FAM14 lesen (experimentell, nicht mit einem FAM14 geprüft):** mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach der Base-ID und den Geräten am Bus und zeigt sie neben der Dokumentation; Base-ID und fehlende Geräte werden nur auf deinen Klick übernommen. Der Bus ist so lange gesperrt, geschrieben wird nichts.
+- **Den Bus über den FAM14 lesen (experimentell, nicht mit einem FAM14 geprüft):** mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach der Base-ID und den Geräten am Bus und zeigt sie neben der Dokumentation und den Home-Assistant-Geräten an diesen Adressen; Base-ID und fehlende Geräte werden nur auf deinen Klick übernommen, einzeln oder alle auf einmal. Das Ergebnis übersteht einen Neustart. Der Bus ist so lange gesperrt, alle Gateways halten ihre Befehle zurück, geschrieben wird nichts.
+
+### Behoben
+
+- **Bus-Dokumentation:** wird ein Gerät mit einem Bus-Gerät verknüpft, bleiben Adresse, Rückmelde-ID, Leistung und Ort aus seiner Notiz erhalten, wo das Bus-Gerät nichts davon hat.
 
 ## 1.19.0 - 2026-12-04
 

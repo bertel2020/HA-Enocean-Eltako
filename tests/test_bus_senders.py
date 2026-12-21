@@ -441,3 +441,105 @@ async def test_a_bus_left_locked_is_unlocked_and_errors_reach_the_panel(
     await client.send_json({"id": 1, **msg, "opt_in": True})
     assert (await client.receive_json())["success"]
     assert (await client.receive_json())["event"] == {"type": "failed", "code": "other"}
+
+
+@pytest.mark.parametrize(
+    "bus",
+    [
+        (
+            (
+                _subentry("switch", "FF-9A-1C-81", "Licht Diele"),  # read base ID + address 1
+                _subentry("switch", "FF-9A-1C-87", "Licht Bad"),  # + 7
+            ),
+            (),
+        )
+    ],
+    indirect=True,
+)
+async def test_what_was_read_is_matched_kept_and_documented(
+    hass: HomeAssistant, bus, request, hass_ws_client, hass_storage, monkeypatch
+) -> None:
+    from custom_components.enocean_eltako.installation import (
+        FAM14_STORAGE_KEY,
+        Installation,
+        async_get_installation,
+    )
+
+    from .fake_bus import FakeBus
+
+    e_fgw, e_fam = bus
+    radio = await FakeGateway(Protocol.ESP2).start()
+    other = MockConfigEntry(
+        domain=DOMAIN,
+        title="Funk",
+        unique_id="FF-BB-00-00",
+        data={
+            "model": "fam_usb",
+            "device": {"type": "tcp", "host": "127.0.0.1", "port": radio.port},
+            "base_id": "FF-BB-00-00",
+        },
+    )
+    other.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(other.entry_id)
+    await hass.async_block_till_done()
+
+    key = "FF-9A-1C-81"
+    notes = e_fgw.runtime_data.hub.notes.get(e_fgw.entry_id)
+    notes.set_fields(key, {"location": "Keller", "feedback_id": "00000001"})
+    simulated = FakeBus()
+    held: list[bool] = []
+
+    async def bus_request(raw, match, timeout):
+        held.append(not other.runtime_data.queue._running.is_set())
+        return await simulated.request(raw, match, timeout)
+
+    monkeypatch.setattr(e_fam.runtime_data.gateway, "bus_request", bus_request)
+    installation = await async_get_installation(hass)
+    documented, _ = installation.set_bus(
+        {"name": "Bus", "access": [{"entry_id": e_fam.entry_id, "via": "wired"}]}
+    )
+    assert documented is not None
+    bus_id = documented["id"]
+    client = await hass_ws_client(hass)
+    command = "enocean_eltako/installation/document_fam14"
+    await client.send_json({"id": 1, "type": command, "bus_id": bus_id})
+    assert (await client.receive_json())["error"]["code"] == "not_found"  # nothing read yet
+
+    msg = {"type": "enocean_eltako/installation/read_fam14", "bus_id": bus_id, "opt_in": True}
+    await client.send_json({"id": 2, **msg})
+    assert (await client.receive_json())["success"]
+    while (event := (await client.receive_json())["event"])["type"] == "progress":
+        pass
+    four, two = event["fam14"][bus_id]["devices"]
+    assert [(x["n"], x["device_key"]) for x in four["matches"]] == [(1, key)]
+    assert [x["device_key"] for x in two["matches"]] == ["FF-9A-1C-87"]
+    assert held and all(held)
+    assert other.runtime_data.queue._running.is_set()
+
+    await client.send_json({"id": 3, "type": command, "bus_id": bus_id})
+    result = (await client.receive_json())["result"]
+    assert result["result"]["added"] + result["result"]["completed"] == 2
+    modules = {m["first_address"]: m for m in result["installation"]["modules"]}
+    assert modules[1]["type"] == "FSR14-4x" and modules[7]["type"] == "FSB14"
+    have = notes.device(key)
+    assert (have["bus_address"], have["feedback_id"], have["location"]) == (
+        "1",
+        "00000001",
+        "Keller",
+    )
+    await client.send_json({"id": 4, "type": command, "bus_id": bus_id})
+    assert (await client.receive_json())["result"]["result"]["documented"] == 2
+
+    # the reading outlives a restart, and goes with its bus
+    await installation._fam14_store.async_save(installation.fam14_read)
+    assert bus_id in hass_storage[FAM14_STORAGE_KEY]["data"]
+    again = Installation(hass)
+    await again.async_load()
+    assert again.fam14_read[bus_id]["base_id"] == "FF-9A-1C-80"
+    for module in list(installation.data["modules"]):
+        installation.remove_module(module["id"])
+    assert installation.remove_bus(bus_id) == ""
+    assert installation.fam14_read == {}
+
+    await hass.config_entries.async_unload(other.entry_id)
+    await radio.stop()

@@ -6,7 +6,11 @@
 
 ### New
 
-- **Read the bus through the FAM14 (experimental, not checked with a FAM14):** with a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on the bus and shows them next to the documentation; base ID and missing devices are taken over only when you choose so. The bus is locked meanwhile and nothing is written.
+- **Read the bus through the FAM14 (experimental, not checked with a FAM14):** with a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on the bus and shows them next to the documentation and the Home Assistant devices at these addresses; base ID and missing devices are taken over only when you choose so, one by one or all at once. The result survives a restart. The bus is locked meanwhile, all gateways hold their commands back and nothing is written.
+
+### Fixed
+
+- **Bus documentation:** linking a device to a bus device no longer empties the address, feedback ID, power or place noted for the device where the bus device has none.
 
 ## 1.19.0 - 2026-12-04
 

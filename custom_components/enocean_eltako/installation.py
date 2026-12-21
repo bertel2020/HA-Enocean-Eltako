@@ -36,6 +36,7 @@ from .installation_data import (
     check_cabinet,
     check_module,
     couple,
+    document_inventory,
     empty,
     ensure_master,
     is_coupler,
@@ -56,6 +57,8 @@ from .protocol.models import MODELS
 
 STORAGE_VERSION = 2  # 2: the FBA14 bus couplers name each other
 STORAGE_KEY = f"{DOMAIN}.installation"
+# the last reading through a FAM14 per bus: what was read, not what the user documents
+FAM14_STORAGE_KEY = f"{DOMAIN}.fam14"
 DATA_INSTALLATION: HassKey[Installation] = HassKey(f"{DOMAIN}_installation")
 _LOCK: HassKey[asyncio.Lock] = HassKey(f"{DOMAIN}_installation_lock")
 # the catalog of the series 14 as the panel gets it
@@ -124,10 +127,12 @@ class Installation:
         self.data: dict[str, Any] = empty()
         # per bus what was heard on demand (not stored: it is read again when asked for)
         self.observed: dict[str, dict[str, Any]] = {}
-        self.fam14_read: dict[str, dict[str, Any]] = {}  # last reading per bus, not stored
+        self._fam14_store: Store[dict[str, Any]] = Store(hass, 1, FAM14_STORAGE_KEY)
+        self.fam14_read: dict[str, dict[str, Any]] = {}  # last reading per bus
 
     async def async_load(self) -> None:
         self.data = normalize(await self._store.async_load())
+        self.fam14_read = await self._fam14_store.async_load() or {}
 
     def _save(self) -> None:
         self._store.async_delay_save(lambda: self.data, SAVE_DELAY)
@@ -243,7 +248,12 @@ class Installation:
             have = notes.device(key)
             # the notes' fields are shorter than the place text (cabinet + row + slot): cut, as
             # set_fields would refuse the whole change otherwise and the copy would go stale
-            wanted = {f: want[f][: FIELDS[f]] for f in MIRROR_FIELDS if f in want and f in FIELDS}
+            was = old.get((entry_id, key), {})
+            wanted = {
+                f: want[f][: FIELDS[f]]
+                for f in MIRROR_FIELDS
+                if f in want and f in FIELDS and (want[f] or was.get(f))
+            }
             if changed := {f: v for f, v in wanted.items() if have[f] != v}:
                 notes.set_fields(key, changed)
         old_manual, new_manual = manual_values(before), manual_values(self.data)
@@ -386,6 +396,8 @@ class Installation:
         self.data["modules"] = [m for m in self.data["modules"] if m["bus"] != bus_id]
         self.data["buses"].remove(bus)
         self._save()
+        if self.fam14_read.pop(bus_id, None) is not None:
+            self._save_fam14()
         return ""
 
     def remove_entry(self, entry_id: str) -> None:
@@ -452,7 +464,7 @@ class Installation:
             "checks": self.checks(),
             "types": TYPES,
             "observed": self.observed,
-            "fam14": self.fam14_read,
+            "fam14": self.fam14(),
             "fam14_gateways": self.fam14_gateways(),
         }
 
@@ -472,6 +484,58 @@ class Installation:
             if access["entry_id"] in loaded
         }
 
+    def _devices_by_id(self) -> dict[int, tuple[str, Any, str]]:
+        """Radio ID -> (entry ID, device, note key) of the loaded gateways' devices."""
+        found: dict[int, tuple[str, Any, str]] = {}
+        for entry in self._hass.config_entries.async_loaded_entries(DOMAIN):
+            for device in entry.runtime_data.devices.values():
+                if device.virtual is None:
+                    key = device_key(device.subentry)
+                    found.setdefault(device.device_id, (entry.entry_id, device, key))
+        return found
+
+    def fam14(self) -> dict[str, dict[str, Any]]:
+        """The readings with the Home Assistant devices at each address: the FAM14 sends the
+        confirmations of address n as its base ID + n."""
+        by_id = self._devices_by_id()
+        readings = {}
+        for bus_id, reading in self.fam14_read.items():
+            base = parse_id(reading["base_id"])
+            devices = []
+            for device in reading["devices"]:
+                matches = []
+                for n in range(1, max(device["channels"], 1) + 1):
+                    if (at := by_id.get(base + device["address"] + n - 1)) is not None:
+                        entry_id, found, key = at
+                        match = {"n": n, "entry_id": entry_id, "device_key": key}
+                        matches.append({**match, "name": found.subentry.title})
+                devices.append({**device, "matches": matches})
+            readings[bus_id] = {**reading, "devices": devices}
+        return readings
+
+    def document_fam14(self, bus_id: str) -> dict[str, int] | None:
+        """Document everything read on a bus that is not documented yet; None without a
+        reading."""
+        reading = self.fam14().get(bus_id)
+        if reading is None or all(b["id"] != bus_id for b in self.data["buses"]):
+            return None
+        # what the notes of the devices hold is kept by the module
+        for device in reading["devices"]:
+            for match in device["matches"]:
+                if (notes := self._notes(match["entry_id"])) is not None:
+                    have = notes.device(match["device_key"])
+                    match["feedback_id"] = have["feedback_id"]
+                    match["location"] = have["location"]
+                    match["power"] = have["bus_power"]
+        before = copy.deepcopy(self.data)
+        result = document_inventory(self.data, bus_id, reading["devices"])
+        if result["added"] or result["completed"]:
+            self._commit(before, delete_manual=False)
+        return result
+
+    def _save_fam14(self) -> None:
+        self._fam14_store.async_delay_save(lambda: self.fam14_read, SAVE_DELAY)
+
     def record_fam14(self, bus_id: str, inventory: Inventory) -> None:
         self.fam14_read[bus_id] = {
             "time": time.time(),
@@ -489,6 +553,7 @@ class Installation:
                 for d in inventory.devices
             ],
         }
+        self._save_fam14()
 
     # ---- reading the bus: only listening, never sending ---------------------------------------
 
