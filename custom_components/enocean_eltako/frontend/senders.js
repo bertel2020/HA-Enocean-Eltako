@@ -101,11 +101,17 @@ export const sendersView = {
     return who?.name || (kind === "bus" ? F.busSender : F.radioSender);
   },
 
-  _bvChip(s, who, model, { own = "" } = {}) {
+  // two rows that differ only by the button of a wall switch say which one
+  _bvButton(s, all) {
+    const twin = all.some((o) => o !== s && o.id === s.id && o.function === s.function && o.key !== s.key);
+    return twin ? ` · ${this._t.inst.busv.fam.buttonN(s.key)}` : "";
+  },
+
+  _bvChip(s, who, model, { own = "", all = [] } = {}) {
     const kind = kindOf(s, who);
     // at its own channel Home Assistant needs no device name
     const title = kind === "ha" && who.name === own ? "Home Assistant" : this._bvWho(s, who);
-    return `<span class="bv-s${kind === "ha" ? " ha" : ""}"><span>${esc(title)}</span><span class="isub">${esc(this._bvFunction(model, s.function))} · <span class="mono">${esc(s.id)}</span></span></span>`;
+    return `<span class="bv-s${kind === "ha" ? " ha" : ""}"><span>${esc(title)}</span><span class="isub">${esc(this._bvFunction(model, s.function) + this._bvButton(s, all))} · <span class="mono">${esc(s.id)}</span></span></span>`;
   },
 
   // per channel its senders; channel 0: a row that names none of several channels
@@ -165,7 +171,7 @@ export const sendersView = {
         const miss = c.match?.taught === false
           ? `<span class="bv-s miss"><span>⚠ ${esc(F.notTaught)}</span><span class="isub mono">${esc(c.match.sends.join(" · "))}</span></span>`
           : "";
-        const chips = c.senders.map((s) => this._bvChip(s, s, x.model, { own: c.match?.name })).join("");
+        const chips = c.senders.map((s) => this._bvChip(s, s, x.model, { own: c.match?.name, all: c.senders })).join("");
         const sub = c.n ? [x.d.channels > 1 && c.name !== F.channelN(c.n) ? F.channelN(c.n) : "", F.addressN(c.address), c.match ? "" : F.notInHa].filter(Boolean).join(" · ") : "";
         const find = [x.model, x.range, c.name, c.match?.name, ...c.senders.flatMap((s) => [s.id, s.name]), ...(c.match?.sends ?? [])].join(" ").toLowerCase();
         return `<div class="bv-sch" data-bv-find-text="${esc(find)}"><div><b>${esc(c.name)}</b><span class="isub">${esc(sub)}</span></div><div class="bv-schips">${miss}${chips || (miss ? "" : `<span class="isub">${esc(F.noSender)}</span>`)}</div></div>`;
@@ -211,11 +217,11 @@ export const sendersView = {
     const state = this._in.bus;
     const naming = state.naming;
     if (!naming) return;
-    const res = await this._bvCall({ type: "enocean_eltako/installation/name_sender", sender_id: naming.id, name: naming.value.trim() });
+    const res = await this._bvCall({ type: "enocean_eltako/installation/name_sender", sender_id: naming.id, name: naming.value.trim(), bus_id: this._bv().bus.id });
     if (!res) return;
     state.naming = null;
-    this._bvTakeDoc(res);
-    this._renderInstallation();
+    // the name is an entry of the documentation: read it again, the radio view shows it too
+    await this._bvReload();
   },
 
   _bvTakeDoc(res) {
@@ -270,7 +276,7 @@ export const sendersView = {
   _bvTaughtBox(v, m) {
     if (!m.taught_date) return "";
     const F = this._t.inst.busv.fam;
-    const rows = this._bvTaughtChannels(v, m).map(({ n, name, senders }) => `<div class="bv-sch"><div><b>${esc(name)}</b><span class="isub">${esc(n ? F.channelN(n) : "")}</span></div><div class="bv-schips">${senders.map(({ s, who }) => this._bvChip(s, who, m.type, { own: name })).join("") || `<span class="isub">${esc(F.noSender)}</span>`}</div></div>`).join("");
+    const rows = this._bvTaughtChannels(v, m).map(({ n, name, senders }) => `<div class="bv-sch"><div><b>${esc(name)}</b><span class="isub">${esc(n ? F.channelN(n) : "")}</span></div><div class="bv-schips">${senders.map(({ s, who }) => this._bvChip(s, who, m.type, { own: name, all: senders.map((x) => x.s) })).join("") || `<span class="isub">${esc(F.noSender)}</span>`}</div></div>`).join("");
     return `<div class="bv-box"><div class="bv-bar"><h3>${esc(F.taughtBox)}</h3><span class="isub">${esc(F.taughtFrom(this._bvDate(m.taught_date)))}</span>${m.taught_complete ? "" : `<span class="tag warn">${esc(F.partial)}</span>`}</div><div class="bv-sdev">${rows}</div></div>`;
   },
 
@@ -278,7 +284,7 @@ export const sendersView = {
     const F = this._t.inst.busv.fam;
     const rows = this._bvOrder(v, v.modules).filter((m) => m.taught?.length).map((m) => {
       const head = `<tr class="mod"><td colspan="4"><b>${esc(this._bvTitle(v, m))}</b> · ${esc(F.taughtFrom(this._bvDate(m.taught_date)))}</td></tr>`;
-      return head + this._bvTaughtChannels(v, m).flatMap(({ name, senders }) => senders.map(({ s, who }) => `<tr><td>${esc(name)}</td><td>${esc(this._bvWho(s, who))}</td><td>${esc(this._bvFunction(m.type, s.function))}</td><td class="mono">${esc(s.id)}</td></tr>`)).join("");
+      return head + this._bvTaughtChannels(v, m).flatMap(({ name, senders }) => senders.map(({ s, who }) => `<tr><td>${esc(name)}</td><td>${esc(this._bvWho(s, who))}</td><td>${esc(this._bvFunction(m.type, s.function) + this._bvButton(s, senders.map((x) => x.s)))}</td><td class="mono">${esc(s.id)}</td></tr>`)).join("");
     }).join("");
     return rows ? `<h2>${esc(F.taughtBox)}</h2><table><tbody>${rows}</tbody></table>` : "";
   },

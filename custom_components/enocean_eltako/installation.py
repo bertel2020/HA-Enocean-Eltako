@@ -40,10 +40,12 @@ from .installation_data import (
     document_inventory,
     empty,
     ensure_master,
+    forget_taught,
     is_coupler,
     manual_values,
     module_at,
     move_module,
+    new_id,
     normalize,
     remove_module,
     rows_by_id,
@@ -124,6 +126,18 @@ def couple_from_rows(data: dict[str, Any]) -> dict[str, Any]:
             out[0]["peer_length_m"] = into[0]["peer_length_m"] = link["length_m"]
             rows[link["from_row"]][1]["next"] = {"kind": "", "length_m": None}
     return data
+
+
+def _normal_id(text: str) -> str:
+    """An ID as written down by hand in the usual form; "" when it is none."""
+    try:
+        return format_id(parse_id(text))
+    except ValueError:
+        return ""
+
+
+def _same_id(text: str, sender_id: str) -> bool:
+    return _normal_id(text) == sender_id
 
 
 class _InstallationStore(Store[dict[str, Any]]):
@@ -325,7 +339,7 @@ class Installation:
             if module["first_address"] == old["first_address"]:
                 module |= {k: old[k] for k in ("taught", "taught_complete", "taught_date")}
             else:
-                module |= {"taught": [], "taught_complete": False, "taught_date": ""}
+                forget_taught(module)
             if module["type"] != old["type"] or module["row"]:
                 module["placeholder"] = False
             self.data["modules"][self.data["modules"].index(old)] = module
@@ -541,18 +555,50 @@ class Installation:
         names = self._sender_names(self._devices_by_id())
         return {i: names[i] for i in sorted(ids & names.keys())}
 
-    def name_sender(self, sender_id: str, name: str) -> None:
-        """A name for a sender Home Assistant does not know; an empty one takes it away."""
-        names = {**self.data["sender_names"], sender_id: name}
-        self.data["sender_names"] = normalize({"sender_names": names})["sender_names"]
-        self._save()
+    def _manual_entries(self) -> list[tuple[ConfigEntry, Notes, list[dict[str, str]]]]:
+        """The entries made by hand of each loaded gateway."""
+        result = []
+        for entry in self._hass.config_entries.async_loaded_entries(DOMAIN):
+            if (notes := entry.runtime_data.hub.notes.get(entry.entry_id)) is not None:
+                result.append((entry, notes, [dict(e) for e in notes.manual]))
+        return result
+
+    def name_sender(self, bus_id: str, sender_id: str, name: str) -> bool:
+        """A name for a sender Home Assistant does not know. It is the entry by hand of that ID,
+        the one the radio view of the documentation shows: renamed where there is one, else added
+        to the FAM14 gateway of the bus. An empty name takes it away, and with it an entry that
+        says nothing else. False without a gateway to write it down in."""
+        gateways = self._manual_entries()
+        found = False
+        for entry, notes, entries in gateways:
+            mine = [e for e in entries if _same_id(e["address"], sender_id)]
+            if not mine:
+                continue
+            found = True
+            for item in mine:
+                item["name"] = name
+            said = [k for e in mine for k, v in e.items() if v and k not in ("id", "address")]
+            if not name and not said:
+                entries = [e for e in entries if e not in mine]
+            notes.set_manual(entries)
+            self.legacy_manual(entry)
+        if found or not name:
+            return True
+        if not gateways:
+            return False
+        wanted = self.fam14_gateways().get(bus_id)
+        entry, notes, entries = next((g for g in gateways if g[0].entry_id == wanted), gateways[0])
+        notes.set_manual([*entries, {"id": new_id(), "name": name, "address": sender_id}])
+        return True
 
     def _sender_names(self, by_id: dict[int, tuple[str, Any, str]]) -> dict[str, dict[str, Any]]:
         """Sender ID -> who it is: a sender ID Home Assistant sends from (name of the device and
-        its profile), else a device of this ID, else the name written down for it."""
+        its profile), else a device of this ID, else the entry made by hand for it."""
         names: dict[str, dict[str, Any]] = {
-            sender_id: {"name": name, "own": True}
-            for sender_id, name in self.data["sender_names"].items()
+            sender_id: {"name": e["name"], "own": True}
+            for _, _, entries in self._manual_entries()
+            for e in entries
+            if e["name"] and (sender_id := _normal_id(e["address"]))
         }
         names |= {
             format_id(radio_id): {"name": device.subentry.title}

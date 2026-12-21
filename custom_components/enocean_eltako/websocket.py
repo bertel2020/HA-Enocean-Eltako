@@ -1574,6 +1574,7 @@ async def ws_installation_document_fam14(
         vol.Required("type"): "enocean_eltako/installation/name_sender",
         vol.Required("sender_id"): vol.Match(r"^[0-9A-F]{2}(-[0-9A-F]{2}){3}$"),
         vol.Required("name"): vol.All(str, vol.Length(max=80)),
+        vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
     }
 )
 @websocket_api.require_admin
@@ -1583,7 +1584,9 @@ async def ws_installation_name_sender(
 ) -> None:
     """A name for a taught-in sender Home Assistant does not know."""
     installation = await async_get_installation(hass)
-    installation.name_sender(msg["sender_id"], msg["name"].strip())
+    if not installation.name_sender(msg["bus_id"], msg["sender_id"], msg["name"].strip()):
+        connection.send_error(msg["id"], "no_gateway", "no gateway is loaded")
+        return
     connection.send_result(msg["id"], installation.payload())
 
 

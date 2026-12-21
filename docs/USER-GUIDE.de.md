@@ -151,7 +151,9 @@ der Sender. Danach erscheint die Übersicht **Eingelernte Sender**:
 - **Nach Gerät:** je Kanal, wer ihn schaltet. Ist keine der IDs, mit denen Home Assistant ein Gerät
   schaltet, in dessen Kanal eingelernt, steht das dort.
 - **Nach Sender:** jeder Sender einmal, mit allem, was er schaltet. Sendern, die Home Assistant
-  nicht kennt, kannst du hier einen Namen geben; er gilt überall, wo diese ID vorkommt.
+  nicht kennt, kannst du hier einen Namen geben. Das ist der Eintrag dieser ID unter
+  **Dokumentation → Funk** (wie bei **Gerät dokumentieren**): dort ergänzt du Ort und Sicherung, und ein
+  dort eingetragener Name erscheint auch hier.
 
 **Dokumentieren** schreibt die gelesenen Sender an die Geräte der Dokumentation. Sie stehen dann
 beim Gerät unter **Im Aktor eingelernt** und im Ausdruck. Ein neues Lesen ändert sie erst, wenn du

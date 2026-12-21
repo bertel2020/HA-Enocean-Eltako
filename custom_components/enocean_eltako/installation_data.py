@@ -42,8 +42,7 @@ BUS_FIELDS = ("bus_address", "feedback_id", "bus_power")
 MIRROR_FIELDS = (*BUS_FIELDS, "location")
 
 
-MAX_TAUGHT = 160  # sender rows of one actuator
-MAX_SENDER_NAMES = 1000
+MAX_TAUGHT = 256  # sender rows of one actuator: its whole memory
 _SENDER_ID = re.compile(r"[0-9A-F]{2}(-[0-9A-F]{2}){3}")
 
 
@@ -52,7 +51,7 @@ def new_id() -> str:
 
 
 def empty() -> dict[str, Any]:
-    return {"buses": [], "cabinets": [], "modules": [], "sender_names": {}}
+    return {"buses": [], "cabinets": [], "modules": []}
 
 
 def watts(text: str | None) -> float | None:
@@ -183,19 +182,23 @@ def _clean_taught(raw: Any) -> list[dict[str, Any]]:
             continue
         try:
             function, channels = int(item["function"]), int(item["channels"])
+            key = int(item.get("key", 0))
         except (KeyError, TypeError, ValueError):
             continue
-        result.append({"id": item["id"], "function": function & 0xFF, "channels": channels & 0xFF})
+        result.append(
+            {
+                "id": item["id"],
+                "key": key & 0xFF,
+                "function": function & 0xFF,
+                "channels": channels & 0xFF,
+            }
+        )
     return result[:MAX_TAUGHT]
 
 
-def _clean_sender_names(raw: Any) -> dict[str, str]:
-    names = {
-        key: _text(value, TEXT["name"])
-        for key, value in (raw.items() if isinstance(raw, dict) else ())
-        if _SENDER_ID.fullmatch(str(key))
-    }
-    return dict(list((k, v) for k, v in names.items() if v)[:MAX_SENDER_NAMES])
+def forget_taught(module: dict[str, Any]) -> None:
+    """What was read from an actuator goes with its address."""
+    module.update(taught=[], taught_complete=False, taught_date="")
 
 
 def set_taught(module: dict[str, Any], device: dict[str, Any], date: str) -> bool:
@@ -348,12 +351,7 @@ def normalize(raw: Any) -> dict[str, Any]:
     for bus in buses:
         if bus["master"] not in module_ids:
             bus["master"] = None
-    return {
-        "buses": buses,
-        "cabinets": cabinets,
-        "modules": modules,
-        "sender_names": _clean_sender_names(raw.get("sender_names")),
-    }
+    return {"buses": buses, "cabinets": cabinets, "modules": modules}
 
 
 def _keep_couplings(modules: list[dict[str, Any]]) -> None:
@@ -1047,9 +1045,12 @@ def _set_address(module: dict[str, Any], n: int, text: str) -> None:
     if address is None:
         if not text.strip() and len([c for c in module["channels"] if not c["unused"]]) <= 1:
             module["first_address"] = None
+            forget_taught(module)
         return
     first = address - n + 1
     if first >= 1 and first + address_count(module) - 1 <= ADDRESSES:
+        if first != module["first_address"]:
+            forget_taught(module)
         module["first_address"] = first
 
 

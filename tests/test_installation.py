@@ -22,9 +22,11 @@ from custom_components.enocean_eltako.installation_checks import (
     supply_loads,
 )
 from custom_components.enocean_eltako.installation_data import (
+    _set_address,
     absorb,
     address_count,
     apply_device,
+    blank_module,
     channel_values,
     check_bus,
     check_cabinet,
@@ -36,6 +38,7 @@ from custom_components.enocean_eltako.installation_data import (
     normalize,
     parse_place,
     remove_module,
+    set_taught,
     supply_values,
     sync_manual,
     sync_supplies,
@@ -902,10 +905,8 @@ async def test_a_stored_installation_of_version_2_gets_the_taught_in_senders(
     for module in data["modules"]:
         for field in ("taught", "taught_complete", "taught_date"):
             module.pop(field, None)
-    data.pop("sender_names", None)
     hass_storage[STORAGE_KEY] = {"version": 2, "minor_version": 1, "key": STORAGE_KEY, "data": data}
     installation = await async_get_installation(hass)
-    assert installation.data["sender_names"] == {}
     assert all(m["taught"] == [] and not m["taught_date"] for m in installation.data["modules"])
 
 
@@ -1425,3 +1426,17 @@ def test_only_the_gateways_of_the_read_bus_hold_their_commands_back(
         ]
     }
     assert held_while_read(data, "read", entry_id, wired) is held
+
+
+def test_taught_in_senders_go_with_the_address_they_were_read_at() -> None:
+    module = blank_module("b", type="FSR14-4x", first_address=1)
+    read = {
+        "senders": [{"id": "00-00-00-11", "key": 5, "function": 3, "channels": 1}],
+        "senders_complete": True,
+    }
+    assert set_taught(module, read, "2026-12-21")
+    assert module["taught"] == read["senders"]
+    _set_address(module, 1, "1")
+    assert module["taught"]
+    _set_address(module, 1, "20")
+    assert (module["first_address"], module["taught"], module["taught_date"]) == (20, [], "")

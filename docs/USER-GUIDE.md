@@ -143,7 +143,9 @@ senders. Then the overview **Taught-in senders** appears:
 - **By device:** for each channel, who switches it. When none of the IDs Home Assistant switches a
   device with is taught into its channel, that is shown there.
 - **By sender:** each sender once, with everything it switches. A sender Home Assistant does not
-  know can be named here; the name holds wherever that ID appears.
+  know can be named here. That is the entry of this ID under
+  **Documentation → Radio** (as made with **Document a device**): add place and fuse there, and a name
+  entered there shows here too.
 
 **Documenting** writes the senders read to the devices of the documentation. They are then listed
 with the device under **Taught into the actuator** and in the printout. A new reading changes them

@@ -584,14 +584,33 @@ async def test_what_was_read_is_matched_kept_and_documented(
     assert written[1]["taught_complete"] and written[1]["taught_date"]
     assert not result["fam14"][bus_id]["devices"][0]["senders_open"]
 
-    # a name for a sender Home Assistant does not know, and away again
-    name = {"type": "enocean_eltako/installation/name_sender", "sender_id": "00-00-17-3B"}
+    # a name for a sender Home Assistant does not know is an entry by hand, and away again
+    name = {
+        "type": "enocean_eltako/installation/name_sender",
+        "sender_id": "00-00-17-3B",
+        "bus_id": bus_id,
+    }
+    fam_notes = e_fam.runtime_data.hub.notes.get(e_fam.entry_id)
     await client.send_json({"id": 9, **name, "name": " Taster Flur "})
     named = (await client.receive_json())["result"]
     assert named["sender_names"]["00-00-17-3B"] == {"name": "Taster Flur", "own": True}
     assert named["fam14"][bus_id]["devices"][0]["senders"][0]["name"] == "Taster Flur"
+    assert [(e["name"], e["address"]) for e in fam_notes.manual] == [("Taster Flur", "00-00-17-3B")]
     await client.send_json({"id": 10, **name, "name": ""})
-    assert (await client.receive_json())["result"]["installation"]["sender_names"] == {}
+    assert (await client.receive_json())["result"]["sender_names"].get("00-00-17-3B") is None
+    assert fam_notes.manual == []
+
+    # one written down already, on another gateway, is the one renamed; it keeps what else it says
+    notes.set_manual([{"id": "x", "name": "Alt", "address": "0000173b", "location": "Flur"}])
+    assert installation.fam14()[bus_id]["devices"][0]["senders"][0]["name"] == "Alt"
+    await client.send_json({"id": 11, **name, "name": "Neu"})
+    assert (await client.receive_json())["success"]
+    assert [(e["name"], e["location"]) for e in notes.manual] == [("Neu", "Flur")]
+    assert fam_notes.manual == []
+    await client.send_json({"id": 12, **name, "name": ""})
+    assert (await client.receive_json())["success"]
+    assert [(e["name"], e["location"]) for e in notes.manual] == [("", "Flur")]
+    notes.set_manual([])
 
     # an edit in the panel keeps what was read; another address does not have it
     module = dict(written[1], taught=[], name="Verteiler")
