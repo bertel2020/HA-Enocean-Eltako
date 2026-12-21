@@ -612,6 +612,16 @@ async def test_what_was_read_is_matched_kept_and_documented(
     assert [(e["name"], e["location"]) for e in notes.manual] == [("", "Flur")]
     notes.set_manual([])
 
+    # the links say what the actuator really knows
+    from custom_components.enocean_eltako.documentation import collect
+
+    links = next(g for g in collect(hass)["gateways"] if g["entry_id"] == e_fgw.entry_id)["links"]
+    mine = [link for link in links if link["to_key"] == key]
+    assert [(x["from_id"], x["functions"]) for x in mine if x["source"] == "read"] == [
+        ("00-00-17-3B", [3])
+    ]
+    assert [x["in_actuator"] for x in mine if x["source"] == "assigned"] == [True]
+
     # an edit in the panel keeps what was read; another address does not have it
     module = dict(written[1], taught=[], name="Verteiler")
     changed, reason = installation.set_module(module)

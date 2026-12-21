@@ -31,6 +31,7 @@ from .installation_data import (
     BUS_FIELDS,
     MIRROR_FIELDS,
     absorb,
+    address_count,
     apply_device,
     channel_values,
     check_bus,
@@ -612,6 +613,45 @@ class Installation:
                         "profile": profile,
                     }
         return names
+
+    def taught_devices(self, entry_id: str) -> dict[str, dict[str, Any]]:
+        """Note key of a gateway's device -> the senders its actuator knows, as read through the
+        FAM14: from the last reading that has them, else from the documentation."""
+        result: dict[str, dict[str, Any]] = {}
+
+        def add(key: str, n: int, count: int, rows: list[dict[str, Any]], complete: bool) -> None:
+            # one channel needs no mask, and a row without a mask does not say
+            mine = [
+                r for r in rows if count <= 1 or not r["channels"] or r["channels"] & (1 << (n - 1))
+            ]
+            result[key] = {"senders": mine, "complete": complete}
+
+        for module in self.data["modules"]:
+            if not module["taught_date"]:
+                continue
+            for channel in module["channels"]:
+                if channel["entry_id"] == entry_id and channel["device_key"]:
+                    add(
+                        channel["device_key"],
+                        channel["n"],
+                        address_count(module),
+                        module["taught"],
+                        module["taught_complete"],
+                    )
+        for reading in self.fam14().values():
+            for device in reading["devices"]:
+                if "senders" not in device:
+                    continue
+                for match in device["matches"]:
+                    if match["entry_id"] == entry_id:
+                        add(
+                            match["device_key"],
+                            match["n"],
+                            device["channels"],
+                            device["senders"],
+                            device["senders_complete"],
+                        )
+        return result
 
     def fam14(self) -> dict[str, dict[str, Any]]:
         """The readings with the Home Assistant devices at each address: the FAM14 sends the

@@ -147,6 +147,9 @@ senders. Then the overview **Taught-in senders** appears:
   **Documentation → Radio** (as made with **Document a device**): add place and fuse there, and a name
   entered there shows here too.
 
+Under **Links** the senders read for Home Assistant devices appear with the source **read through
+the FAM14**; the other links say whether their sender is in the actuator.
+
 **Documenting** writes the senders read to the devices of the documentation. They are then listed
 with the device under **Taught into the actuator** and in the printout. A new reading changes them
 only when you document again; an incomplete list never replaces a complete one.

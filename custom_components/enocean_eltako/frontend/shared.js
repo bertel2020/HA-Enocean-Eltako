@@ -116,6 +116,16 @@ function docWallText(w, t) {
   return w ? t.doc.wall(w.id, w.on, w.off) : "";
 }
 
+// what a link does: Home Assistant's profile, the text written down, or the functions read from
+// the actuator (a shutter's direction buttons open and close instead of switching)
+export function linkRole(l, t, profile, gw) {
+  if (l.source === "assigned") return profile(l.role);
+  if (l.source !== "read") return l.role;
+  const F = t.inst.busv.fam;
+  const shutter = String((gw.devices ?? []).find((d) => d.note_key === l.to_key)?.model ?? "").startsWith("FSB");
+  return l.functions.map((n) => (shutter ? F.shutterFunctions[n] : null) ?? F.functions[n] ?? F.functionNo(n)).join(", ");
+}
+
 function docLinkFrom(l, t) {
   return l.from_kind === "entered" ? [l.from_name, l.from_id].filter(Boolean).join(" · ") : `${t.inst.links.from[l.from_kind]} · ${l.from_id}`;
 }
@@ -165,7 +175,7 @@ export function documentationCsv(doc, t, profile, table = "devices") {
     const rows = [[t.gateway, L.target, t.doc.cols.address, L.from.title, "ID", L.role, L.learn, L.source.title, L.state, L.teachIn("").trim(), L.tested("").trim()]];
     for (const gw of doc.gateways) {
       for (const l of gw.links ?? []) {
-        rows.push([gw.title, l.to_name, l.to_id, l.from_kind === "entered" ? l.from_name : L.from[l.from_kind], l.from_id, l.source === "assigned" ? profile(l.role) : l.role, l.learn, L.source[l.source], L.status[l.status], l.teach_in ?? "", l.tested ?? ""]);
+        rows.push([gw.title, l.to_name, l.to_id, l.from_kind === "entered" ? l.from_name : L.from[l.from_kind], l.from_id, linkRole(l, t, profile, gw), l.learn, L.source[l.source], L.status[l.status], l.teach_in ?? "", l.tested ?? ""]);
       }
     }
     return csv(rows);
@@ -488,7 +498,7 @@ export function documentationHtml(doc, t, profile, lang, shown = ["handover", "c
     for (const l of gw.links ?? []) byTarget.set(l.to_key || l.to_name, [...(byTarget.get(l.to_key || l.to_name) ?? []), l]);
     return [...byTarget.values()]
       .sort((a, b) => a[0].to_name.localeCompare(b[0].to_name))
-      .map((list) => `<h4>${esc(list[0].to_name)} <span class="mono sub">${esc(list[0].to_id)}</span></h4>${table([L.from.title, L.role, L.learn, L.state], list.map((l) => `<tr>${cell(esc(docLinkFrom(l, t)))}${cell(esc(l.source === "assigned" ? profile(l.role) : l.role))}${cell(esc(l.learn))}${cell(`${esc(L.status[l.status])}<div class="sub">${esc([l.teach_in ? L.teachIn(when(l.teach_in)) : "", l.tested ? L.tested(when(l.tested)) : ""].filter(Boolean).join(" · "))}</div>`)}</tr>`).join(""))}`)
+      .map((list) => `<h4>${esc(list[0].to_name)} <span class="mono sub">${esc(list[0].to_id)}</span></h4>${table([L.from.title, L.role, L.learn, L.state], list.map((l) => `<tr>${cell(esc(docLinkFrom(l, t)))}${cell(esc(linkRole(l, t, profile, gw)))}${cell(esc(l.learn))}${cell(`${esc(L.status[l.status])}<div class="sub">${esc([l.teach_in ? L.teachIn(when(l.teach_in)) : "", l.tested ? L.tested(when(l.tested)) : ""].filter(Boolean).join(" · "))}</div>`)}</tr>`).join(""))}`)
       .join("") + `<p class="sub">${esc(L.otherSenders)}</p>`;
   }));
 

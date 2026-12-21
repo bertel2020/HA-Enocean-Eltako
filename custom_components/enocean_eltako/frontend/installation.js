@@ -344,6 +344,7 @@ export const INSTALLATION_STYLE = `
   .installation .mcell.assigned { background: color-mix(in srgb, var(--warn) 20%, transparent); border-color: transparent; }
   .installation .mcell.declared { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   .installation .mcell.entered { background: color-mix(in srgb, var(--ok) 18%, transparent); border-color: transparent; }
+  .installation .mcell.read { background: var(--neutral-soft); border-color: transparent; }
   .installation .mplus { cursor: pointer; color: var(--muted); background: none; border: 0; font: inherit; width: 26px; height: 26px; border-radius: 50%; }
   .installation .mplus:hover { background: var(--accent-soft); color: var(--accent); }
   .installation .mwrap { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
@@ -536,6 +537,7 @@ export const INSTALLATION_STYLE = `
   .installation [data-src="assigned"], .installation .tag.src-assigned { --s: var(--k-aktor); }
   .installation [data-src="declared"], .installation .tag.src-declared { --s: var(--k-bus); }
   .installation [data-src="entered"], .installation .tag.src-entered { --s: var(--ok); }
+  .installation [data-src="read"], .installation .tag.src-read { --s: var(--k-sensor); }
   .installation .tag[class*="src-"] { background: color-mix(in srgb, var(--s) 18%, transparent); color: color-mix(in srgb, var(--s) 70%, var(--text)); }
   .installation .chip[data-src]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--s); display: inline-block; margin-right: 6px; }
   .installation .chip[data-src][aria-pressed="true"] { border-color: var(--s); background: color-mix(in srgb, var(--s) 14%, transparent); color: color-mix(in srgb, var(--s) 75%, var(--text)); }
@@ -1299,10 +1301,16 @@ export const installation = {
     const tiles = `<div class="stiles">${tile(L.tiles.actuators, String(model.actuators.length), "u", "all")}${tile(L.tiles.none, String(without), "w", "none")}${tile(L.tiles.noAnswer, String(noAnswer), "d", "noanswer")}${tile(L.tiles.untested, String(notTested), "w", "untested")}${tile(L.tiles.answered, String(confirmed), "f", "confirmed")}</div>`;
     const chip = (attr, value, current, text, count = null) => `<button class="chip" ${attr}="${value}" aria-pressed="${current === value}">${esc(text)}${count === null ? "" : ` <b>${count}</b>`}</button>`;
     const filtered = state.linkFilter !== "all" || state.linkSource !== "all" || state.q;
-    const filters = state.linkView === "matrix" ? "" : `<div class="chips" style="margin-bottom:8px"><span class="isub lead">${esc(L.source.title)}</span>${["assigned", "declared", "entered"].map((x) => `<button class="chip" data-src="${x}" data-in-linksource="${state.linkSource === x ? "all" : x}" aria-pressed="${state.linkSource === x}" title="${esc(L.sourceHint[x])}">${esc(L.source[x])} <b>${gw.links.filter((l) => l.source === x).length}</b></button>`).join("")}<span style="flex:1"></span>${filtered ? `<button class="chip" data-in-linkreset="1">${esc(L.reset)}</button>` : ""}</div><div class="itools" style="align-items:center"><input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}"><span style="flex:1"></span><span class="isub">${esc(L.sort)}</span><span class="seg" role="group">${["name", "status", "count", "id", "sender"].map((k) => `<button data-in-linksort="${k}" aria-pressed="${state.linkSort === k}">${esc(L.sorts[k])}${state.linkSort === k ? (state.linkDir > 0 ? " ↑" : " ↓") : ""}</button>`).join("")}</span><button class="chip" data-in-linklearn="1" aria-pressed="${state.linkLearn}" title="${esc(L.learnHint)}">${esc(L.learn)}</button></div>`;
+    const filters = state.linkView === "matrix" ? "" : `<div class="chips" style="margin-bottom:8px"><span class="isub lead">${esc(L.source.title)}</span>${["assigned", "declared", "entered", "read"].map((x) => `<button class="chip" data-src="${x}" data-in-linksource="${state.linkSource === x ? "all" : x}" aria-pressed="${state.linkSource === x}" title="${esc(L.sourceHint[x])}">${esc(L.source[x])} <b>${gw.links.filter((l) => l.source === x).length}</b></button>`).join("")}<span style="flex:1"></span>${filtered ? `<button class="chip" data-in-linkreset="1">${esc(L.reset)}</button>` : ""}</div><div class="itools" style="align-items:center"><input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}"><span style="flex:1"></span><span class="isub">${esc(L.sort)}</span><span class="seg" role="group">${["name", "status", "count", "id", "sender"].map((k) => `<button data-in-linksort="${k}" aria-pressed="${state.linkSort === k}">${esc(L.sorts[k])}${state.linkSort === k ? (state.linkDir > 0 ? " ↑" : " ↓") : ""}</button>`).join("")}</span><button class="chip" data-in-linklearn="1" aria-pressed="${state.linkLearn}" title="${esc(L.learnHint)}">${esc(L.learn)}</button></div>`;
     const passLink = (l) => (state.linkSource === "all" || l.source === state.linkSource) && (state.linkFilter !== "untested" || untested(l)) && (state.linkFilter !== "noanswer" || l.status === "no_answer") && (state.linkFilter !== "confirmed" || l.status === "confirmed");
     const body = state.linkView === "matrix" ? this._instLinkMatrix(gw, model) : state.linkView === "sender" ? this._instLinkBySender(gw, model, passLink) : this._instLinkByActuator(gw, model, passLink, testable);
     return `${tiles}${filters}<div class="${state.linkLearn ? "" : "nolearn"}">${body}</div>`;
+  },
+
+  _instLinkRole(l, model) {
+    if (l.source === "assigned") return this._profile(l.role);
+    // a link read from the actuator: what its sender does there, by the PCT14 function numbers
+    return l.source === "read" ? l.functions.map((n) => this._bvFunction(model ?? "", n)).join(", ") : l.role;
   },
 
   _instLinkRow(gw, l, model, mode) {
@@ -1327,8 +1335,8 @@ export const installation = {
       const target = model.byNote.get(l.to_key) ?? null;
       who = `<div class="nm">${goto(target?.key, l.to_name)} ${l.to_id ? `<span class="tag mono">${esc(l.to_id)}</span>` : ""}</div>`;
     }
-    const role = l.source === "assigned" ? this._profile(l.role) : l.role;
-    const learn = l.source === "entered"
+    const role = this._instLinkRole(l, model.byNote.get(l.to_key)?.model);
+    const learn = l.source === "read" ? `<span></span>` : l.source === "entered"
       ? `<input class="cell" data-in-efield="learn" data-in-eid="${esc(l.id)}" data-in-gw="${esc(gw.entry_id)}" value="${esc(l.learn)}" placeholder="${esc(L.learn)}" aria-label="${esc(L.learn)}" autocomplete="off">`
       : `<input class="cell" data-in-learn="${esc(l.key)}" data-in-gw="${esc(gw.entry_id)}" value="${esc(l.learn)}" placeholder="${esc(L.learn)}" aria-label="${esc(L.learn)}" autocomplete="off">`;
     // the newest proof, short: tested or taught in "3 d ago"; both in full as the tooltip
@@ -1338,6 +1346,7 @@ export const installation = {
     const state = l.source === "assigned"
       ? `<span class="tag ${l.status === "confirmed" ? "ok" : l.status === "no_answer" ? "warn" : ""}" title="${esc(L.statusHint[l.status])}">${esc(L.status[l.status])}</span>${ago}`
       : "";
+    const inside = l.in_actuator === undefined ? "" : `<span class="tag ${l.in_actuator ? "ok" : "warn"}">${esc(l.in_actuator ? L.inActuator : L.notInActuator)}</span>`;
     const device = model.byNote.get(l.to_key)?.key ?? "";
     const actions = `${device && mode === "actuator" && l.source !== "entered" ? `<button class="icon-btn" data-in-goto="${esc(device)}" title="${esc(L.changeAtDevice)}" aria-label="${esc(L.changeAtDevice)}">${svg(ICON.open)}</button>` : ""}${mode === "sender" && device ? `<button class="icon-btn" data-in-goto="${esc(device)}" title="${esc(L.changeAtDevice)}" aria-label="${esc(L.changeAtDevice)}">${svg(ICON.open)}</button>` : ""}${l.source === "entered" ? `<button class="icon-btn" data-in-del="${esc(l.id)}" data-in-gw="${esc(gw.entry_id)}" title="${esc(L.remove)}" aria-label="${esc(L.remove)}">${svg(ICON.close)}</button>` : ""}`;
     // the more menu: copy the ID of the other end, and (from the actuator view) all links of that sender
@@ -1345,7 +1354,7 @@ export const installation = {
     const menu = endId
       ? `<details class="colmenu rowmenu"><summary class="icon-btn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${mode === "actuator" ? `<button data-in-sndlinks="${esc(endId)}">${esc(t.inst.linksOfSender)}</button>` : ""}<button data-copy-id="${esc(endId)}">${esc(t.copyId)}</button></div></details>`
       : "";
-    return `<div class="lrow">${who}<span class="lcol"><span class="tag role">${esc(role || "–")}</span></span><span class="lcol"><span class="tag src-${l.source}" title="${esc(L.sourceHint[l.source])}">${esc(L.source[l.source])}</span></span>${learn}<div class="lstate">${state}</div><div class="lacts">${actions}${menu}</div></div>`;
+    return `<div class="lrow">${who}<span class="lcol"><span class="tag role">${esc(role || "–")}</span></span><span class="lcol"><span class="tag src-${l.source}" title="${esc(L.sourceHint[l.source])}">${esc(L.source[l.source])}</span></span>${learn}<div class="lstate">${inside}${state}</div><div class="lacts">${actions}${menu}</div></div>`;
   },
 
   _instLinkAddForm(gw, model, key, mode) {
@@ -1428,7 +1437,7 @@ export const installation = {
     const head = `<tr><th></th>${senders.map((x) => `<th>${esc(x.kind === "ha" ? `${L.from.ha} ${String(x.id).slice(-2)}` : x.name || x.id)}</th>`).join("")}</tr>`;
     const rows = model.actuators.map((a) => `<tr><td>${a.device ? `<a data-in-goto="${esc(a.device.key)}">${esc(a.name)}</a>` : esc(a.name)}</td>${senders.map((x) => {
       const l = a.links.find((y) => (y.from_id ? model.plain(y.from_id) : `name|${y.from_name}`) === x.key);
-      return `<td>${l ? `<span class="mcell ${l.source}" title="${esc(L.source[l.source])}${l.learn ? ` · ${esc(l.learn)}` : ""}">${esc(short(l.source === "assigned" ? this._profile(l.role) : l.role))}</span>` : `<button class="mplus" data-in-mx data-in-gw="${esc(gw.entry_id)}" data-in-a="${esc(a.key)}" data-in-s="${esc(x.key)}" title="${esc(L.addLink)}">+</button>`}</td>`;
+      return `<td>${l ? `<span class="mcell ${l.source}" title="${esc(L.source[l.source])}${l.learn ? ` · ${esc(l.learn)}` : ""}">${esc(short(this._instLinkRole(l, a.device?.model)))}</span>` : `<button class="mplus" data-in-mx data-in-gw="${esc(gw.entry_id)}" data-in-a="${esc(a.key)}" data-in-s="${esc(x.key)}" title="${esc(L.addLink)}">+</button>`}</td>`;
     }).join("")}</tr>`).join("");
     return `<div class="tablewrap mwrap"><table class="itable matrix"><thead>${head}</thead><tbody>${rows}</tbody></table></div><p class="isub">${esc(L.matrixHint)}</p>`;
   },

@@ -155,6 +155,9 @@ der Sender. Danach erscheint die Übersicht **Eingelernte Sender**:
   **Dokumentation → Funk** (wie bei **Gerät dokumentieren**): dort ergänzt du Ort und Sicherung, und ein
   dort eingetragener Name erscheint auch hier.
 
+Unter **Verbindungen** erscheinen die gelesenen Sender der Geräte aus Home Assistant mit der Quelle
+**aus dem FAM14 gelesen**; bei den anderen Verbindungen steht, ob ihr Sender im Aktor ist.
+
 **Dokumentieren** schreibt die gelesenen Sender an die Geräte der Dokumentation. Sie stehen dann
 beim Gerät unter **Im Aktor eingelernt** und im Ausdruck. Ein neues Lesen ändert sie erst, wenn du
 wieder dokumentierst; eine unvollständige Liste ersetzt dabei keine vollständige.

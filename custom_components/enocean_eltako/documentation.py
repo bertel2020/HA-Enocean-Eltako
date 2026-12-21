@@ -142,7 +142,8 @@ def build_links(devices: list[dict[str, Any]], notes: Notes) -> list[dict[str, A
 
     assigned: a sender Home Assistant holds for the actuator (with the last teach-in sent and the
     last sender test as evidence); declared: the wall switch set in the device's options;
-    entered: written down by the user. What an actuator has really learned is not readable.
+    entered: written down by the user. What an actuator has really learned is added by
+    add_read_links, where it was read through a FAM14.
     """
     by_key = {d["note_key"]: d for d in devices}  # the address: it survives adding a device again
     links: list[dict[str, Any]] = []
@@ -210,11 +211,66 @@ def build_links(devices: list[dict[str, Any]], notes: Notes) -> list[dict[str, A
     return links
 
 
+def add_read_links(
+    links: list[dict[str, Any]],
+    devices: list[dict[str, Any]],
+    taught: dict[str, dict[str, Any]],
+    names: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """What the actuators really know, read through the FAM14: a link that is there already says
+    whether its sender is in the actuator, every other sender becomes a link of its own.
+
+    taught: note key -> {"senders": [{id, function}], "complete"}; names: sender ID -> who.
+    """
+    by_key = {d["note_key"]: d for d in devices}
+    known: set[tuple[str, str]] = set()
+    for link in links:
+        if (found := taught.get(link["to_key"])) is None or not link["from_id"]:
+            continue
+        if any(s["id"] == link["from_id"] for s in found["senders"]):
+            link["in_actuator"] = True
+            known.add((link["to_key"], link["from_id"]))
+        elif found["complete"]:
+            link["in_actuator"] = False  # only a complete list can say that
+    for key, found in taught.items():
+        if (target := by_key.get(key)) is None:
+            continue
+        functions: dict[str, list[int]] = {}
+        for sender in found["senders"]:
+            if (key, sender["id"]) not in known:
+                numbers = functions.setdefault(sender["id"], [])
+                if sender["function"] not in numbers:
+                    numbers.append(sender["function"])
+        for sender_id, numbers in functions.items():
+            who = names.get(sender_id, {})
+            links.append(
+                {
+                    "key": f"read|{key}|{sender_id}",
+                    "source": "read",
+                    "from_kind": "entered" if who else "read",
+                    "from_id": sender_id,
+                    "from_name": who.get("name", ""),
+                    "to_key": key,
+                    "to_id": target["id"],
+                    "to_name": target["name"],
+                    "role": "",
+                    "functions": numbers,
+                    "learn": "",
+                    "status": "read",
+                    "teach_in": None,
+                    "tested": None,
+                }
+            )
+    return links
+
+
 def collect(hass: HomeAssistant) -> dict[str, Any]:
     """Every loaded gateway with its devices, sender ID pools and hidden senders."""
     from .websocket import _pool_rows, _pools  # noqa: PLC0415 - websocket imports this module
 
     pools = _pools(hass)
+    installation = get_installation(hass)
+    sender_names = installation.sender_names() if installation else {}
     gateways = []
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         runtime = entry.runtime_data
@@ -236,7 +292,12 @@ def collect(hass: HomeAssistant) -> dict[str, Any]:
                 "supplies": notes.supplies,
                 "manual": [{**m, "bus_power_table": bus_power(m["name"])} for m in notes.manual],
                 "devices": devices,
-                "links": build_links(devices, notes),
+                "links": add_read_links(
+                    build_links(devices, notes),
+                    devices,
+                    installation.taught_devices(entry.entry_id) if installation else {},
+                    sender_names,
+                ),
                 "pools": [
                     {
                         "id": pool_id,
@@ -258,7 +319,6 @@ def collect(hass: HomeAssistant) -> dict[str, Any]:
                 ),
             }
         )
-    installation = get_installation(hass)
     return {
         "bus_info": {"addresses": ADDRESSES, "supply_watts": SUPPLY_WATTS, "source": SOURCE},
         # the bus as documented, for all gateways: what an import of version 3 takes back
@@ -269,7 +329,7 @@ def collect(hass: HomeAssistant) -> dict[str, Any]:
         "installation_observed": installation.observed if installation else {},
         "installation_fam14": installation.fam14() if installation else {},
         "installation_fam14_gateways": installation.fam14_gateways() if installation else {},
-        "installation_sender_names": installation.sender_names() if installation else {},
+        "installation_sender_names": sender_names,
         "bus_types": TYPES,
         "version": VERSION,
         "generated": dt_util.utcnow().isoformat(timespec="seconds"),
