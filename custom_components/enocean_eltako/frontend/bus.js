@@ -1264,13 +1264,12 @@ export const busView = {
       <label class="bv-optin"><input type="checkbox" data-bv-famok${state.famOk ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.optIn)}</label>
       <div class="bv-bar">${button}</div>${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
     if (!seen) return control;
-    const at = new Map();
-    for (const m of v.modules) for (const c of m.channels) if (!c.unused && this._bvAddr(m, c) != null) at.set(this._bvAddr(m, c), m);
     const types = new Set(Object.values(this._in.doc.bus_types ?? {}).map((t) => t.name));
     const rows = seen.devices.map((d) => {
-      const m = at.get(d.address);
+      // the server says which module has one of these addresses, the same one it would skip
+      const m = v.byId.get(d.module);
       const as = m
-        ? `${this._bvL("module", m.id, esc(m.name || m.type))}${d.model && m.type !== d.model ? ` <span class="tag warn">${esc(F.otherType(m.type))}</span>` : ""}`
+        ? `${this._bvL("module", m.id, esc(m.name || m.type))}${m.first_address !== d.address ? ` <span class="tag warn">${esc(F.overlaps)}</span>` : d.model && m.type !== d.model ? ` <span class="tag warn">${esc(F.otherType(m.type))}</span>` : ""}`
         : `${d.matches?.length ? `${esc(d.matches.map((x) => x.name).join(", "))} ` : ""}<span class="tag warn">${esc(B.notDocumented)}</span> <button class="chip small" data-bv-docaddr="${esc(d.address)}" data-bv-doctype="${esc(types.has(d.model) ? d.model : "")}">${esc(B.document)}</button>`;
       const last = d.address + Math.max(d.channels, 1) - 1;
       return `<tr><td class="mono">${esc(last > d.address ? `${d.address}–${last}` : d.address)}</td><td>${esc(d.model || F.unknown)} <span class="isub mono">${esc(d.code)}</span></td><td class="bv-hide-s">${esc(d.version)}</td><td>${as}</td></tr>`;
@@ -1279,11 +1278,15 @@ export const busView = {
       ? `<span class="tag ok">${esc(F.baseMatches)}</span>`
       : `<button class="chip small" data-bv-takebase="${esc(seen.base_id)}">${esc(B.take)}</button>`;
     const ago = this._t.ago(Math.max(0, Math.round(this._now() / 1000 - seen.time)));
-    const open = seen.devices.filter((d) => !at.has(d.address));
+    const open = seen.devices.filter((d) => !v.byId.has(d.module));
     const all = open.length
       ? `<div class="bv-bar"><button class="chip" data-bv-act="fam-document">${esc(F.documentAll(open.length))}</button><span class="isub">${esc(F.inHa(open.filter((d) => d.matches?.length).length))}</span></div>`
       : "";
-    const done = state.famDone ? `<p class="bv-note" role="status">${esc(F.documented(state.famDone))}</p>` : "";
+    const result = state.famDone;
+    const otherBus = result?.other_bus && (this._in.doc.installation.buses.find((b) => b.id === result.other_bus)?.name || B.bus);
+    const done = result
+      ? `<p class="bv-note" role="status">${esc(otherBus ? F.otherBus(otherBus) : F.documented(result))}${result.skipped.map((s) => `<br>${esc(F.skipped(s.address, F.reasons[s.reason] ?? s.reason))}`).join("")}</p>`
+      : "";
     return `${control}<div class="bv-box"><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}${all}${done}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
   },
 
@@ -1331,7 +1334,7 @@ export const busView = {
       Object.assign(this._in.doc, { installation: res.installation, installation_checks: res.checks, installation_fam14: res.fam14, installation_fam14_gateways: res.fam14_gateways });
       Object.assign(state, { famDone: res.result, famError: "" });
     } catch (err) {
-      state.famError = F.errors.other;
+      Object.assign(state, { famDone: null, famError: F.errors.other });
     }
     this._renderInstallation();
   },

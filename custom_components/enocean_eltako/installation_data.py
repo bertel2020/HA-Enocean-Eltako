@@ -740,100 +740,135 @@ def absorb(data: dict[str, Any], gateway: dict[str, Any], *, models: bool = True
 
 # ---- what was read through the FAM14 -----------------------------------------------------------
 
-_USER_FIELDS = ("name", "note", "circuit", "fuse", "power", "installed", "revision")
+# what of a module only the user knows: joining two that both have some would lose one side
+_USER_FIELDS = (
+    "name",
+    "note",
+    "circuit",
+    "fuse",
+    "power",
+    "installed",
+    "revision",
+    "te",
+    "terminator",
+    "supply_watts",
+    "legacy_range",
+)
+
+
+def module_at(data: dict[str, Any], bus_id: str, first: int, count: int) -> dict[str, Any] | None:
+    """The module of a bus that has one of these addresses. One that takes none by its type (a
+    master) still has the address written down for it."""
+    addresses = set(range(first, first + max(count, 1)))
+    module: dict[str, Any]
+    for module in data["modules"]:
+        start = module["first_address"]
+        if module["bus"] == bus_id and start is not None:
+            if addresses & set(range(start, start + max(address_count(module), 1))):
+                return module
+    return None
 
 
 def document_inventory(
     data: dict[str, Any], bus_id: str, found: list[dict[str, Any]]
-) -> dict[str, int]:
+) -> dict[str, Any]:
     """Document the devices read through the FAM14 that no module of the bus has yet.
 
     found: [{address, channels, model, matches: [{n, entry_id, device_key, feedback_id,
     location, power}]}]; matches are the Home Assistant devices at these addresses. A module
     that already holds them without an address gets the address ("completed"); else a new
-    module is added. Nothing documented is changed or removed beyond that: what does not fit
-    is skipped, so is every address a module has already.
+    module is added. Nothing written down is changed or removed beyond that: what would lose
+    something is skipped, with the reason. Nothing at all is done when one of the devices is
+    documented on another bus ("other_bus"): the two would share the documentation.
     """
-    result = {"added": 0, "completed": 0, "skipped": 0, "documented": 0}
+    result: dict[str, Any] = {"added": 0, "completed": 0, "documented": 0, "skipped": []}
+    every = {(x["entry_id"], x["device_key"]) for d in found for x in d["matches"]}
+    for module in data["modules"]:
+        if module["bus"] != bus_id and any(
+            (c["entry_id"], c["device_key"]) in every for c in module["channels"]
+        ):
+            return result | {"other_bus": module["bus"]}
     for device in found:
         first, count = int(device["address"]), max(int(device["channels"]), 1)
-        addresses = set(range(first, first + count))
-        mine = [m for m in data["modules"] if m["bus"] == bus_id]
-        if any(
-            m["first_address"] is not None
-            and addresses & set(range(m["first_address"], m["first_address"] + address_count(m)))
-            for m in mine
-        ):
+        if module_at(data, bus_id, first, count) is not None:
             result["documented"] += 1
             continue
-        matches = {(x["entry_id"], x["device_key"]): x for x in device["matches"]}
-        holders = [
-            m
-            for m in data["modules"]
-            if any((c["entry_id"], c["device_key"]) in matches for c in m["channels"])
-        ]
-        base = _holder(holders, bus_id, matches)
-        if holders and base is None:
-            result["skipped"] += 1
-            continue
-        channels: dict[int, dict[str, Any]] = {n: {"n": n} for n in range(1, count + 1)}
-        linked = {
-            (c["entry_id"], c["device_key"]): c
-            for m in holders
-            for c in m["channels"]
-            if c["device_key"]
-        }
-        for key, match in matches.items():
-            channels[match["n"]] = {
-                **linked.get(key, {"feedback_id": match.get("feedback_id", "")}),
-                "n": match["n"],
-                "entry_id": key[0],
-                "device_key": key[1],
-            }
-        places = {str(x.get("location") or "") for x in matches.values()}
-        power = next((x["power"] for x in matches.values() if watts(x.get("power"))), "")
-        raw = dict(base) if base else {"bus": bus_id, "power": power}
-        raw |= {
-            "type": raw.get("type") or device["model"],
-            "first_address": first,
-            "channels": [channels[n] for n in sorted(channels)],
-        }
-        if base is None and len(places) == 1:
-            raw["legacy_location"] = places.pop()
-        others = [m for m in holders if m is not base]
-        kept = data["modules"]
-        data["modules"] = [m for m in kept if m not in others]
-        module, _reason = check_module(data, raw)
-        if module is None:
-            data["modules"] = kept
-            result["skipped"] += 1
-        elif base is None:
-            data["modules"].append(module)
-            result["added"] += 1
-        else:
-            data["modules"][data["modules"].index(base)] = module
-            result["completed"] += 1
+        if reason := _document(data, bus_id, device, first, count, result):
+            result["skipped"].append({"address": first, "reason": reason})
     return result
 
 
-def _holder(
-    holders: list[dict[str, Any]], bus_id: str, matches: dict[tuple[str, str], Any]
-) -> dict[str, Any] | None:
-    """The module to keep among those that hold the matched devices; None when joining them
-    would lose something: another bus or an address, a foreign channel, or a second module with
-    a place or with anything the user wrote down."""
+def _document(
+    data: dict[str, Any],
+    bus_id: str,
+    device: dict[str, Any],
+    first: int,
+    count: int,
+    result: dict[str, Any],
+) -> str:
+    """Add or complete the module of one device; "" or why not."""
+    matches = {(x["entry_id"], x["device_key"]): x for x in device["matches"]}
+    holders = [
+        m
+        for m in data["modules"]
+        if any((c["entry_id"], c["device_key"]) in matches for c in m["channels"])
+    ]
     for module in holders:
-        if module["bus"] != bus_id or module["first_address"] is not None:
-            return None
+        if module["first_address"] is not None:
+            return "address"
         for channel in module["channels"]:
             key = (channel["entry_id"], channel["device_key"])
             written = channel["name"] or channel["function"] or channel["feedback_id"]
             if channel["manual_id"] or (key not in matches if channel["device_key"] else written):
-                return None
+                return "channels"
+    # one module has one place: the devices' notes would get it, so they must agree
+    places = {location_of(data, m) for m in holders}
+    places |= {str(x.get("location") or "") for x in matches.values()}
+    places.discard("")
+    if holders and len(places) > 1:
+        return "places"
     rich = [m for m in holders if m["row"] or m["placeholder"] or any(m[f] for f in _USER_FIELDS)]
-    if len(rich) > 1:
-        return None
-    return next(iter(rich or holders), None)
+    if len(rich) > 1 or len({m["type"] for m in holders if m["type"]}) > 1:
+        return "entries"
+    base = next(iter(rich or holders), None)
+    linked = {
+        (c["entry_id"], c["device_key"]): c
+        for m in holders
+        for c in m["channels"]
+        if c["device_key"]
+    }
+    channels: dict[int, dict[str, Any]] = {n: {"n": n} for n in range(1, count + 1)}
+    for key, match in matches.items():
+        channels[match["n"]] = {
+            **linked.get(key, {"feedback_id": match.get("feedback_id", "")}),
+            "n": match["n"],
+            "entry_id": key[0],
+            "device_key": key[1],
+        }
+    power = next((x["power"] for x in matches.values() if watts(x.get("power"))), "")
+    raw = dict(base) if base else {"bus": bus_id, "power": power}
+    kind = next((m["type"] for m in holders if m["type"]), device["model"])
+    raw |= {
+        "type": kind,
+        "first_address": first,
+        "channels": [channels[n] for n in sorted(channels)],
+    }
+    if len(places) == 1 and not raw.get("row"):
+        raw["legacy_location"] = places.pop()
+    others = [m for m in holders if m is not base]
+    kept = data["modules"]
+    data["modules"] = [m for m in kept if m not in others]
+    module, _reason = check_module(data, raw)
+    if module is None:
+        data["modules"] = kept
+        return "invalid"
+    if base is None:
+        data["modules"].append(module)
+        result["added"] += 1
+    else:
+        data["modules"][data["modules"].index(base)] = module
+        result["completed"] += 1
+    return ""
 
 
 # ---- the copy the notes keep -------------------------------------------------------------------

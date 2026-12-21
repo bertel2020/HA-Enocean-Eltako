@@ -138,8 +138,9 @@ again at the next connection; if the LEDs stay green, restart the FAM14. The res
 the base ID and missing devices go into the documentation only when you choose so. A device in Home
 Assistant whose ID is the base ID of the FAM14 plus the address is shown in the row of that address.
 **Document all** adds what is not documented yet, with type, address and these devices; a device
-documented without an address gets it. Nothing documented is removed or overwritten; what does not
-fit is skipped and counted. Which senders are taught into a device is not read yet.
+documented without an address gets it. Nothing written down is removed or overwritten; what would lose
+something is skipped with the reason. When one of these devices is documented on another bus,
+nothing is documented: give that bus the access through the FAM14 and read again. Which senders are taught into a device is not read yet.
 
 Eltako does not publish this protocol; the facts used were observed in the source of
 [eltako14bus](https://github.com/grimmpp/eltako14bus), no code was taken over.

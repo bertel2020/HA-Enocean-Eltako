@@ -529,6 +529,10 @@ async def test_what_was_read_is_matched_kept_and_documented(
     )
     await client.send_json({"id": 4, "type": command, "bus_id": bus_id})
     assert (await client.receive_json())["result"]["result"]["documented"] == 2
+    assert [d["module"] for d in installation.fam14()[bus_id]["devices"]] == [
+        modules[1]["id"],
+        modules[7]["id"],
+    ]
 
     # the reading outlives a restart, and goes with its bus
     await installation._fam14_store.async_save(installation.fam14_read)

@@ -147,7 +147,9 @@ nach einem Neustart erhalten; Base-ID und fehlende Geräte kommen nur auf deinen
 Dokumentation. Ein Gerät in Home Assistant, dessen ID die Base-ID des FAM14 plus Adresse ist, steht
 in der Zeile dieser Adresse. **Alle dokumentieren** legt an, was noch nicht dokumentiert ist, mit
 Typ, Adresse und diesen Geräten; ein ohne Adresse dokumentiertes Gerät bekommt sie. Nichts
-Dokumentiertes wird entfernt oder überschrieben; was nicht passt, wird übersprungen und gezählt.
+Notiertes wird entfernt oder überschrieben; wo etwas verloren ginge, wird das Gerät mit Grund
+übersprungen. Ist eines dieser Geräte auf einem anderen Bus dokumentiert, wird nichts angelegt: Gib
+diesem Bus den Zugang über den FAM14 und lies erneut.
 Welche Sender in einem Gerät eingelernt sind, wird noch nicht gelesen.
 
 Eltako veröffentlicht dieses Protokoll nicht; die verwendeten Fakten stammen aus dem Quellcode von

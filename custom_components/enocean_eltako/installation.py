@@ -41,6 +41,7 @@ from .installation_data import (
     ensure_master,
     is_coupler,
     manual_values,
+    module_at,
     move_module,
     normalize,
     remove_module,
@@ -505,15 +506,17 @@ class Installation:
             for device in reading["devices"]:
                 matches = []
                 for n in range(1, max(device["channels"], 1) + 1):
-                    if (at := by_id.get(base + device["address"] + n - 1)) is not None:
-                        entry_id, found, key = at
+                    if (hit := by_id.get(base + device["address"] + n - 1)) is not None:
+                        entry_id, found, key = hit
                         match = {"n": n, "entry_id": entry_id, "device_key": key}
                         matches.append({**match, "name": found.subentry.title})
-                devices.append({**device, "matches": matches})
+                count = device["channels"]
+                at = module_at(self.data, bus_id, device["address"], count)
+                devices.append({**device, "matches": matches, "module": at["id"] if at else None})
             readings[bus_id] = {**reading, "devices": devices}
         return readings
 
-    def document_fam14(self, bus_id: str) -> dict[str, int] | None:
+    def document_fam14(self, bus_id: str) -> dict[str, Any] | None:
         """Document everything read on a bus that is not documented yet; None without a
         reading."""
         reading = self.fam14().get(bus_id)

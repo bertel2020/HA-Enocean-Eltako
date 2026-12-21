@@ -1266,7 +1266,12 @@ def test_what_was_read_is_documented_with_the_devices_at_its_addresses() -> None
             _found(20, 1, ""),
         ],
     )
-    assert result == {"added": 2, "completed": 0, "skipped": 1, "documented": 1}
+    assert result == {
+        "added": 2,
+        "completed": 0,
+        "documented": 1,
+        "skipped": [{"address": 126, "reason": "invalid"}],
+    }
     four = next(m for m in data["modules"] if m["first_address"] == 1)
     assert four["type"] == "FSR14-4x"
     assert [(c["n"], c["device_key"]) for c in four["channels"]] == [
@@ -1275,7 +1280,7 @@ def test_what_was_read_is_documented_with_the_devices_at_its_addresses() -> None
         (3, "c"),
         (4, None),
     ]
-    assert four["legacy_location"] == ""  # the devices say different places
+    assert four["legacy_location"] == "Keller"  # the one place written down
     assert next(m for m in data["modules"] if m["first_address"] == 20)["type"] == ""
 
 
@@ -1297,46 +1302,76 @@ def test_modules_that_hold_the_devices_get_the_address_and_are_joined() -> None:
     assert module["channels"][1]["feedback_id"] == "00000002"
 
 
+def _linked(mid, *keys, **fields):
+    channels = [{"n": i, "entry_id": "gw1", "device_key": k} for i, k in enumerate(keys, 1)]
+    return {"id": mid, "channels": channels, **fields}
+
+
 @pytest.mark.parametrize(
-    "modules",
+    ("reason", "modules", "places"),
     [
-        # two modules the user wrote something down for
-        [
-            {"id": "m1", "note": "x", "channels": [{"n": 1, "entry_id": "gw1", "device_key": "a"}]},
-            {"id": "m2", "note": "y", "channels": [{"n": 1, "entry_id": "gw1", "device_key": "b"}]},
-        ],
+        ("entries", [_linked("m1", "a", note="x"), _linked("m2", "b", note="y")], {}),
+        ("entries", [_linked("m1", "a", type="FSB14"), _linked("m2", "b", type="FUD14")], {}),
+        (
+            "places",
+            [
+                _linked("m1", "a", legacy_location="EG links"),
+                _linked("m2", "b", legacy_location="OG"),
+            ],
+            {},
+        ),
+        ("places", [_linked("m1", "a", legacy_location="EG links")], {"b": "OG"}),
+        ("places", [], {"a": "EG", "b": "OG"}),  # no module yet
         # a channel only written down, which renumbering would lose
-        [
-            {
-                "id": "m1",
-                "channels": [{"n": 1, "entry_id": "gw1", "device_key": "a"}, {"n": 2, "name": "x"}],
-            }
-        ],
-        # a device that is not at these addresses
-        [
-            {
-                "id": "m1",
-                "channels": [
-                    {"n": 1, "entry_id": "gw1", "device_key": "a"},
-                    {"n": 2, "entry_id": "gw1", "device_key": "z"},
-                ],
-            }
-        ],
-        # an address already, somewhere else
-        [
-            {
-                "id": "m1",
-                "first_address": 60,
-                "channels": [{"n": 1, "entry_id": "gw1", "device_key": "a"}],
-            }
-        ],
+        (
+            "channels",
+            [{"id": "m1", "channels": [*_linked("", "a")["channels"], {"n": 2, "name": "x"}]}],
+            {},
+        ),
+        ("channels", [_linked("m1", "a", "z")], {}),  # a device that is not at these addresses
+        ("address", [_linked("m1", "a", first_address=60)], {}),
     ],
 )
-def test_nothing_documented_is_changed_where_it_does_not_fit(modules) -> None:
+def test_nothing_written_down_is_lost(reason, modules, places) -> None:
     from custom_components.enocean_eltako.installation_data import document_inventory
 
     data = _bus_data(*modules)
     before = repr(data)
-    found = [_found(1, 4, "FSR14-4x", _match(1, "a"), _match(2, "b"))]
-    assert document_inventory(data, "b1", found)["skipped"] == 1
+    matches = [_match(n, key, location=places.get(key, "")) for n, key in ((1, "a"), (2, "b"))]
+    result = document_inventory(data, "b1", [_found(1, 4, "FSR14-4x", *matches)])
+    # without a module nothing is at stake: added without a place, the notes keep theirs
+    if not modules:
+        assert result["added"] == 1 and data["modules"][0]["legacy_location"] == ""
+        return
+    assert result["skipped"] == [{"address": 1, "reason": reason}]
+    assert repr(data) == before
+
+
+def test_one_place_reaches_the_joined_module() -> None:
+    from custom_components.enocean_eltako.installation_data import document_inventory
+
+    data = _bus_data(_linked("m1", "a", note="x"), _linked("m2", "b", legacy_location="Keller"))
+    found = [_found(1, 2, "FSR14-2x", _match(1, "a"), _match(2, "b"))]
+    assert document_inventory(data, "b1", found)["completed"] == 1
+    assert [(m["id"], m["legacy_location"]) for m in data["modules"]] == [("m1", "Keller")]
+
+
+def test_an_address_is_taken_once_and_a_device_on_another_bus_stops_everything() -> None:
+    from custom_components.enocean_eltako.installation_data import document_inventory
+
+    data = _bus_data()
+    read = [_found(40, 1, "FTS14KS")]  # a type that takes no address of its own
+    assert document_inventory(data, "b1", read)["added"] == 1
+    assert document_inventory(data, "b1", read)["documented"] == 1
+    assert len(data["modules"]) == 1
+
+    data = normalize(
+        {
+            "buses": [{"id": "radio"}, {"id": "b1"}],
+            "modules": [{"bus": "radio", **_linked("m1", "a")}],
+        }
+    )
+    before = repr(data)
+    found = [_found(5, 1, "FUD14", _match(1, "a")), _found(6, 1, "FUD14", _match(1, "x"))]
+    assert document_inventory(data, "b1", found)["other_bus"] == "radio"
     assert repr(data) == before
