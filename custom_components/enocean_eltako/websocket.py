@@ -66,7 +66,7 @@ from .notes import (
     SUPPLY_FIELDS,
     device_key,
 )
-from .protocol.bus.fam import BusReadError, read_bus
+from .protocol.bus.fam import BusReadError, Inventory, read_bus
 from .protocol.bus.observe import Heard
 from .protocol.dispatcher import ReceivedTelegram
 from .protocol.eep import EEPRef
@@ -1695,6 +1695,8 @@ async def ws_installation_listen(
         vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
         # experimental: the panel asks for an explicit yes before it locks the bus
         vol.Required("opt_in"): True,
+        # also what is taught into the actuators: the bus stays locked far longer
+        vol.Optional("senders", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -1723,6 +1725,10 @@ async def ws_installation_read_fam14(
     def send(event: dict[str, Any]) -> None:
         connection.send_message(websocket_api.event_message(msg["id"], event))
 
+    def keep(inventory: Inventory) -> None:
+        installation.record_fam14(msg["bus_id"], inventory)
+        send({"type": "devices", **installation.payload()})
+
     async def run() -> None:
         # The FAM14 executes no radio command while its bus is locked, whichever gateway sends
         # it: the other gateways of this bus hold theirs back too (exclusive() does it for the
@@ -1731,8 +1737,11 @@ async def ws_installation_read_fam14(
             e.runtime_data.queue
             for e in hass.config_entries.async_loaded_entries(DOMAIN)
             if (e.runtime_data.bus is None or e.runtime_data.bus.group is not group)
-            and held_while_read(
-                installation.data, msg["bus_id"], e.entry_id, e.runtime_data.bus is not None
+            and (
+                held_while_read(
+                    installation.data, msg["bus_id"], e.entry_id, e.runtime_data.bus is not None
+                )
+                or installation.commands_bus(e, msg["bus_id"], entry.data[CONF_BASE_ID])
             )
         ]
         for queue in others:
@@ -1745,6 +1754,17 @@ async def ws_installation_read_fam14(
                         {"type": "progress", "address": address, "found": found}
                     ),
                     on_unlock_failed=lambda: hub.locked_buses.add(entry.entry_id),
+                    with_senders=msg["senders"],
+                    on_devices=keep,
+                    sender_progress=lambda address, index, total: send(
+                        {
+                            "type": "progress",
+                            "phase": "senders",
+                            "address": address,
+                            "index": index,
+                            "total": total,
+                        }
+                    ),
                 )
         except BusReadError as err:
             send({"type": "failed", "code": err.code})

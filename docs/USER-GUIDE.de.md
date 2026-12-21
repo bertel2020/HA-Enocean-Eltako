@@ -140,7 +140,17 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 3. **Anlage → Geräte → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
    wählen.
 
-Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück, bis das Lesen beendet ist: seine Bus-Gruppe, die Gateways, die als Zugang zum Bus dokumentiert sind, und Funk-Gateways, die bei keinem Bus eingetragen sind. Gateways anderer Busse senden weiter. Geschrieben wird nichts. Ein
+**Eingelernte Sender.** Mit dem Häkchen **Auch die eingelernten Sender lesen** liest Home Assistant
+zusätzlich den Speicher der Aktoren. Unter jedem Gerät steht dann aufklappbar, welche Sender-IDs mit
+welcher Funktion für welche Kanäle eingelernt sind. Ist keine der IDs, mit denen Home Assistant
+ein Gerät schaltet, in dessen Kanal eingelernt, wird das angezeigt. Der Bus ist dabei deutlich länger
+gesperrt (bei einem großen Bus einige Minuten); Befehle aus dieser Zeit werden erst danach
+ausgeführt, also eventuell Minuten später. Die Geräteliste bleibt auch erhalten, wenn du beim Lesen
+der Sender abbrichst. Gelesen werden FSR14 (alle Varianten), F4SR14-LED,
+FSB14, FUD14, FUD14/800W, FMZ14 und FAE14SSR; bei anderen Typen ist der Speicheraufbau nicht bekannt.
+Beantwortet ein Gerät eine Speicherzeile nicht, ist seine Liste als unvollständig markiert.
+
+Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück, bis das Lesen beendet ist: seine Bus-Gruppe, die Gateways, die als Zugang zum Bus dokumentiert sind oder ein Gerät mit einer ID dieses Busses haben, und Funk-Gateways, die bei keinem Bus eingetragen sind. Gateways anderer Busse senden weiter. Geschrieben wird nichts. Ein
 Abbruch gibt den Bus frei. Reißt die Verbindung zum FAM14 dabei ab, wird die Freigabe bei der
 nächsten Verbindung nachgeholt; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt auch
 nach einem Neustart erhalten; Base-ID und fehlende Geräte kommen nur auf deinen Klick in die
@@ -870,9 +880,8 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 
 ## Bekannte Einschränkungen
 
-- **Bus-Speicher:** Aus dem FAM14 werden nur Base-ID und Geräteliste gelesen (experimentell).
-  Die in den Geräten eingelernten Sender werden nicht gelesen, und geschrieben wird nichts
-  (Aktor-Konfiguration).
+- **Bus-Speicher:** Aus dem FAM14 werden nur Base-ID, Geräteliste und auf Wunsch die eingelernten Sender gelesen (experimentell).
+  Geschrieben wird nichts (Aktor-Konfiguration).
 - **Netzwerk-Gateways bedienen eine Verbindung:** Das PioTek MGW-ETH nimmt weitere
   Verbindungen an, antwortet ihnen aber nicht; eine hängende Verbindung bleibt, bis das Gateway
   neu gestartet wird. HA zeigt dann die Reparatur „… antwortet nicht“. Zum Teilen eines Gateways

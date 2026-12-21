@@ -176,3 +176,61 @@ async def test_nothing_is_asked_right_after_an_unanswered_attempt(monkeypatch) -
     bus.silent = {20}
     await fam.read_bus(bus.request)
     assert pauses.count(0.3) == fam.ATTEMPTS
+
+
+def _entry(sender: int, key: int, function: int, channels: int) -> bytes:
+    return sender.to_bytes(4, "big") + bytes((key, function, channels, 0))
+
+
+async def test_taught_in_senders_are_read_only_when_asked_for() -> None:
+    bus = FakeBus()
+    bus.memory[1, 8] = _entry(0xFFB74481, 0, 51, 1)
+    bus.memory[1, 127] = _entry(0x00112233, 5, 3, 6)  # the last row counts too
+    bus.memory[7, 8] = _entry(0x0000173B, 0, 0, 0)  # FSB14: configuration, not a sender
+    bus.memory[7, 16] = _entry(0x00112233, 5, 2, 3)
+
+    assert (await fam.read_bus(bus.request)).senders == {}
+    assert all(f.org != esp2.BUS_MEMORY or f.status == 255 for f in bus.requests)
+
+    inventory = await fam.read_bus(bus.request, with_senders=True)
+    assert inventory.senders == {
+        1: (fam.Sender(8, 0xFFB74481, 0, 51, 1), fam.Sender(127, 0x00112233, 5, 3, 6)),
+        7: (fam.Sender(16, 0x00112233, 5, 2, 3),),
+    }
+    assert not inventory.incomplete
+    assert not bus.locked
+
+
+async def test_a_device_that_stops_answering_rows_is_marked() -> None:
+    bus = FakeBus()
+    bus.devices[9] = (1, 127, 0x08, bytes((0x04, 0x67, 0x10, 0x00)))  # F3Z14D: layout unknown
+    bus.memory[1, 8] = _entry(0xFFB74481, 0, 51, 1)
+    bus.dead_rows.add((1, 9))
+    listed: list[fam.Inventory] = []
+    steps: list[tuple[int, int, int]] = []
+
+    inventory = await fam.read_bus(
+        bus.request,
+        with_senders=True,
+        on_devices=listed.append,
+        sender_progress=lambda *step: steps.append(step),
+    )
+    assert [d.address for d in listed[0].devices] == [1, 7, 9] and not listed[0].senders
+    assert steps == [(1, 1, 2), (7, 2, 2)]
+
+    assert inventory.senders[1] == (fam.Sender(8, 0xFFB74481, 0, 51, 1),)
+    assert inventory.incomplete == {1}
+    assert sum(f.org == esp2.BUS_MEMORY and f.status == 1 for f in bus.requests) == 1 + fam.ATTEMPTS
+    assert 9 not in inventory.senders
+    assert 7 in inventory.senders  # the next device is still read
+
+
+async def test_an_fmz14_is_read_only_up_to_its_last_sender_row() -> None:
+    bus = FakeBus()
+    bus.devices = {1: (1, 127, 0x08, bytes((0x04, 0x0E, 0x10, 0x00)))}
+    bus.memory[1, 54] = _entry(0x00112233, 0, 51, 1)
+    bus.memory[1, 55] = _entry(0x00445566, 0, 0, 0)
+
+    inventory = await fam.read_bus(bus.request, with_senders=True)
+
+    assert [s.row for s in inventory.senders[1]] == [54]

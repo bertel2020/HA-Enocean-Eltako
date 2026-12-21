@@ -1,4 +1,5 @@
-"""Read the Eltako series 14 bus through the FAM14: base ID and device list. Read only.
+"""Read the Eltako series 14 bus through the FAM14: base ID, device list and, when asked, the
+senders taught into the actuators. Read only.
 
 Eltako does not publish this protocol. The facts used here were observed in the public source of
 grimmpp/eltako14bus (no code taken over) and are NOT confirmed with hardware by this project.
@@ -12,7 +13,9 @@ payload, the byte after them the bus address (in a memory answer: the row).
   takes, memory rows, flag byte (00 = FAM; 0E = takes twice the reported addresses), model (4
   bytes: two for the type, two for the version).
 - ORG F1: one memory row of 8 bytes. The FAM14 is address 255 here; its base ID is the first
-  four bytes of row 1.
+  four bytes of row 1. The last row of a device is the "memory rows" of its discovery
+  answer. A taught-in sender is one row: ID (4 bytes), key, function, channel mask, value; an
+  empty row is all zero. The answer names no address, only the row.
 - ORG F8: nothing there.
 
 Nothing here writes to a memory: the write commands of the bus are not implemented.
@@ -22,8 +25,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field, replace
 
 from .. import esp2
 
@@ -47,6 +50,7 @@ Request = Callable[
     [bytes, Callable[[esp2.Esp2Frame], bool], float], Awaitable["esp2.Esp2Frame | None"]
 ]
 Progress = Callable[[int, int], None]  # address asked, devices found so far
+SenderProgress = Callable[[int, int, int], None]  # address read, its number, of how many
 
 # The second byte of the model is the Eltako type code; the first one is not needed to tell the
 # type. (type code, addresses or None for any) -> type name. Only technical facts: codes of the
@@ -103,6 +107,26 @@ _MODELS: dict[tuple[int, int | None], str] = {
 }
 
 
+# The memory row of the first taught-in sender, per type code. The header of a device (row 0)
+# names one too, but not reliably (FSB14: its configuration would be read as a sender), so it
+# is fixed here. Types that are not listed are not read: their memory layout is not known.
+# From public sources, none confirmed with hardware here; eltako14bus also reads rows 8-11 of an
+# FUD14 as senders (dumps show configuration there) and does not know the FSR14SSR.
+_SENDER_ROWS: dict[int, int] = {
+    0x01: 8,  # FSR14-1x, FSR14-4x
+    0x02: 8,  # FSR14-2x
+    0x04: 12,  # FUD14
+    0x05: 8,  # FUD14/800W
+    0x06: 16,  # FSB14
+    0x09: 8,  # F4SR14-LED
+    0x0B: 8,  # FSR14M-2x
+    0x0E: 8,  # FMZ14
+    0x16: 8,  # FAE14SSR
+    0x17: 8,  # FSR14SSR
+}
+_LAST_SENDER_ROWS: dict[int, int] = {0x0E: 54}  # FMZ14: something else follows
+
+
 class BusReadError(Exception):
     """The bus could not be read; code: "no_fam" or "no_answer"."""
 
@@ -135,11 +159,27 @@ class Discovery:
 
 
 @dataclass(frozen=True)
+class Sender:
+    """A sender taught into an actuator: one row of its memory."""
+
+    row: int
+    id: int
+    key: int  # which button of a wall switch
+    function: int  # what the actuator does with it, numbered as PCT14 does
+    # bit 0 = channel 1, 0 = not said; a one channel dimmer may hold its ramp speed here
+    channels: int
+
+
+@dataclass(frozen=True)
 class Inventory:
     base_id: int
     fam: Discovery | None
     devices: tuple[Discovery, ...]
     silent: int  # addresses that gave no answer at all, not even "nothing there"
+    # by device address; a device whose senders were not read (not asked for, unknown layout)
+    # is not in it
+    senders: Mapping[int, tuple[Sender, ...]] = field(default_factory=dict)
+    incomplete: frozenset[int] = frozenset()  # addresses that stopped answering rows
 
 
 def _request(org: int, address: int, payload: bytes = bytes(8)) -> bytes:
@@ -253,14 +293,41 @@ async def _discover(request: Request, address: int) -> tuple[Discovery | None, b
     return parse_discovery(answer), True
 
 
+async def _read_senders(
+    request: Request, device: Discovery, first: int
+) -> tuple[tuple[Sender, ...], bool]:
+    """(the senders in a device's memory, whether every row was read)."""
+    senders: list[Sender] = []
+    last = min(device.memory_rows, _LAST_SENDER_ROWS.get(device.model[1], device.memory_rows))
+    for row in range(first, last + 1):
+
+        def match(frame: esp2.Esp2Frame, row: int = row) -> bool:
+            return (
+                frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_MEMORY and frame.status == row
+            )
+
+        answer = await _ask(request, memory_request(device.address, row), match)
+        if answer is None:
+            # not every further row is waited for: the bus stays locked meanwhile
+            return tuple(senders), False
+        value = _payload(answer)
+        if sender := int.from_bytes(value[:4], "big"):
+            senders.append(Sender(row, sender, value[4], value[5], value[6]))
+    return tuple(senders), True
+
+
 async def read_bus(
     request: Request,
     *,
     progress: Progress | None = None,
     on_unlock_failed: Callable[[], None] | None = None,
+    with_senders: bool = False,
+    on_devices: Callable[[Inventory], None] | None = None,
+    sender_progress: SenderProgress | None = None,
 ) -> Inventory:
-    """Lock the bus, read the base ID and the device list, and unlock it again (also on errors
-    and on cancellation). No radio command is executed while the bus is locked."""
+    """Lock the bus, read the base ID and the device list (with_senders: also what is taught
+    into the actuators, which takes far longer), and unlock it again (also on errors and on
+    cancellation). No radio command is executed while the bus is locked."""
     try:
         await _lock(request)
 
@@ -289,7 +356,21 @@ async def read_bus(
                 address += max(found.addresses, 1)
             else:
                 address += 1
-        return Inventory(int.from_bytes(_payload(row)[:4], "big"), fam, tuple(devices), silent)
+        found_all = Inventory(int.from_bytes(_payload(row)[:4], "big"), fam, tuple(devices), silent)
+        if not with_senders:
+            return found_all
+        if on_devices is not None:
+            on_devices(found_all)  # kept also when reading the senders is stopped or fails
+        readable = [(d, _SENDER_ROWS[d.model[1]]) for d in devices if d.model[1] in _SENDER_ROWS]
+        senders: dict[int, tuple[Sender, ...]] = {}
+        incomplete: set[int] = set()
+        for index, (device, first) in enumerate(readable, 1):
+            if sender_progress is not None:
+                sender_progress(device.address, index, len(readable))
+            senders[device.address], complete = await _read_senders(request, device, first)
+            if not complete:
+                incomplete.add(device.address)
+        return replace(found_all, senders=senders, incomplete=frozenset(incomplete))
     finally:
         # also after a failed lock: the FAM14 may have locked and its answer got lost
         unlocking = asyncio.ensure_future(unlock(request))

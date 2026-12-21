@@ -23,6 +23,9 @@ class FakeBus:
         self.fam = True
         self.locked = False
         self.silent: set[int] = set()  # addresses that answer nothing at all
+        # (address, row) -> the eight bytes of a device's memory; other rows are empty
+        self.memory: dict[tuple[int, int], bytes] = {}
+        self.dead_rows: set[tuple[int, int]] = set()
         self.requests: list[esp2.Esp2Frame] = []
 
     def answer(self, frame: esp2.Esp2Frame) -> esp2.Esp2Frame | None:
@@ -37,7 +40,12 @@ class FakeBus:
             return fam
         if frame.org == esp2.BUS_MEMORY:
             row = frame.sender & 0xFF
-            value = BASE_ID.to_bytes(4, "big") + bytes(4) if row == 1 else bytes(8)
+            if (frame.status, row) in self.dead_rows:
+                return None
+            if frame.status == 255 and row == 1:
+                value = BASE_ID.to_bytes(4, "big") + bytes(4)
+            else:
+                value = self.memory.get((frame.status, row), bytes(8))
             return reply(esp2.BUS_MEMORY, row, value)
         if frame.status in self.silent:
             return None

@@ -132,7 +132,16 @@ devices on the bus (address, number of channels, type, version).
 3. Open **Installation → Devices → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
 
-While it reads, the bus is locked: no radio command is executed, and the gateways of this bus hold their commands back until the reading has ended: its bus group, the gateways documented as an access of the bus, and radio gateways entered at no bus. Gateways of other buses keep sending. Nothing is written to the bus. Stopping
+**Taught-in senders.** With **Also read the taught-in senders** ticked, Home Assistant also reads the
+memory of the actuators. Below each device you can then unfold which sender IDs are taught in, with
+which function, for which channels. When none of the IDs Home Assistant switches a
+device with is taught into its channel, that is shown. The bus stays locked much longer (some minutes
+on a large bus); commands given meanwhile are only executed afterwards, possibly minutes late. The
+device list is kept also when you stop while the senders are read. Read are FSR14 (all variants), F4SR14-LED, FSB14, FUD14, FUD14/800W, FMZ14 and FAE14SSR; the
+memory layout of other types is not known. A device that leaves a memory row unanswered has its list
+marked as incomplete.
+
+While it reads, the bus is locked: no radio command is executed, and the gateways of this bus hold their commands back until the reading has ended: its bus group, the gateways documented as an access of the bus or having a device with an ID of this bus, and radio gateways entered at no bus. Gateways of other buses keep sending. Nothing is written to the bus. Stopping
 the reading unlocks the bus. If the connection to the FAM14 is lost meanwhile, the unlock is sent
 again at the next connection; if the LEDs stay green, restart the FAM14. The result is kept across restarts;
 the base ID and missing devices go into the documentation only when you choose so. A device in Home
@@ -820,9 +829,8 @@ second Home Assistant (a test system, for example).
 
 ## Known limitations
 
-- **Bus memory:** only the base ID and the device list are read from the FAM14 (experimental).
-  The senders taught into the devices are not read, and nothing is written (actuator
-  configuration).
+- **Bus memory:** only the base ID, the device list and, when asked, the taught-in senders are read from the FAM14 (experimental).
+  Nothing is written (actuator configuration).
 - **Network gateways serve one connection:** the PioTek MGW-ETH accepts further connections
   but does not answer them; a stuck connection stays until the gateway is restarted. HA then
   raises the repair "… does not answer". Use the Device Proxy app to share one gateway.

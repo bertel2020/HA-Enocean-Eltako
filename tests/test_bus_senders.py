@@ -448,7 +448,12 @@ async def test_a_bus_left_locked_is_unlocked_and_errors_reach_the_panel(
     [
         (
             (
-                _subentry("switch", "FF-9A-1C-81", "Licht Diele"),  # read base ID + address 1
+                _subentry(  # read base ID + address 1
+                    "switch",
+                    "FF-9A-1C-81",
+                    "Licht Diele",
+                    senders=[{"profile": "rocker", "sender_id": "00-00-B0-05"}],
+                ),
                 _subentry("switch", "FF-9A-1C-87", "Licht Bad"),  # + 7
             ),
             (),
@@ -529,6 +534,41 @@ async def test_what_was_read_is_matched_kept_and_documented(
     )
     await client.send_json({"id": 4, "type": command, "bus_id": bus_id})
     assert (await client.receive_json())["result"]["result"]["documented"] == 2
+
+    # with the taught-in senders: the rocker ID of "Licht" (address 1) is not among them
+    assert "senders" not in installation.fam14()[bus_id]["devices"][0]
+    sends = next(
+        sender
+        for device in e_fgw.runtime_data.devices.values()
+        if device.device_id == 0xFF9A1C81
+        for sender in device.senders.values()
+    )
+    simulated.memory[1, 8] = bytes((0, 0, 0x17, 0x3B, 5, 3, 1, 0))
+    await client.send_json({"id": 5, **msg, "senders": True})
+    assert (await client.receive_json())["success"]
+    while (event := (await client.receive_json())["event"])["type"] != "done":
+        pass
+    four, _ = event["fam14"][bus_id]["devices"]
+    assert four["senders"] == [{"id": "00-00-17-3B", "key": 5, "function": 3, "channels": 1}]
+    assert four["matches"][0]["taught"] is False
+
+    # a gateway commands this bus when a device of it answers with one of the bus's IDs
+    assert installation.commands_bus(e_fgw, bus_id, "FF-9A-1C-80")
+    assert not installation.commands_bus(other, bus_id, "FF-9A-1C-80")
+
+    # taught in for channel 2 only: channel 1 still misses it; for channel 1: found and named
+    for request_id, channels, taught in ((6, 2, False), (7, 1, True)):
+        simulated.memory[1, 9] = sends.to_bytes(4, "big") + bytes((0, 51, channels, 0))
+        await client.send_json({"id": request_id, **msg, "senders": True})
+        assert (await client.receive_json())["success"]
+        while (event := (await client.receive_json())["event"])["type"] != "done":
+            pass
+        four, _ = event["fam14"][bus_id]["devices"]
+        assert four["matches"][0]["taught"] is taught
+        assert (four["senders"][1]["name"], four["senders"][1]["profile"]) == (
+            "Licht Diele",
+            "rocker",
+        )
     assert [d["module"] for d in installation.fam14()[bus_id]["devices"]] == [
         modules[1]["id"],
         modules[7]["id"],

@@ -104,7 +104,7 @@ const saveCols = (cols) => {
   }
 };
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, fam: null, famError: "" });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famOpen: new Set(), fam: null, famError: "" });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -266,6 +266,8 @@ export const BUS_STYLE = `
   .installation .bv-note { font-size: calc(12px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
   .installation .bv-cab { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
   .installation details.bv-legacy > summary { cursor: pointer; font-weight: 500; padding: 6px 0; }
+  .installation details.bv-taught > summary { cursor: pointer; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation details.bv-taught ul { margin: 4px 0; padding-left: 18px; display: grid; gap: 2px; }
   .installation details.bv-listen > summary { cursor: pointer; padding: 6px 0; }
   .installation details.bv-listen > summary > b { margin-left: 8px; font-weight: 500; }
   .installation details.bv-listen > :not(summary) { margin-top: 10px; }
@@ -1273,10 +1275,11 @@ export const busView = {
     if (!gateway && !seen) return "";
     const running = Boolean(state.fam);
     const button = running
-      ? `<button class="chip" data-bv-act="fam-stop">${esc(B.listenStop)}</button><span class="isub" role="status">${esc(F.reading(state.fam.address, state.fam.found))}</span>`
+      ? `<button class="chip" data-bv-act="fam-stop">${esc(B.listenStop)}</button><span class="isub" role="status">${esc(state.fam.phase ? F.readingSenders(state.fam.index, state.fam.total, state.fam.address) : F.reading(state.fam.address, state.fam.found))}</span>`
       : `<button class="chip primary" data-bv-act="fam-read"${state.famOk && gateway && !state.listening ? "" : " disabled"}>${esc(F.read)}</button>`;
     const control = `<div class="bv-box edit"><div class="bv-bar"><span class="tag warn">${esc(B.experimental)}</span><b>${esc(F.title)}</b></div><p class="bv-note">${esc(F.note)}</p>
       <label class="bv-optin"><input type="checkbox" data-bv-famok${state.famOk ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.optIn)}</label>
+      <label class="bv-optin"><input type="checkbox" data-bv-famsenders${state.famSenders ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.withSenders)}</label>
       <div class="bv-bar">${button}</div>${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
     if (!seen) return control;
     const types = new Set(Object.values(this._in.doc.bus_types ?? {}).map((t) => t.name));
@@ -1287,7 +1290,9 @@ export const busView = {
         ? `${this._bvL("module", m.id, esc(m.name || m.type))}${m.first_address !== d.address ? ` <span class="tag warn">${esc(F.overlaps)}</span>` : d.model && m.type !== d.model ? ` <span class="tag warn">${esc(F.otherType(m.type))}</span>` : ""}`
         : `${d.matches?.length ? `${esc(d.matches.map((x) => x.name).join(", "))} ` : ""}<span class="tag warn">${esc(B.notDocumented)}</span> <button class="chip small" data-bv-docaddr="${esc(d.address)}" data-bv-doctype="${esc(types.has(d.model) ? d.model : "")}">${esc(B.document)}</button>`;
       const last = d.address + Math.max(d.channels, 1) - 1;
-      return `<tr><td class="mono">${esc(last > d.address ? `${d.address}–${last}` : d.address)}</td><td>${esc(d.model || F.unknown)} <span class="isub mono">${esc(d.code)}</span></td><td class="bv-hide-s">${esc(d.version)}</td><td>${as}</td></tr>`;
+      const untaught = (d.matches ?? []).filter((x) => x.taught === false).map((x) => `<br><span class="tag warn">${esc(F.untaught(x.name))}</span>`).join("");
+      const taught = d.senders ? this._bvFamTaught(d) : "";
+      return `<tr><td class="mono">${esc(last > d.address ? `${d.address}–${last}` : d.address)}</td><td>${esc(d.model || F.unknown)} <span class="isub mono">${esc(d.code)}</span></td><td class="bv-hide-s">${esc(d.version)}</td><td>${as}${untaught}</td></tr>${taught}`;
     }).join("");
     const base = v.bus.base_id === seen.base_id
       ? `<span class="tag ok">${esc(F.baseMatches)}</span>`
@@ -1305,6 +1310,23 @@ export const busView = {
     return `${control}<div class="bv-box"><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}${all}${done}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
   },
 
+  // the senders taught into one device, folded below its row
+  _bvFamTaught(d) {
+    const F = this._t.inst.busv.fam;
+    const key = `${this._bv().bus.id}:${d.address}`;
+    const open = this._in.bus.famOpen.has(key) ? " open" : "";
+    // a shutter's direction buttons open and close instead of switching
+    const functions = d.model.startsWith("FSB") ? { ...F.functions, ...F.shutterFunctions } : F.functions;
+    const channels = (mask) => d.channels > 1 ? Array.from({ length: d.channels }, (_, i) => i + 1).filter((n) => mask & (1 << (n - 1))).join(", ") : "";
+    const rows = d.senders.map((s) => {
+      const who = s.name ? (s.profile ? F.haSender(s.name) : s.name) : "";
+      const ch = channels(s.channels);
+      return `<li><span class="mono">${esc(s.id)}</span> ${esc(who)}<span class="isub"> · ${esc(functions[s.function] ?? F.functionNo(s.function))}${ch ? ` · ${esc(F.channels(ch))}` : ""}</span></li>`;
+    }).join("");
+    const partial = d.senders_complete ? "" : ` <span class="tag warn">${esc(F.partial)}</span>`;
+    return `<tr><td></td><td colspan="3"><details class="bv-taught" data-bv-taught="${esc(key)}"${open}><summary>${esc(F.taught(d.senders.length))}${partial}</summary>${rows ? `<ul>${rows}</ul>` : ""}</details></td></tr>`;
+  },
+
   async _bvFamRead() {
     const state = this._in.bus;
     const bus = this._bv().bus;
@@ -1318,7 +1340,13 @@ export const busView = {
     const done = (event) => {
       if (state.fam !== run) return; // stopped meanwhile
       if (event.type === "progress") {
-        Object.assign(run, { address: event.address, found: event.found });
+        Object.assign(run, event.phase ? { phase: event.phase, address: event.address, index: event.index, total: event.total } : { address: event.address, found: event.found });
+        this._renderInstallation();
+        return;
+      }
+      if (event.type === "devices") {
+        // the list is kept already; the senders are still being read
+        Object.assign(this._in.doc, { installation: event.installation, installation_checks: event.checks, installation_fam14: event.fam14, installation_fam14_gateways: event.fam14_gateways });
         this._renderInstallation();
         return;
       }
@@ -1329,7 +1357,7 @@ export const busView = {
       this._bvFamStop();
     };
     try {
-      run.sub = this._hass.connection.subscribeMessage(done, { type: "enocean_eltako/installation/read_fam14", bus_id: bus.id, opt_in: true });
+      run.sub = this._hass.connection.subscribeMessage(done, { type: "enocean_eltako/installation/read_fam14", bus_id: bus.id, opt_in: true, senders: state.famSenders });
       this._renderInstallation();
       await run.sub;
     } catch (err) {
@@ -1614,7 +1642,7 @@ export const busView = {
       this.shadowRoot.querySelector("#installation details.bv-colmenu")?.removeAttribute("open");
     }
     if (e.target.closest("[data-in-goto], [data-in-snd]") && state.drawer) Object.assign(state, { drawer: null, history: [], draft: null });
-    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bve-open], [data-bve-do], [data-bve-kind], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-famok], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
+    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bve-open], [data-bve-do], [data-bve-kind], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-famok], [data-bv-famsenders], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
     if (!el || !this.shadowRoot.getElementById("installation")?.contains(el)) {
       const legacy = e.target.closest("details.bv-legacy > summary");
       if (legacy) state.legacyOpen = !legacy.parentElement.open;
@@ -1622,6 +1650,8 @@ export const busView = {
       if (help) state.helpOpen = !help.parentElement.open;
       const listen = e.target.closest("details.bv-listen > summary");
       if (listen) state.listenOpen = !listen.parentElement.open;
+      const taught = e.target.closest("details.bv-taught > summary")?.parentElement;
+      if (taught) state.famOpen[taught.open ? "delete" : "add"](taught.dataset.bvTaught);
       return false;
     }
     if (el.disabled) return true;
@@ -1656,6 +1686,9 @@ export const busView = {
     } else if (d.bvAssign) this._bvAssign(d.bvAssign);
     else if ("bvOptin" in d) {
       state.optIn = el.checked;
+      this._renderInstallation();
+    } else if ("bvFamsenders" in d) {
+      state.famSenders = el.checked;
       this._renderInstallation();
     } else if ("bvFamok" in d) {
       state.famOk = el.checked;
@@ -2442,7 +2475,7 @@ export const busView = {
     const drag = this._bvDrag;
     if (!drag?.active) return;
     const edge = 48;
-    const speed = (d) => (d < edge ? Math.ceil((edge - d) / 4) : 0);
+    const speed = (d) => (d < edge ? Math.min(20, Math.ceil((edge - d) / 3)) : 0);
     const box = drag.scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : drag.scroller.getBoundingClientRect();
     const dy = speed(drag.py - Math.max(box.top, 0)) ? -speed(drag.py - Math.max(box.top, 0)) : speed(Math.min(box.bottom, innerHeight) - drag.py);
     let moved = false;

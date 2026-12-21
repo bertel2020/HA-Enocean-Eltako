@@ -46,8 +46,8 @@ const device = (o) => ({ signal: null, follows: [], category: "lighting", group:
 
 // ?fam14 shows "Read from the FAM14"; what it "reads" is made up
 const famRead = () => ({ b1: { time: Date.now() / 1000 - 3, base_id: "FF-9A-1C-80", version: "1.1", silent: 0, devices: [
-  { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5", module: "m_fsr" },
-  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1", matches: [{ n: 1, entry_id: "gw1", device_key: "sub2", name: "Dimmer Flur" }] },
+  { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5", module: "m_fsr", senders_complete: true, senders: [{ id: "FF-00-11-81", key: 0, function: 51, channels: 1, name: "Licht Diele", profile: "central" }, { id: "00-00-00-11", key: 5, function: 3, channels: 6 }] },
+  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1", matches: [{ n: 1, entry_id: "gw1", device_key: "sub2", name: "Dimmer Flur", taught: false }], senders_complete: true, senders: [] },
   { address: 90, channels: 1, model: "", code: "99990000", version: "0.0" },
 ] } });
 

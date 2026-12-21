@@ -51,7 +51,7 @@ from .installation_data import (
     sync_supplies,
 )
 from .notes import FIELDS, SAVE_DELAY, Notes, device_key
-from .protocol.bus.fam import Inventory
+from .protocol.bus.fam import LAST_ADDRESS, Inventory
 from .protocol.bus.observe import Heard, answers, base_candidates
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
@@ -87,6 +87,19 @@ def device_of(device: Any, notes: Notes) -> dict[str, Any]:
         "group": fields["group"],
         "location": fields["location"],
         **{f: fields[f] for f in BUS_FIELDS},
+    }
+
+
+def _taught(inventory: Inventory, address: int) -> dict[str, Any]:
+    """What a reading keeps of a device's taught-in senders; nothing when they were not read."""
+    if (senders := inventory.senders.get(address)) is None:
+        return {}
+    return {
+        "senders": [
+            {"id": format_id(s.id), "key": s.key, "function": s.function, "channels": s.channels}
+            for s in senders
+        ],
+        "senders_complete": address not in inventory.incomplete,
     }
 
 
@@ -495,10 +508,42 @@ class Installation:
                     found.setdefault(device.device_id, (entry.entry_id, device, key))
         return found
 
+    def commands_bus(self, entry: ConfigEntry, bus_id: str, fam_base_id: str) -> bool:
+        """Whether a gateway has a device that answers with an ID of this bus (base ID of its
+        FAM14 + address): it commands an actuator there, documented or not."""
+        written = next((b["base_id"] for b in self.data["buses"] if b["id"] == bus_id), "")
+        read = self.fam14_read.get(bus_id, {}).get("base_id", "")
+        bases = [parse_id(b) for b in (fam_base_id, written, read) if b]
+        return any(
+            0 < device.device_id - base <= LAST_ADDRESS
+            for device in entry.runtime_data.devices.values()
+            if device.virtual is None
+            for base in bases
+        )
+
+    def _sender_names(self, by_id: dict[int, tuple[str, Any, str]]) -> dict[str, dict[str, Any]]:
+        """Sender ID -> who it is: a sender ID Home Assistant sends from (name of the device and
+        its profile), else a device of this ID."""
+        names: dict[str, dict[str, Any]] = {
+            format_id(radio_id): {"name": device.subentry.title}
+            for radio_id, (_, device, _) in by_id.items()
+        }
+        for entry in self._hass.config_entries.async_loaded_entries(DOMAIN):
+            for device in entry.runtime_data.devices.values():
+                for profile, sender_id in device.senders.items():
+                    names[format_id(sender_id)] = {
+                        "name": device.subentry.title,
+                        "profile": profile,
+                    }
+        return names
+
     def fam14(self) -> dict[str, dict[str, Any]]:
         """The readings with the Home Assistant devices at each address: the FAM14 sends the
-        confirmations of address n as its base ID + n."""
+        confirmations of address n as its base ID + n. Taught-in senders are named where Home
+        Assistant knows them, and a matched device is marked when none of the IDs it sends from
+        is taught into its channel."""
         by_id = self._devices_by_id()
+        names = self._sender_names(by_id)
         readings = {}
         for bus_id, reading in self.fam14_read.items():
             base = parse_id(reading["base_id"])
@@ -510,9 +555,23 @@ class Installation:
                         entry_id, found, key = hit
                         match = {"n": n, "entry_id": entry_id, "device_key": key}
                         matches.append({**match, "name": found.subentry.title})
+                        sends = {format_id(s) for s in found.senders.values()}
+                        # only a complete list can say that something is missing
+                        if sends and device.get("senders_complete"):
+                            # one channel needs no mask (a dimmer keeps its ramp speed
+                            # there), and a row without a mask does not say
+                            one = device["channels"] <= 1
+                            matches[-1]["taught"] = any(
+                                s["id"] in sends
+                                and (one or not s["channels"] or s["channels"] & (1 << (n - 1)))
+                                for s in device["senders"]
+                            )
                 count = device["channels"]
                 at = module_at(self.data, bus_id, device["address"], count)
-                devices.append({**device, "matches": matches, "module": at["id"] if at else None})
+                extra: dict[str, Any] = {"matches": matches, "module": at["id"] if at else None}
+                if "senders" in device:
+                    extra["senders"] = [{**s, **names.get(s["id"], {})} for s in device["senders"]]
+                devices.append({**device, **extra})
             readings[bus_id] = {**reading, "devices": devices}
         return readings
 
@@ -552,6 +611,7 @@ class Installation:
                     "model": d.model_name,
                     "code": d.model_code,
                     "version": d.version,
+                    **_taught(inventory, d.address),
                 }
                 for d in inventory.devices
             ],
