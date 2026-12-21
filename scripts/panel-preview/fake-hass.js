@@ -44,6 +44,13 @@ const INSTALLATION = {"installation": {"buses": [{"id": "b1", "name": "Hausbus",
 
 const device = (o) => ({ signal: null, follows: [], category: "lighting", group: "", bus_address: "", feedback_id: "", bus_power: "", eep_extra: [], virtual: false, wall_switch: null, senders: [], model: null, area: null, location: "", circuit: "", fuse: "", installed: "", revision: "", power: "", note: "", note_key: o.id, ...o });
 
+// ?fam14 shows "Read from the FAM14"; what it "reads" is made up
+const famRead = () => ({ b1: { time: Date.now() / 1000 - 3, base_id: "FF-9A-1C-80", version: "1.1", silent: 0, devices: [
+  { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5" },
+  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1" },
+  { address: 90, channels: 1, model: "", code: "99990000", version: "0.0" },
+] } });
+
 export function fakeHass(params = new URLSearchParams()) {
   const takeoverRuns = makeRuns();
   const bus = JSON.parse(JSON.stringify(INSTALLATION)); // edits of the bus view change this copy
@@ -118,6 +125,16 @@ export function fakeHass(params = new URLSearchParams()) {
           }, 10);
           return Promise.resolve(() => {});
         }
+        if (msg?.type === "enocean_eltako/installation/read_fam14") {
+          // reading through the FAM14: a progress event, then a made-up device list
+          sent.push(msg);
+          setTimeout(() => callback({ type: "progress", address: 12, found: 3 }), 5);
+          setTimeout(() => {
+            bus.fam14 = famRead();
+            callback({ type: "done", installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" } });
+          }, 400);
+          return Promise.resolve(() => {});
+        }
         for (const row of history) callback({ ...row, history: true });
         push = callback;
         return Promise.resolve(() => {});
@@ -170,7 +187,7 @@ export function fakeHass(params = new URLSearchParams()) {
           return { available: !empty && !params.has("closed"), reports: empty ? 0 : takeoverRuns.length };
         case "enocean_eltako/documentation":
           return {
-            version: 3, generated: new Date().toISOString(), installation: empty ? { buses: [], cabinets: [], modules: [] } : bus.installation, installation_checks: empty ? { buses: {}, unassigned: [] } : bus.checks, installation_observed: bus.observed ?? {}, bus_types: BUS_TYPES,
+            version: 3, generated: new Date().toISOString(), installation: empty ? { buses: [], cabinets: [], modules: [] } : bus.installation, installation_checks: empty ? { buses: {}, unassigned: [] } : bus.checks, installation_observed: bus.observed ?? {}, installation_fam14: bus.fam14 ?? {}, installation_fam14_gateways: params.has("fam14") && !empty ? { b1: "gw1" } : {}, bus_types: BUS_TYPES,
             gateways: empty ? [] : [{
               entry_id: "gw1", title: "FAM-USB Keller", model: "fam_usb", model_name: "Eltako FAM-USB", base_id: "FF-00-11-80", hidden_senders: [],
               note: gateway.note, manual: gateway.manual, supplies: gateway.supplies, heard: [], orphan_notes: 0,

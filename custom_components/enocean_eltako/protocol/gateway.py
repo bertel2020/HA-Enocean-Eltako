@@ -213,6 +213,20 @@ class Gateway:
         )
         return isinstance(response, esp3.Esp3Packet) and esp3.is_ok(response)
 
+    async def bus_request(
+        self, frame: bytes, match: Callable[[esp2.Esp2Frame], bool], timeout: float
+    ) -> esp2.Esp2Frame | None:
+        """One request on the Eltako bus (ESP2 gateways) and the answer match() accepts; None
+        when none comes in time. Polls and other frames in between are handled as usual."""
+        if self.protocol is not Protocol.ESP2:
+            raise ValueError("only ESP2 gateways reach the Eltako bus")
+        response = await self._command(
+            frame,
+            timeout,
+            lambda item: isinstance(item, esp2.Esp2Frame) and match(item),
+        )
+        return response if isinstance(response, esp2.Esp2Frame) else None
+
     async def send(self, telegram: RadioTelegram) -> None:
         """Write one radio telegram; raises ConnectionError when not connected."""
         async with self._command_lock:

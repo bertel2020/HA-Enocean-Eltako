@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import time
 from dataclasses import asdict
 from typing import Any
 
@@ -48,6 +49,7 @@ from .installation_data import (
     sync_supplies,
 )
 from .notes import FIELDS, SAVE_DELAY, Notes, device_key
+from .protocol.bus.fam import Inventory
 from .protocol.bus.observe import Heard, answers, base_candidates
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
@@ -122,6 +124,7 @@ class Installation:
         self.data: dict[str, Any] = empty()
         # per bus what was heard on demand (not stored: it is read again when asked for)
         self.observed: dict[str, dict[str, Any]] = {}
+        self.fam14_read: dict[str, dict[str, Any]] = {}  # last reading per bus, not stored
 
     async def async_load(self) -> None:
         self.data = normalize(await self._store.async_load())
@@ -449,6 +452,42 @@ class Installation:
             "checks": self.checks(),
             "types": TYPES,
             "observed": self.observed,
+            "fam14": self.fam14_read,
+            "fam14_gateways": self.fam14_gateways(),
+        }
+
+    # ---- reading the bus through the FAM14 ------------------------------------------------------
+
+    def fam14_gateways(self) -> dict[str, str]:
+        """Bus ID -> entry ID of the loaded FAM14 gateway that reaches it."""
+        loaded = {
+            e.entry_id
+            for e in self._hass.config_entries.async_loaded_entries(DOMAIN)
+            if e.data.get(CONF_MODEL) == "fam14"
+        }
+        return {
+            bus["id"]: access["entry_id"]
+            for bus in self.data["buses"]
+            for access in bus["access"]
+            if access["entry_id"] in loaded
+        }
+
+    def record_fam14(self, bus_id: str, inventory: Inventory) -> None:
+        self.fam14_read[bus_id] = {
+            "time": time.time(),
+            "base_id": format_id(inventory.base_id),
+            "version": inventory.fam.version if inventory.fam else "",
+            "silent": inventory.silent,
+            "devices": [
+                {
+                    "address": d.address,
+                    "channels": d.addresses,
+                    "model": d.model_name,
+                    "code": d.model_code,
+                    "version": d.version,
+                }
+                for d in inventory.devices
+            ],
         }
 
     # ---- reading the bus: only listening, never sending ---------------------------------------

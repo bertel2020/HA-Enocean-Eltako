@@ -126,8 +126,28 @@ FGW14-USB. Aktoren am Bus (FSR14, FUD14, ...) sind Geräte dieses Gateways.
 - **Bestätigungen:** Ein Aktor antwortet nur dann mit einer Bestätigung, wenn er eine
   Geräteadresse hat und der obere Drehschalter des FAM14 beim Einlernen auf Position 2 steht.
   Sonst werden Befehle wiederholt und als unbestätigt gemeldet.
-- **Noch nicht gebaut:** Lesen und Schreiben des Bus-Speichers des FAM14 (siehe Bekannte
-  Einschränkungen).
+- **Aus dem FAM14 lesen:** siehe [Den Bus über den FAM14 lesen](#den-bus-über-den-fam14-lesen).
+  Schreiben in den Bus-Speicher ist nicht gebaut (siehe Bekannte Einschränkungen).
+
+#### Den Bus über den FAM14 lesen
+
+Experimentell, nicht mit einem FAM14 geprüft. Home Assistant fragt den FAM14 nach seiner Base-ID
+und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
+
+1. Den Mini-USB-Port des FAM14 mit Home Assistant verbinden und das Gateway **Eltako FAM14**
+   anlegen. Das PCT14 schließen: Den Port kann nur ein Programm nutzen.
+2. Den Bus mit diesem Gateway als einer seiner Verbindungen dokumentieren.
+3. **Anlage → Geräte → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
+   wählen.
+
+Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und Home Assistant
+hält seine Befehle an den Bus zurück, bis das Lesen beendet ist. Geschrieben wird nichts. Ein
+Abbruch gibt den Bus frei; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt bis
+zum Neustart von Home Assistant erhalten; Base-ID und fehlende Geräte kommen nur auf deinen Klick
+in die Dokumentation. Welche Sender in einem Gerät eingelernt sind, wird noch nicht gelesen.
+
+Eltako veröffentlicht dieses Protokoll nicht; die verwendeten Fakten stammen aus dem Quellcode von
+[eltako14bus](https://github.com/grimmpp/eltako14bus), Code wurde nicht übernommen.
 
 Inbetriebnahme, in dieser Reihenfolge:
 
@@ -458,7 +478,8 @@ Die Ansichten der Leiste neben der Liste:
   Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,
   Reihenfolge) und **Ändern** bei **Bus weiter**.
 - **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
-  **Bus lesen** (experimentell) hört auf Antworten und vergleicht sie mit der Dokumentation.
+  **Bus lesen** (experimentell) hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem
+  FAM14-Gateway kann es auch [die Geräteliste aus ihm lesen](#den-bus-über-den-fam14-lesen).
 
 Die vier Ansichten der **Liste**:
 
@@ -540,8 +561,8 @@ oder entfernt, Sender vergeben oder entfernt, Einlernen, Sendertests und Importe
   trägst du ein oder mehrere Netzteile ein (Typ, Watt); mit den Bus-Adressen, die ein
   Netzteil versorgt, zeigt der Ausdruck die Auslastung je Netzteil und nennt Adressen, die kein
   Netzteil versorgt, ohne sie nur die Gesamtsumme. Welche Adressen ein Netzteil versorgt, hängt
-  davon ab, wie die Hutschiene gesteckt ist, das weißt nur du. Home Assistant kann den Bus
-  noch nicht lesen, deshalb schreibst du Bus-Adresse, Rückmelde-ID und die Einträge von Hand
+  davon ab, wie die Hutschiene gesteckt ist, das weißt nur du. Home Assistant füllt diese
+  Felder nicht selbst aus, deshalb schreibst du Bus-Adresse, Rückmelde-ID und die Einträge von Hand
   selbst auf.
 - **JSON** (Version 2: typisierte Felder, Verbindungen und das Protokoll; der Import liest weiter
   Version 1).
@@ -843,8 +864,9 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 
 ## Bekannte Einschränkungen
 
-- **Bus-Speicher:** Lesen und Schreiben des FAM14-Bus-Speichers (Import, Verknüpfungsansicht,
-  Aktor-Konfiguration) ist noch nicht gebaut; dafür fehlen Mitschnitte zwischen PCT14 und FAM14.
+- **Bus-Speicher:** Aus dem FAM14 werden nur Base-ID und Geräteliste gelesen (experimentell).
+  Die in den Geräten eingelernten Sender werden nicht gelesen, und geschrieben wird nichts
+  (Aktor-Konfiguration).
 - **Netzwerk-Gateways bedienen eine Verbindung:** Das PioTek MGW-ETH nimmt weitere
   Verbindungen an, antwortet ihnen aber nicht; eine hängende Verbindung bleibt, bis das Gateway
   neu gestartet wird. HA zeigt dann die Reparatur „… antwortet nicht“. Zum Teilen eines Gateways

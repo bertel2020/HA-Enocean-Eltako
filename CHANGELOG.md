@@ -2,6 +2,12 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## Unreleased
+
+### New
+
+- **Read the bus through the FAM14 (experimental, not checked with a FAM14):** with a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on the bus and shows them next to the documentation; base ID and missing devices are taken over only when you choose so. The bus is locked meanwhile and nothing is written.
+
 ## 1.19.0 - 2026-12-04
 
 ### New

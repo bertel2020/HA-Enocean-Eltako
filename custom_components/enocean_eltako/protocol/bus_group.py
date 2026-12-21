@@ -9,8 +9,9 @@ disconnected again after IDLE_TIMEOUT without sends, so PCT14 can use it in betw
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
-from collections.abc import Callable, Hashable
+from collections.abc import AsyncIterator, Callable, Hashable
 from dataclasses import dataclass, field
 
 from .gateway import Gateway
@@ -132,13 +133,33 @@ class BusGroup:
         return result
 
     def pause(self) -> None:
-        """Hold back all sends to the bus (memory import)."""
+        """Hold back all sends to the bus (reading it through the FAM14)."""
         for member in self._members.values():
             member.queue.pause()
 
     def resume(self) -> None:
         for member in self._members.values():
             member.queue.resume()
+
+    @contextlib.asynccontextmanager
+    async def exclusive(self, key: str) -> AsyncIterator[Gateway]:
+        """One member's gateway for itself: connected, and no member sends meanwhile. Raises
+        ConnectionError when that member is not there or cannot be connected."""
+        if (member := self._members.get(key)) is None:
+            raise ConnectionError("not a member of this bus group")
+        self.pause()
+        try:
+            if member.on_demand:
+                if not await member.ensure_connected():
+                    raise ConnectionError(f"{member.name} is not reachable")
+                member.cancel_idle()
+            elif not member.connected:
+                raise ConnectionError(f"{member.name} is not connected")
+            yield member.gateway
+        finally:
+            if member.connected:
+                member._touch()
+            self.resume()
 
     def as_dict(self) -> dict[str, object]:
         return {

@@ -324,3 +324,24 @@ async def test_a_hanging_write_fails(fake: FakeGateway, monkeypatch) -> None:
     with pytest.raises(TimeoutError):
         await gw.send(RadioTelegram(Rorg.RPS, b"\x30", 0xFFB74481))
     await gw.close()
+
+
+@pytest.mark.parametrize("fake", [Protocol.ESP2], indirect=True)
+async def test_bus_request_skips_polls_and_takes_the_matching_answer(fake: FakeGateway) -> None:
+    gw = Gateway(fake.protocol, TcpConnection("127.0.0.1", fake.port))
+    await gw.connect()
+    await fake.connected.wait()
+
+    def frame(org: int) -> bytes:
+        return esp2.Esp2Frame(esp2.HSeq.RMT, org, bytes(4)).encode()
+
+    task = asyncio.create_task(
+        gw.bus_request(frame(0xF0), lambda f: f.org == esp2.BUS_DISCOVERY, 1)
+    )
+    await asyncio.sleep(0.05)
+    fake.push(frame(esp2.BUS_EMPTY) + frame(esp2.BUS_DISCOVERY))
+    answer = await task
+    assert answer is not None and answer.org == esp2.BUS_DISCOVERY
+    assert gw.polls_dropped == 1
+    assert await gw.bus_request(frame(0xF0), lambda f: False, 0.05) is None
+    await gw.close()

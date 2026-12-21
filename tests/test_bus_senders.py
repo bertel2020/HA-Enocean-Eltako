@@ -314,3 +314,55 @@ async def test_takeover_assigns_bus_sender_ids_from_the_bus_pool(hass: HomeAssis
     pool = e_fgw.runtime_data.bus.senders.pool
     assert pool.get(B0 + 7).owner == "device:05-10-A2-B3:central"
     assert e_fgw.runtime_data.senders.pool.get(B0 + 7) is None  # not the radio pool
+
+
+async def test_the_fam14_is_read_while_the_bus_group_holds_its_sends(
+    hass: HomeAssistant, bus, request, hass_ws_client, monkeypatch
+) -> None:
+    from custom_components.enocean_eltako.installation import async_get_installation
+    from custom_components.enocean_eltako.protocol.bus import fam
+
+    from .fake_bus import FakeBus
+
+    e_fgw, e_fam = bus
+    simulated = FakeBus()
+    group = e_fam.runtime_data.bus.group
+    held: list[bool] = []
+
+    async def bus_request(raw, match, timeout):
+        held.extend(not m.queue._running.is_set() for m in group.members)
+        return await simulated.request(raw, match, timeout)
+
+    monkeypatch.setattr(e_fam.runtime_data.gateway, "bus_request", bus_request)
+    installation = await async_get_installation(hass)
+    assert installation.fam14_gateways() == {}
+    documented, reason = installation.set_bus(
+        {"name": "Bus", "access": [{"entry_id": e_fam.entry_id, "via": "wired"}]}
+    )
+    assert documented is not None, reason
+    bus_id = documented["id"]
+    assert installation.fam14_gateways() == {bus_id: e_fam.entry_id}
+    client = await hass_ws_client(hass)
+    msg = {"type": "enocean_eltako/installation/read_fam14", "bus_id": bus_id}
+    await client.send_json({"id": 1, **msg})
+    assert (await client.receive_json())["success"] is False  # no opt-in: refused
+    await client.send_json({"id": 2, **msg, "opt_in": True})
+    assert (await client.receive_json())["success"]
+    while (event := (await client.receive_json())["event"])["type"] == "progress":
+        pass
+    assert event["type"] == "done"
+    seen = event["fam14"][bus_id]
+    assert seen["base_id"] == "FF-9A-1C-80"
+    assert [d["model"] for d in seen["devices"]] == ["FSR14-4x", "FSB14"]
+    assert held and all(held)
+    assert all(m.queue._running.is_set() for m in group.members)
+    assert not simulated.locked
+
+    simulated.fam = False
+    monkeypatch.setattr(fam, "LOCK_PAUSE", 0)
+    await client.send_json({"id": 3, **msg, "opt_in": True})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"] == {"type": "failed", "code": "no_fam"}
+
+    await client.send_json({"id": 4, **msg, "bus_id": "nope", "opt_in": True})
+    assert (await client.receive_json())["error"]["code"] == "no_gateway"

@@ -2,6 +2,12 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## Unreleased
+
+### Neu
+
+- **Den Bus über den FAM14 lesen (experimentell, nicht mit einem FAM14 geprüft):** mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach der Base-ID und den Geräten am Bus und zeigt sie neben der Dokumentation; Base-ID und fehlende Geräte werden nur auf deinen Klick übernommen. Der Bus ist so lange gesperrt, geschrieben wird nichts.
+
 ## 1.19.0 - 2026-12-04
 
 ### Neu

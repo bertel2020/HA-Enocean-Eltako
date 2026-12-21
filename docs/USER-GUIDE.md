@@ -118,7 +118,28 @@ FGW14-USB. Actuators on the bus (FSR14, FUD14, ...) are devices of that gateway.
 - **Confirmations:** an actuator answers with a confirmation only when it has a device address
   and the upper rotary switch of the FAM14 is at position 2 while teaching in. Without it,
   commands are repeated and reported as unconfirmed.
-- **Not built yet:** reading and writing the bus memory of the FAM14 (see Known limitations).
+- **Reading from the FAM14:** see [Reading the bus through the FAM14](#reading-the-bus-through-the-fam14).
+  Writing to the bus memory is not built (see Known limitations).
+
+#### Reading the bus through the FAM14
+
+Experimental, not checked with a FAM14. Home Assistant asks the FAM14 for its base ID and the
+devices on the bus (address, number of channels, type, version).
+
+1. Connect the mini USB port of the FAM14 to Home Assistant and add the gateway **Eltako FAM14**.
+   Close the PCT14: only one program can use the port.
+2. Document the bus with this gateway as one of its connections.
+3. Open **Installation → Devices → Read the bus**, tick the confirmation and choose **Read from the
+   FAM14**.
+
+While it reads, the bus is locked: no radio command is executed, and Home Assistant holds its
+commands to the bus back until the reading has ended. Nothing is written to the bus. Stopping
+the reading unlocks the bus; if the LEDs stay green, restart the FAM14. The result is kept until
+Home Assistant restarts; the base ID and missing devices go into the documentation only when
+you choose so. Which senders are taught into a device is not read yet.
+
+Eltako does not publish this protocol; the facts used were observed in the source of
+[eltako14bus](https://github.com/grimmpp/eltako14bus), no code was taken over.
 
 Commissioning, in this order:
 
@@ -434,7 +455,8 @@ The views of the bar besides the list:
   Editing happens in place: **Edit cabinet** at its heading (name, note, order, which is also the
   bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues**.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,
-  **Read the bus** (experimental) listens for answers and compares them with the documentation.
+  **Read the bus** (experimental) listens for answers and compares them with the documentation; with a
+  FAM14 gateway it can also [read the device list from it](#reading-the-bus-through-the-fam14).
 
 The four views of the **List**:
 
@@ -513,8 +535,8 @@ imports. Print, the CSV and JSON exports and the notes import sit in the **⋮**
   supply defaults to the 12 W of the FAM14. In the **Bus** view you write down one or more
   power supplies (type, watts); with the bus addresses a supply feeds, the printout shows the load
   of each one and names addresses no supply feeds, without them only the total. Which addresses a
-  supply feeds depends on how the rail is plugged together, so only you know it. Home Assistant cannot read the bus yet, so bus address, feedback ID and the
-  entries by hand are written down by you.
+  supply feeds depends on how the rail is plugged together, so only you know it. Home Assistant does not fill these fields by itself, so bus address, feedback ID and
+  the entries by hand are written down by you.
 - **JSON** (version 2: typed fields, links and the log; the import still reads version 1).
 
 The checklist is for moving to a radio gateway with another base ID: its sender IDs are new and
@@ -794,8 +816,9 @@ second Home Assistant (a test system, for example).
 
 ## Known limitations
 
-- **Bus memory:** reading or writing the FAM14 bus memory (import, link view, actuator
-  configuration) is not built yet; it needs captures of the PCT14 ↔ FAM14 exchange.
+- **Bus memory:** only the base ID and the device list are read from the FAM14 (experimental).
+  The senders taught into the devices are not read, and nothing is written (actuator
+  configuration).
 - **Network gateways serve one connection:** the PioTek MGW-ETH accepts further connections
   but does not answer them; a stuck connection stays until the gateway is restarted. HA then
   raises the repair "… does not answer". Use the Device Proxy app to share one gateway.

@@ -488,7 +488,7 @@ async def test_the_panel_edits_the_bus_and_the_notes_follow(
 
     # the bus devices were taken over at the first load (two FSR14-4x without an address)
     first = (await call("installation"))["result"]
-    assert set(first) == {"installation", "checks", "types", "observed"}
+    assert set(first) == {"installation", "checks", "types", "observed", "fam14", "fam14_gateways"}
     (bus,) = first["installation"]["buses"]
     assert bus["access"] == [{"entry_id": entry.entry_id, "via": "radio"}]
     assert len(_by_type(first["installation"], "FSR14-4x")) == 2

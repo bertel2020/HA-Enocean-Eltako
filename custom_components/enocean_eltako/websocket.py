@@ -63,6 +63,7 @@ from .notes import (
     SUPPLY_FIELDS,
     device_key,
 )
+from .protocol.bus.fam import BusReadError, read_bus
 from .protocol.bus.observe import Heard
 from .protocol.dispatcher import ReceivedTelegram
 from .protocol.eep import EEPRef
@@ -126,6 +127,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_installation_move)
     websocket_api.async_register_command(hass, ws_installation_move_cabinet)
     websocket_api.async_register_command(hass, ws_installation_listen)
+    websocket_api.async_register_command(hass, ws_installation_read_fam14)
     async_setup_takeover_websocket(hass)
 
 
@@ -1658,5 +1660,68 @@ async def ws_installation_listen(
     @callback
     def stop() -> None:
         task.cancel()  # the listener goes in run's finally
+
+    connection.subscriptions[msg["id"]] = stop
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "enocean_eltako/installation/read_fam14",
+        vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
+        # experimental: the panel asks for an explicit yes before it locks the bus
+        vol.Required("opt_in"): True,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_installation_read_fam14(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Base ID and device list, asked from the FAM14 over its USB port (experimental, not
+    checked with a FAM14). The bus is locked meanwhile and nothing is sent to it. Events
+    "progress", then "done" or "failed"; unsubscribing cancels and unlocks the bus."""
+    installation = await async_get_installation(hass)
+    entry_id = installation.fam14_gateways().get(msg["bus_id"])
+    entry = hass.config_entries.async_get_entry(entry_id) if entry_id else None
+    if entry is None or entry.runtime_data.bus is None:
+        connection.send_error(msg["id"], "no_gateway", "no FAM14 gateway reaches this bus")
+        return
+    group = entry.runtime_data.bus.group
+    lock = async_get_hub(hass).bus_read_lock
+    if lock.locked():
+        connection.send_error(msg["id"], "busy", "a bus is being read already")
+        return
+    await lock.acquire()  # free: nothing awaits between the check and this
+
+    @callback
+    def send(event: dict[str, Any]) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], event))
+
+    async def run() -> None:
+        try:
+            async with group.exclusive(entry.entry_id) as gateway:
+                inventory = await read_bus(
+                    gateway.bus_request,
+                    progress=lambda address, found: send(
+                        {"type": "progress", "address": address, "found": found}
+                    ),
+                )
+        except BusReadError as err:
+            send({"type": "failed", "code": err.code})
+        except (OSError, TimeoutError):
+            send({"type": "failed", "code": "not_connected"})
+        else:
+            installation.record_fam14(msg["bus_id"], inventory)
+            send({"type": "done", **installation.payload()})
+
+    # the result first, so events never come before it
+    connection.send_result(msg["id"])
+    task = hass.async_create_task(run(), "enocean_eltako FAM14 reading", eager_start=False)
+    # released however the task ends, also when it is cancelled before it started
+    task.add_done_callback(lambda _: lock.release())
+
+    @callback
+    def stop() -> None:
+        task.cancel()  # read_bus unlocks the bus, exclusive() resumes the sends
 
     connection.subscriptions[msg["id"]] = stop
