@@ -54,6 +54,7 @@ from .documentation import collect as collect_documentation
 from .heard import heard_by
 from .hub import async_get_hub
 from .installation import async_get_installation, get_installation
+from .installation_data import held_while_read
 from .notes import (
     FIELDS,
     LINK_FIELDS,
@@ -1724,11 +1725,15 @@ async def ws_installation_read_fam14(
 
     async def run() -> None:
         # The FAM14 executes no radio command while its bus is locked, whichever gateway sends
-        # it: the other gateways hold theirs back too (exclusive() does it for the bus group).
+        # it: the other gateways of this bus hold theirs back too (exclusive() does it for the
+        # bus group). Gateways of another bus carry on.
         others = [
             e.runtime_data.queue
             for e in hass.config_entries.async_loaded_entries(DOMAIN)
-            if e.runtime_data.bus is None or e.runtime_data.bus.group is not group
+            if (e.runtime_data.bus is None or e.runtime_data.bus.group is not group)
+            and held_while_read(
+                installation.data, msg["bus_id"], e.entry_id, e.runtime_data.bus is not None
+            )
         ]
         for queue in others:
             queue.pause()

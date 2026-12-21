@@ -140,7 +140,7 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 3. **Anlage → Geräte → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
    wählen.
 
-Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und alle Gateways der Integration halten ihre Befehle zurück, bis das Lesen beendet ist. Geschrieben wird nichts. Ein
+Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück, bis das Lesen beendet ist: seine Bus-Gruppe, die Gateways, die als Zugang zum Bus dokumentiert sind, und Funk-Gateways, die bei keinem Bus eingetragen sind. Gateways anderer Busse senden weiter. Geschrieben wird nichts. Ein
 Abbruch gibt den Bus frei. Reißt die Verbindung zum FAM14 dabei ab, wird die Freigabe bei der
 nächsten Verbindung nachgeholt; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt auch
 nach einem Neustart erhalten; Base-ID und fehlende Geräte kommen nur auf deinen Klick in die

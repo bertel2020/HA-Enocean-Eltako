@@ -569,6 +569,15 @@ def bus_for(
     return bus
 
 
+def held_while_read(data: dict[str, Any], bus_id: str, entry_id: str, wired: bool) -> bool:
+    """Whether a gateway outside the read FAM14's bus group holds its commands back: it is
+    documented as an access of the bus read. A radio gateway documented on no bus is held too,
+    because nobody knows that it does not command actuators there; a wired gateway of another
+    bus group sits on another wire."""
+    buses = {b["id"] for b in data["buses"] if any(a["entry_id"] == entry_id for a in b["access"])}
+    return bus_id in buses or not (wired or buses)
+
+
 def ensure_master(data: dict[str, Any], bus: dict[str, Any]) -> None:
     """A bus has a master: a documented FAM14 (or FTS14KS), else a placeholder without place."""
     ids = {m["id"]: m for m in data["modules"] if m["bus"] == bus["id"]}

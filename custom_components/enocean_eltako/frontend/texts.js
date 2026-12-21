@@ -124,7 +124,7 @@ export const TEXT = {
         readSources: "Source: Eltako, Inhalte der Eltako-Funktelegramme (confirmation telegrams of the series 14); manuals FAM14 and FGW14. Not checked with hardware.",
         fam: {
           title: "Read from the FAM14", read: "Read from the FAM14",
-          note: "Asks the FAM14 over its USB port for its base ID and the devices on the bus. The bus is locked meanwhile: no radio command is executed and Home Assistant holds its commands back. Nothing is written. Eltako does not publish this protocol.",
+          note: "Asks the FAM14 over its USB port for its base ID and the devices on the bus. The bus is locked meanwhile: no radio command is executed, and the gateways of this bus hold their commands back. Nothing is written. Eltako does not publish this protocol.",
           documentAll: (n) => `Document all ${n}`, inHa: (n) => `${n} of them have a device in Home Assistant at their address`,
           documentTitle: "Document what was read?", documentText: "Adds the devices that are not documented yet, with type, address and the Home Assistant devices at these addresses. Nothing documented is removed or overwritten. A device you wrote down without address and without a linked device stays and may then be there twice.", documentOk: "Document",
           documented: (r) => `${r.added} added, ${r.completed} given their address, ${r.skipped.length} skipped.`,
@@ -674,7 +674,7 @@ export const TEXT = {
         readSources: "Quelle: Eltako, Inhalte der Eltako-Funktelegramme (Bestätigungstelegramme der Baureihe 14); Bedienungsanleitungen FAM14 und FGW14. Nicht mit Hardware geprüft.",
         fam: {
           title: "Aus dem FAM14 lesen", read: "Aus dem FAM14 lesen",
-          note: "Fragt den FAM14 über seinen USB-Port nach seiner Base-ID und den Geräten am Bus. Der Bus ist so lange gesperrt: Funkbefehle werden nicht ausgeführt, und Home Assistant hält seine Befehle zurück. Geschrieben wird nichts. Eltako veröffentlicht dieses Protokoll nicht.",
+          note: "Fragt den FAM14 über seinen USB-Port nach seiner Base-ID und den Geräten am Bus. Der Bus ist so lange gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück. Geschrieben wird nichts. Eltako veröffentlicht dieses Protokoll nicht.",
           documentAll: (n) => `Alle ${n} dokumentieren`, inHa: (n) => `bei ${n} davon gibt es ein Gerät in Home Assistant an der Adresse`,
           documentTitle: "Gelesenes dokumentieren?", documentText: "Legt die noch nicht dokumentierten Geräte an, mit Typ, Adresse und den Home-Assistant-Geräten an diesen Adressen. Nichts Dokumentiertes wird entfernt oder überschrieben. Ein Gerät, das du ohne Adresse und ohne verknüpftes Gerät notiert hast, bleibt stehen und ist dann eventuell doppelt da.", documentOk: "Dokumentieren",
           documented: (r) => `${r.added} angelegt, ${r.completed} um die Adresse ergänzt, ${r.skipped.length} übersprungen.`,

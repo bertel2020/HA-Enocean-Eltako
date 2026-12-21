@@ -132,7 +132,7 @@ devices on the bus (address, number of channels, type, version).
 3. Open **Installation → Devices → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
 
-While it reads, the bus is locked: no radio command is executed, and all gateways of the integration hold their commands back until the reading has ended. Nothing is written to the bus. Stopping
+While it reads, the bus is locked: no radio command is executed, and the gateways of this bus hold their commands back until the reading has ended: its bus group, the gateways documented as an access of the bus, and radio gateways entered at no bus. Gateways of other buses keep sending. Nothing is written to the bus. Stopping
 the reading unlocks the bus. If the connection to the FAM14 is lost meanwhile, the unlock is sent
 again at the next connection; if the LEDs stay green, restart the FAM14. The result is kept across restarts;
 the base ID and missing devices go into the documentation only when you choose so. A device in Home

@@ -104,7 +104,7 @@ const saveCols = (cols) => {
   }
 };
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, seconds: 60, listening: null, left: 0, famOk: false, fam: null, famError: "" });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, fam: null, famError: "" });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -254,6 +254,9 @@ export const BUS_STYLE = `
   .installation .bv-note { font-size: calc(12px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
   .installation .bv-cab { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
   .installation details.bv-legacy > summary { cursor: pointer; font-weight: 500; padding: 6px 0; }
+  .installation details.bv-listen > summary { cursor: pointer; padding: 6px 0; }
+  .installation details.bv-listen > summary > b { margin-left: 8px; font-weight: 500; }
+  .installation details.bv-listen > :not(summary) { margin-top: 10px; }
   .installation .bv-err.top { margin: 0; }
   .installation .bv-list td.bv-a { white-space: nowrap; }
   .installation .bv-list tr.bv-ch td.bv-a { padding-left: 12px; }
@@ -1366,10 +1369,14 @@ export const busView = {
     const seen = this._in.doc.installation_observed?.[v.bus.id];
     const running = Boolean(state.listening);
     const options = LISTEN.map((n) => `<option value="${n}"${state.seconds === n ? " selected" : ""}>${esc(B.listenFor(n))}</option>`).join("");
-    const control = `<div class="bv-box edit"><div class="bv-bar"><span class="tag warn">${esc(B.experimental)}</span><b>${esc(B.readTitle)}</b></div><p class="bv-note">${esc(B.readNote)}</p>
+    // with the FAM14 box above, listening is the second way and stays folded until it is wanted
+    const folded = Boolean(this._in.doc.installation_fam14_gateways?.[v.bus.id] || this._in.doc.installation_fam14?.[v.bus.id]);
+    const head = `<span class="tag warn">${esc(B.experimental)}</span><b>${esc(B.readTitle)}</b>`;
+    const fold = (content) => (folded ? `<details class="bv-listen"${state.listenOpen || running || state.error ? " open" : ""}><summary>${head}</summary>${content}</details>` : content);
+    const control = `<div class="bv-box edit">${folded ? "" : `<div class="bv-bar">${head}</div>`}<p class="bv-note">${esc(B.readNote)}</p>
       <label class="bv-optin"><input type="checkbox" data-bv-optin${state.optIn ? " checked" : ""}${running ? " disabled" : ""}>${esc(B.optIn)}</label>
       <div class="bv-bar"><label class="isub">${esc(B.duration)} <select data-bv-seconds${running ? " disabled" : ""}>${options}</select></label>${running ? `<button class="chip" data-bv-act="listen-stop">${esc(B.listenStop)}</button><span class="isub" role="status">${esc(B.listening(state.left, state.heard ?? 0))}</span>` : `<button class="chip primary" data-bv-act="listen"${state.optIn ? "" : " disabled"}>${esc(B.listen)}</button>`}</div>${state.error && state.sub === "read" ? `<div class="bv-err" role="alert">${esc(state.error)}</div>` : ""}</div>`;
-    if (!seen) return `${control}<p class="bv-note">${esc(B.notReadYet)}</p>`;
+    if (!seen) return fold(`${control}<p class="bv-note">${esc(B.notReadYet)}</p>`);
     const documented = new Map();
     for (const m of v.modules) for (const c of m.channels) if (!c.unused && this._bvAddr(m, c) != null) documented.set(this._bvAddr(m, c), [...(documented.get(this._bvAddr(m, c)) ?? []), { m, c }]);
     const known = new Set((this._in.doc.gateways ?? []).flatMap((g) => g.devices.flatMap((d) => [d.id, ...(d.ids ?? []).map((x) => x.id)])));
@@ -1386,7 +1393,7 @@ export const busView = {
       : seen.candidates.length
         ? `<div class="bv-bar"><span>${esc(B.baseCandidate(seen.candidates[0][0], seen.candidates[0][1]))}</span><button class="chip small" data-bv-takebase="${esc(seen.candidates[0][0])}">${esc(B.take)}</button></div>`
         : `<div class="isub">${esc(B.noBase)}</div>`;
-    return `${control}<div class="bv-box"><div class="bv-bar"><b>${esc(B.readResult(Object.keys(seen.answers).length, seen.heard))}</b><span class="isub">${esc(B.listenFor(seen.seconds))}</span></div>${base}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>ID</th><th class="bv-hide-s">${esc(B.heardVia)}</th><th>${esc(B.lastTelegram)}</th><th>${esc(B.when)}</th><th>${esc(B.documentedAs)}</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="none">${esc(B.nothingHeard)}</td></tr>`}</tbody></table></div></div><p class="bv-note">${esc(B.readSources)}</p>`;
+    return fold(`${control}<div class="bv-box"><div class="bv-bar"><b>${esc(B.readResult(Object.keys(seen.answers).length, seen.heard))}</b><span class="isub">${esc(B.listenFor(seen.seconds))}</span></div>${base}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>ID</th><th class="bv-hide-s">${esc(B.heardVia)}</th><th>${esc(B.lastTelegram)}</th><th>${esc(B.when)}</th><th>${esc(B.documentedAs)}</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="none">${esc(B.nothingHeard)}</td></tr>`}</tbody></table></div></div><p class="bv-note">${esc(B.readSources)}</p>`);
   },
 
   async _bvListen() {
@@ -1601,6 +1608,8 @@ export const busView = {
       if (legacy) state.legacyOpen = !legacy.parentElement.open;
       const help = e.target.closest("details.bv-help > summary");
       if (help) state.helpOpen = !help.parentElement.open;
+      const listen = e.target.closest("details.bv-listen > summary");
+      if (listen) state.listenOpen = !listen.parentElement.open;
       return false;
     }
     if (el.disabled) return true;

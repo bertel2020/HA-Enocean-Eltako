@@ -31,6 +31,7 @@ from custom_components.enocean_eltako.installation_data import (
     check_module,
     couple,
     empty,
+    held_while_read,
     manual_values,
     normalize,
     parse_place,
@@ -1375,3 +1376,30 @@ def test_an_address_is_taken_once_and_a_device_on_another_bus_stops_everything()
     found = [_found(5, 1, "FUD14", _match(1, "a")), _found(6, 1, "FUD14", _match(1, "x"))]
     assert document_inventory(data, "b1", found)["other_bus"] == "radio"
     assert repr(data) == before
+
+
+@pytest.mark.parametrize(
+    ("entry_id", "wired", "held"),
+    [
+        ("here_radio", False, True),
+        ("here_wired", True, True),
+        ("both_buses", False, True),
+        ("undocumented_radio", False, True),
+        ("undocumented_wired", True, False),
+        ("elsewhere_radio", False, False),
+        ("elsewhere_wired", True, False),
+    ],
+)
+def test_only_the_gateways_of_the_read_bus_hold_their_commands_back(
+    entry_id: str, wired: bool, held: bool
+) -> None:
+    def bus(bus_id: str, *entries: str) -> dict:
+        return {"id": bus_id, "access": [{"entry_id": e, "via": "radio"} for e in entries]}
+
+    data = {
+        "buses": [
+            bus("read", "here_radio", "here_wired", "both_buses"),
+            bus("other", "both_buses", "elsewhere_radio", "elsewhere_wired"),
+        ]
+    }
+    assert held_while_read(data, "read", entry_id, wired) is held
