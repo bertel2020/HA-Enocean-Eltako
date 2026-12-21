@@ -117,60 +117,172 @@ export const RAIL_CSS = `
   .bvr-label { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: calc(13px * var(--fs, 1)); }
   .bvr-label b { font-weight: 500; }
   .bvr-wrap { overflow-x: auto; padding-bottom: 4px; }
-  .bvr-rail { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--cols), minmax(20px, 1fr)); grid-template-rows: auto 20px; min-width: calc(var(--cols) * 20px); border-radius: 6px; background-color: var(--soft); background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc(100% / (var(--cols) / 2)) 100%; padding-top: 6px; border: 1px solid var(--line); }
-  .bvr-rail::before { content: ""; position: absolute; left: 0; right: 0; top: 46%; height: 14px; transform: translateY(-50%); background: linear-gradient(var(--line), var(--line-2, var(--line))); z-index: 0; }
-  .bvr-tile { position: relative; z-index: 1; grid-row: 1; margin: 0 1px; min-height: 150px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--k) 45%, var(--line)); background: color-mix(in srgb, var(--k) 12%, var(--surface)); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 2px 26px; text-align: center; overflow: hidden; color: var(--text); font: inherit; box-sizing: border-box; min-width: 0; }
+  /* a device front in Eltako blue (#005ca9, an approximation). The shades are mixed with the tokens of
+     the panel, so they need no dark branch. --u is one px at the chosen font size; 1em of a tile is ten
+     of them, so its container queries (in em) move with the font size too. */
+  .bvr-rail, .bvr-legend, .bv-term { --term: color-mix(in srgb, #8a4fc7 78%, var(--text)); }
+  .bvr-rail, .bvr-legend {
+    --u: calc(1px * var(--fs, 1)); --elt: #005ca9; --elt-deep: #003b6f;
+    --elt-ink: color-mix(in srgb, var(--elt) 58%, var(--text));
+    --elt-line: color-mix(in srgb, var(--elt) 38%, var(--input-line, var(--line)));
+    --elt-tint: color-mix(in srgb, var(--elt) 9%, var(--surface));
+    --case: color-mix(in srgb, var(--muted) 14%, var(--surface));
+    --case-line: color-mix(in srgb, var(--muted) 45%, var(--surface)); }
+  .bvr-rail { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--cols), minmax(20px, 1fr)); grid-template-rows: auto calc(22 * var(--u)); row-gap: 6px; min-width: calc(var(--cols) * 20px); padding: calc(20 * var(--u)) 0 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); }
+  /* one tick per TE above the devices */
+  .bvr-rail::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg, var(--input-line, var(--line)) 1px, transparent 1px) 0 0 / calc(100% / (var(--cols) / 2)) 100%; }
+  /* the DIN rail behind the devices, seen where a place is free */
+  .bvr-bg { grid-row: 1; grid-column: 1 / -1; align-self: center; height: 74px; z-index: 0; border-block: 1px solid var(--case-line);
+    background:
+      linear-gradient(var(--case-line) 0 0) 0 12px / 100% 1px no-repeat,
+      linear-gradient(var(--case-line) 0 0) 0 60px / 100% 1px no-repeat,
+      radial-gradient(circle at 5px 5px, var(--soft) 4.5px, transparent 5px) 6px 31px / 34px 10px repeat-x,
+      radial-gradient(circle at 5px 5px, var(--soft) 4.5px, transparent 5px) 17px 31px / 34px 10px repeat-x,
+      linear-gradient(90deg, transparent 11px, var(--soft) 11px 22px, transparent 22px) 0 31px / 34px 10px repeat-x,
+      linear-gradient(color-mix(in srgb, var(--muted) 30%, var(--surface)) 0 12px, color-mix(in srgb, var(--muted) 16%, var(--surface)) 12px 60px, color-mix(in srgb, var(--muted) 34%, var(--surface)) 60px); }
+  .bvr-tile { position: relative; z-index: 1; grid-row: 1; container-type: inline-size; box-sizing: border-box; min-width: 0; margin: 0 1px; padding: 0; display: flex; flex-direction: column; align-items: stretch; overflow: hidden; text-align: center; font: inherit; font-size: calc(10 * var(--u)); color: var(--text); background: var(--surface); border: 1px solid var(--elt-line); border-radius: 4px; box-shadow: 0 1px 2px var(--shadow-c, transparent); }
   button.bvr-tile { cursor: pointer; }
-  button.bvr-tile:hover { border-color: var(--k); }
-  button.bvr-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-  .bvr-tile.doc { border-style: dashed; }
-  .bvr-tile.master { background: color-mix(in srgb, var(--k) 22%, var(--surface)); border-width: 2px; }
-  .bvr-tile.foreign { background: repeating-linear-gradient(45deg, var(--soft) 0 6px, var(--surface) 6px 12px); border-style: dashed; border-color: var(--input-line, var(--line)); }
-  .bvr-tile.foreign.coupled { border-style: solid; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  .bvr-tile.hl { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent); }
-  .bvr-adr { font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600; padding: 0 4px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
-  .bvr-adr.none { color: var(--warn); border-color: var(--warn-line, var(--warn)); }
-  .bvr-type { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12px; font-weight: 600; flex: 1; white-space: nowrap; }
-  .bvr-tile.wide .bvr-type { writing-mode: horizontal-tb; transform: none; flex: 0; padding-top: 6px; white-space: normal; overflow-wrap: anywhere; }
-  .bvr-lbl { font-size: 11px; color: var(--muted); line-height: 1.2; }
-  .bvr-leds { display: flex; flex-direction: column; gap: 3px; align-items: center; }
-  .bvr-tile.wide .bvr-leds { flex-direction: row; }
-  .bvr-led { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--k); background: var(--k); box-sizing: border-box; display: inline-block; }
-  .bvr-led.doc { background: transparent; border-style: dashed; }
-  .bvr-led.free { background: transparent; border-color: var(--input-line, var(--line)); }
-  .bvr-flag { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
-  .bvr-flag.bad { background: var(--bad); }
-  .bvr-mtag { font-size: 10px; font-weight: 600; color: var(--on-accent, #fff); background: var(--k); border-radius: 6px; padding: 0 5px; }
-  .bvr-spacer { grid-row: 1; z-index: 1; margin: 0 1px; min-height: 150px; border-radius: 4px; border: 1px dashed var(--input-line, var(--line)); background: repeating-linear-gradient(90deg, transparent 0 3px, var(--line) 3px 4px); display: grid; place-items: center; }
-  .bvr-spacer span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; color: var(--muted); }
-  .bvr-tb { grid-row: 1; z-index: 2; justify-self: end; width: 0; border-right: 3px dashed var(--bad); margin-right: -2px; position: relative; }
-  .bvr-tb span { position: absolute; bottom: 30px; left: 4px; font-size: 10px; font-weight: 600; color: var(--bad); background: var(--surface); padding: 0 3px; border-radius: 4px; white-space: nowrap; }
-  /* the terminating resistor: on the device it is plugged into, a frame and below its LEDs a mark and 120 Ω */
-  .bvr-tile.term, .bvr-rail .bvr-tile.term { border: 2px solid var(--term); }
-  .bvr-cap { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--term); color: #fff; }
-  .bvr-cap svg { width: 12px; height: 8px; }
-  .bvr-ohm { font: 700 10px/1 ui-monospace, monospace; color: var(--term); white-space: nowrap; }
+  button.bvr-tile:hover { border-color: var(--elt-ink); }
+  button.bvr-tile:not(.foreign):hover { background: var(--elt-tint); }
+  button.bvr-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; z-index: 4; }
+  /* the terminals above and below: drawn alike on every device, they count nothing */
+  .bvr-clamp { flex: none; box-sizing: border-box; height: calc(13 * var(--u)); background: radial-gradient(circle, var(--case-line) 2.2px, transparent 2.8px) 0 50% / 11px 100% round, var(--case); border-bottom: 1px solid var(--case-line); }
+  .bvr-clamp.low { margin-top: auto; border-bottom: 0; border-top: 1px solid var(--case-line); }
+  /* the head: the addresses, which break after the dash where the device is narrow */
+  .bvr-adr { flex: none; box-sizing: border-box; height: calc(28 * var(--u)); display: grid; place-content: center; background: var(--elt); color: #fff; font-size: calc(12 * var(--u)); line-height: calc(13 * var(--u)); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .bvr-adr.watt { background: var(--case); color: var(--text); }
+  .bvr-adr.none { background: var(--warn-soft, var(--soft)); color: var(--warn); border-bottom: 1px dashed var(--warn); }
+  .bvr-tile.master { border-color: var(--elt-deep); }
+  .bvr-tile.master .bvr-adr { background: var(--elt-deep); font-size: calc(11 * var(--u)); letter-spacing: .06em; }
+  /* the role: a line of its colour under the head, with a pattern of its own; the word follows where there is room */
+  .bvr-role { flex: none; box-sizing: border-box; height: 6px; border-top: 1px solid var(--surface); background: var(--k); }
+  [data-r="meter"] > .bvr-role { background: repeating-linear-gradient(90deg, var(--k) 0 5px, transparent 5px 7px); }
+  [data-r="input"] > .bvr-role { background: radial-gradient(circle, var(--k) 2.3px, transparent 2.6px) 0 50% / 6px 100% round; }
+  [data-r="gateway"] > .bvr-role { background: linear-gradient(var(--k) 0 2px, transparent 2px 3px, var(--k) 3px); }
+  [data-r="other"] > .bvr-role { background: linear-gradient(var(--k) 0 0) 0 50% / 100% 1.5px no-repeat; }
+  .bvr-tile[data-r="master"] > .bvr-role { border-color: var(--elt-deep); background: var(--elt-deep); }
+  .bvr-tile[data-r="supply"] > .bvr-role { border-color: var(--case); background: var(--case); border-bottom: 1px solid var(--case-line); }
+  .bvr-word { display: none; margin-top: auto; font-size: calc(10 * var(--u)); line-height: calc(12 * var(--u)); color: var(--muted); }
+  /* the type: upright where the device is narrow, across with its name where it is wide */
+  .bvr-face { flex: none; box-sizing: border-box; height: calc(86 * var(--u)); padding: 3px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
+  .bvr-type { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12 * var(--u)); line-height: calc(16 * var(--u)); font-weight: 650; color: var(--elt-ink); }
+  .bvr-name { display: none; font-size: calc(11 * var(--u)); line-height: calc(14 * var(--u)); color: var(--muted); overflow: hidden; overflow-wrap: anywhere; hyphens: auto; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .bvr-tile.plain .bvr-face { height: auto; flex: 1 0 auto; min-height: calc(158 * var(--u) + 11px); } /* no channels: the type has their room, the device keeps its height */
+  .bvr-tile.foreign .bvr-face { min-height: calc(186 * var(--u) + 17px); } /* it has no head and no role line either */
+  .bvr-tile.plain .bvr-type { max-height: calc(148 * var(--u)); }
+  .bvr-type wbr { display: none; }
+  /* the channels: four lines of the same height on every device, so the first one stands on one line along the rail */
+  .bvr-leds { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, calc(18 * var(--u))); justify-content: center; align-items: center; column-gap: 1px; padding: 4px 0 6px; border-top: 1px solid var(--line); }
+  .bvr-ch { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: calc(11 * var(--u)); line-height: calc(14 * var(--u)); }
+  .bvr-cn, .bvr-cs { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bvr-cn { flex: 1 1 0; text-align: left; }
+  .bvr-cs { color: var(--muted); }
+  .bvr-led[data-state="on"] ~ .bvr-cs { color: var(--ok); font-weight: 650; }
+  .bvr-led[data-state="value"] ~ .bvr-cs { color: var(--text); font-variant-numeric: tabular-nums; }
+  .bvr-led[data-state="unavailable"] ~ .bvr-cs { color: var(--bad); }
+  .bvr-led[data-state="silent"] ~ .bvr-cs { color: var(--warn); }
+  /* a channel, its number inside: every state has a shape of its own, not the colour alone */
+  .bvr-led { position: relative; flex: none; box-sizing: border-box; width: calc(15 * var(--u)); height: calc(15 * var(--u)); display: inline-grid; place-content: center; border-radius: 4px; font-size: calc(9.5 * var(--u)); line-height: 1; font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: var(--elt-ink); background: color-mix(in srgb, var(--elt-ink) 22%, var(--surface)); }
+  .bvr-led.two { font-size: calc(8.5 * var(--u)); letter-spacing: -.05em; }
+  .bvr-led.doc { background: transparent; border: 1px dashed var(--elt-ink); border-radius: 50%; }
+  .bvr-led.free { background: transparent; color: transparent; }
+  .bvr-led.free::before { content: ""; position: absolute; inset: 0; margin: auto; width: 4px; height: 4px; border-radius: 50%; background: var(--input-line, var(--line)); }
+  .bvr-led[data-state="on"] { border-radius: 50%; background: var(--ok); color: var(--surface); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 32%, transparent); }
+  .bvr-led[data-state="off"] { border-radius: 50%; background: transparent; color: var(--muted); border: 1.5px solid var(--muted); }
+  .bvr-led[data-state="value"] { background: var(--elt); color: #fff; }
+  .bvr-led[data-state="unavailable"] { border-radius: 2px; color: var(--bad); border: 1.5px solid var(--bad); background: radial-gradient(circle, var(--surface) calc(4.5 * var(--u)), transparent calc(5 * var(--u))), linear-gradient(to top right, transparent calc(50% - .8px), var(--bad) calc(50% - .8px) calc(50% + .8px), transparent calc(50% + .8px)); }
+  .bvr-led[data-state="silent"] { color: var(--warn); background: transparent; font-size: calc(8.5 * var(--u)); }
+  .bvr-led[data-state="silent"]::before { content: ""; position: absolute; inset: 14%; border: 1.5px solid var(--warn); border-radius: 2px; transform: rotate(45deg); }
+  /* more columns than fit: small marks without their numbers */
+  @container (max-width: 1.65em) { .bvr-leds .bvr-led { width: 8px; height: 8px; font-size: 0; } }
+  @container (max-width: 3.1em) { .bvr-leds.c2 .bvr-led { width: 8px; height: 8px; font-size: 0; } }
+  @container (max-width: 4.9em) { .bvr-leds.c3 .bvr-led { width: 8px; height: 8px; font-size: 0; } }
+  @container (max-width: 6.5em) { .bvr-leds.c4 .bvr-led { width: 8px; height: 8px; font-size: 0; } }
+  /* wide enough for words; a value that does not fit is left to the title, a cut number would mislead */
+  @container (min-width: 7.4em) {
+    .bvr-adr { font-size: calc(13 * var(--u)); }
+    .bvr-face { padding: 5px 3px 3px; justify-content: flex-start; }
+    .bvr-type { writing-mode: horizontal-tb; transform: none; box-sizing: border-box; max-width: 100%; flex: none; font-size: calc(13.5 * var(--u)); white-space: normal; overflow-wrap: anywhere; max-height: calc(32 * var(--u)); }
+    .bvr-type wbr { display: inline; }
+    .bvr-name { display: -webkit-box; }
+    .bvr-word { display: block; }
+    .bvr-tile.plain .bvr-word { margin-top: 2px; }
+    .bvr-tile.plain .bvr-name { -webkit-line-clamp: 5; }
+    .bvr-leds { column-gap: 3px; }
+    .bvr-leds.c1 { justify-content: stretch; grid-template-columns: minmax(0, 1fr); padding-inline: 6px; }
+    .bvr-leds.c1 .bvr-cs { flex: 1 1 0; text-align: right; }
+    .bvr-leds.c1 .bvr-cs[data-len="s"] { display: block; }
+  }
+  @container (min-width: 8.5em) { .bvr-leds.c1 .bvr-cs[data-len="m"] { display: block; } }
+  @container (min-width: 15em) {
+    .bvr-type { font-size: calc(15 * var(--u)); line-height: calc(19 * var(--u)); max-height: calc(38 * var(--u)); }
+    .bvr-leds.c1 .bvr-cn, .bvr-leds.c1 .bvr-cs[data-len] { display: block; }
+    .bvr-leds.c1 .bvr-cs { flex: 0 1 auto; max-width: 60%; }
+    .bvr-leds { column-gap: 8px; }
+  }
+  /* only written down: no solid blue, a dashed outline */
+  .bvr-tile.doc { border-style: dashed; border-color: var(--elt-ink); box-shadow: none; }
+  .bvr-tile.doc .bvr-adr:not(.none) { background: var(--elt-tint); color: var(--elt-ink); border-bottom: 1px dashed var(--elt-ink); }
+  /* on the rail, not on the bus: no blue, no address */
+  .bvr-tile.foreign { border: 1px dashed var(--case-line); box-shadow: none; background: repeating-linear-gradient(45deg, var(--soft) 0 6px, var(--surface) 6px 12px); }
+  .bvr-tile.foreign .bvr-type { color: var(--text); font-weight: 500; font-size: calc(12 * var(--u)); background: var(--surface); border-radius: 3px; padding: 2px 1px; }
+  .bvr-tile.foreign.coupled { border: 1px solid var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  /* the worst finding, on the upper terminals where it covers no text: a triangle warns, a disc is an error */
+  .bvr-flag { position: absolute; z-index: 2; top: 0; right: 1px; width: 14px; height: 12px; display: grid; place-items: end center; font-size: 9px; font-weight: 800; font-style: normal; line-height: 9.5px; color: var(--surface); background: var(--warn); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .bvr-flag.bad { width: 12px; place-items: center; line-height: 12px; background: var(--bad); clip-path: circle(50%); }
+  .bvr-tile.flag-warn { border-color: var(--warn); }
+  .bvr-tile.flag-bad { border-color: var(--bad); }
+  /* the terminating resistor sits on the lower terminals of the device it is plugged into */
+  .bvr-tile.term { border-color: var(--term); box-shadow: 0 0 0 1px var(--term); }
+  .bvr-ohm { flex: none; box-sizing: border-box; margin-top: auto; height: calc(13 * var(--u)); display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--term); color: var(--surface); font-size: calc(10 * var(--u)); font-weight: 700; font-style: normal; line-height: 1; white-space: nowrap; }
+  .bvr-cap { display: none; }
+  .bvr-cap svg { display: block; width: 18px; height: 9px; }
+  @container (min-width: 7.4em) { .bvr-ohm .bvr-cap { display: block; } }
+  .bvr-spacer { grid-row: 1; z-index: 1; margin: 0 1px; border-radius: 3px; border: 1px dashed var(--case-line); background: repeating-linear-gradient(0deg, var(--case) 0 3px, var(--surface) 3px 6px); display: grid; place-items: center; }
+  .bvr-spacer span { font-size: 10px; font-weight: 600; color: var(--muted); background: var(--surface); border-radius: 3px; padding: 1px 2px; }
+  .bvr-tb { grid-row: 1; z-index: 3; justify-self: end; width: 0; margin-right: -1.5px; border-right: 3px dashed var(--bad); position: relative; pointer-events: none; }
+  .bvr-tb span { position: absolute; bottom: 100%; left: 1.5px; transform: translateX(-50%); font-size: calc(10 * var(--u)); line-height: calc(14 * var(--u)); font-weight: 700; color: var(--surface); background: var(--bad); padding: 0 5px; border-radius: 3px; white-space: nowrap; }
+  .bvr-tb.end { margin-right: 0; }
+  .bvr-tb.end span { left: auto; right: -3px; transform: none; }
   .bv-term { display: inline-flex; gap: 5px; align-items: center; border-radius: 99px; padding: 1px 9px; font-size: calc(12px * var(--fs, 1)); font-weight: 600; color: var(--term); background: color-mix(in srgb, var(--term) 14%, var(--surface)); }
   .bv-term svg { width: 16px; height: 10px; }
-  .bvr-band { grid-row: 2; align-self: center; height: 16px; margin: 0 1px; border-radius: 4px; font: inherit; font-size: 10px; line-height: 16px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; text-align: left; background: color-mix(in srgb, var(--sec) 22%, transparent); color: color-mix(in srgb, var(--sec) 75%, var(--text)); }
+  /* the supply sections below the rail, told by their letter */
+  .bvr-band { grid-row: 2; z-index: 1; box-sizing: border-box; min-width: 0; margin: 0 1px; display: flex; align-items: center; gap: 6px; height: calc(22 * var(--u)); padding: 0 6px 0 0; border: 0; border-radius: 4px; overflow: hidden; font: inherit; font-size: calc(11 * var(--u)); line-height: 1; text-align: left; color: var(--text); background: color-mix(in srgb, var(--sec) 13%, var(--surface)); box-shadow: inset 0 3px var(--sec); }
   button.bvr-band { cursor: pointer; }
-  .bvr-band.bad { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }
-  .bvr-moves { grid-row: 1; align-self: end; z-index: 3; display: flex; justify-content: center; gap: 2px; padding-bottom: 4px; pointer-events: none; }
-  .bvr-moves button { pointer-events: auto; }
-  .bvr-moves button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--input-line, var(--line)); background: var(--surface); color: var(--text); cursor: pointer; font-size: 11px; line-height: 1; }
+  button.bvr-band:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .bvr-band b { flex: none; box-sizing: border-box; align-self: stretch; display: grid; place-items: center; min-width: calc(20 * var(--u)); padding: 3px 4px 0; background: color-mix(in srgb, var(--sec) 38%, var(--surface)); box-shadow: inset 0 3px var(--sec); }
+  .bvr-band span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 3px; line-height: 1.4; }
+  .bvr-band.bad { --sec: var(--bad) !important; color: var(--bad); font-weight: 600; }
+  .bvr-band.bad b { background: color-mix(in srgb, var(--sec) 26%, var(--surface)); }
+  /* where a jump leads and what the search finds: a double ring; what it does not find steps back
+     (its parts, not the tile itself: the rail would shine through) */
+  .bvr-tile.match, .bvr-tile.hl { z-index: 4; box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent); }
+  .bvr-tile.nomatch > * { opacity: .38; }
+  .bvr-moves { grid-row: 1; align-self: end; z-index: 5; display: flex; justify-content: center; gap: 2px; padding-bottom: 3px; pointer-events: none; }
+  .bvr-moves button { pointer-events: auto; flex: 0 1 22px; min-width: 16px; height: 22px; padding: 0; border-radius: 11px; border: 1px solid var(--input-line, var(--line)); background: var(--surface); color: var(--text); cursor: pointer; font-size: 11px; line-height: 1; }
   .bvr-moves button:hover { border-color: var(--accent); color: var(--accent); }
+  .bvr-rail.edit .bvr-tile { padding-bottom: 28px; }
   .bvr-foot { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
-  /* violet: red is TB14 and errors, orange hints, blue the bus; mixed with the text so it reads in light and dark */
-  .bvr-rail, .bvr-legend, .bv-term { --term: var(--k-term, color-mix(in srgb, #8a4fc7 78%, var(--text))); }
-  .bvr-legend .bvr-cap { display: inline-grid; }
-  .bvr-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
-  .bvr-legend i { display: inline-block; vertical-align: middle; margin-right: 4px; }
+  .bvr-legend { display: grid; gap: 8px; font-size: 12px; color: var(--muted); }
+  .bvr-legend > div { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; }
+  .bvr-legend > div > span { display: inline-flex; align-items: center; gap: 6px; }
+  .bvr-legend b { font-weight: 600; color: var(--text); }
+  .bvr-legend .bvr-flag { position: static; }
+  .bvr-legend .bvr-role { width: 24px; }
+  .bvr-legend .bvr-ohm { margin: 0; padding: 0 5px; border-radius: 2px; }
+  .bvr-legend .bvr-tbmark { height: 14px; border-left: 3px dashed var(--bad); }
+  .bvr-legend .bvr-gap { width: 10px; height: 14px; border: 1px dashed var(--case-line); background: repeating-linear-gradient(0deg, var(--case) 0 3px, var(--surface) 3px 6px); }
   [data-r="master"], [data-r="gateway"] { --k: var(--k-bus, #2f6fb5); }
   [data-r="actuator"] { --k: var(--k-aktor, #d77f1f); }
   [data-r="meter"] { --k: var(--k-sensor, #139a87); }
   [data-r="input"] { --k: var(--k-taster, #7b5cc9); }
   [data-r="supply"], [data-r="foreign"], [data-r="accessory"], [data-r="other"] { --k: var(--k-psu, #6b7b8d); }`;
-const SECTION_COLORS = ["var(--k-bus)", "var(--k-aktor)", "var(--k-sensor)", "var(--k-taster)"];
+// the supply sections: blue and grey in turn, each in two shades; none is the colour of a role
+const SECTION_COLORS = ["color-mix(in srgb, #005ca9 70%, var(--text))", "color-mix(in srgb, var(--muted) 55%, var(--surface))", "color-mix(in srgb, var(--muted) 45%, var(--text))", "#7fc0f2"];
+// a type or an address range, escaped, that may break after a dash or slash
+const soft = (text) => String(text).split(/(?<=[-/–])/).map(esc).join("<wbr>");
+// how long the words of a state are: decides from which width of the device they show
+const wordLen = (text) => (text.length <= 5 ? "s" : text.length <= 8 ? "m" : "l");
 
 export const BUS_STYLE = `
   .installation .bv-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -256,7 +368,7 @@ export const BUS_STYLE = `
   .installation [data-bv-drag] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .installation .chip[data-bv-drag] { cursor: grab; }
   .installation.bv-dragging, .installation.bv-dragging * { cursor: grabbing !important; }
-  .installation .bv-dragsrc { opacity: .45; }
+  .installation .bv-dragsrc:not(.bvr-tile), .installation .bvr-tile.bv-dragsrc > * { opacity: .45; }
   .installation .bv-ghost { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; display: grid; gap: 2px; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--text); }
   .installation .bv-ghost span { font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--muted); }
   .installation .bv-ghost.ok span { color: var(--accent); }
@@ -370,16 +482,6 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
   .installation .bv-hits:not(.idle) { margin-top: 8px; }
   .installation .bv-hits .bv-hitlist { display: contents; }
   .installation .bv-hits .chip { max-width: 100%; white-space: normal; text-align: left; height: auto; }
-  .installation .bvr-tile.match { box-shadow: 0 0 0 3px var(--accent); }
-  .installation .bvr-tile.nomatch { opacity: .35; }
-  /* the state of a channel: the shape tells it too, not the colour alone */
-  .installation .bv-live .bvr-tile .bvr-led:not([data-state]) { opacity: .3; }
-  .installation .bvr-led[data-state] { border-style: solid; border-width: 2px; border-radius: 50%; }
-  .installation .bvr-led[data-state="on"] { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
-  .installation .bvr-led[data-state="off"] { background: var(--surface); border-color: var(--muted); }
-  .installation .bvr-led[data-state="value"] { background: var(--accent); border-color: var(--accent); }
-  .installation .bvr-led[data-state="unavailable"] { background: var(--bad); border-color: var(--bad); border-radius: 1px; }
-  .installation .bvr-led[data-state="silent"] { background: transparent; border-color: var(--warn); border-style: dashed; }
   .installation .chip.bv-cabchip { gap: 8px; }
   .installation .bv-cabchip i { width: 16px; height: 16px; flex: none; display: inline-grid; place-content: center; border-radius: 5px; border: 2px solid var(--muted); }
   .installation .bv-cabchip[aria-pressed="true"] i { background: var(--accent); border-color: var(--accent); }
@@ -879,15 +981,15 @@ export const busView = {
       const col = Math.round(m.slot * 2 - 1);
       const span = Math.max(1, Math.round(te * 2));
       const role = this._bvRole(v, m);
-      const title = `${this._bvTitle(v, m)} · ${this._bvPlace(v, m)}`;
-      const wide = te >= 2 ? " wide" : "";
+      const title = `${this._bvTitle(v, m)} · ${B.roles[role] ?? role} · ${this._bvPlace(v, m)}`;
+      const says = (text) => `title="${esc(text)}"${print ? "" : ` aria-label="${esc(text)}"`}`;
+      const clamp = '<span class="bvr-clamp"></span>';
       if (m.spacer_before && col > 1) items.push(`<div class="bvr-spacer" style="grid-column:${col - 1} / span 1" title="${esc(B.spacerShort)}"><span>½</span></div>`);
       const moves = edit ? `<div class="bvr-moves" style="grid-column:${col} / span ${span}"><button data-bv-move="${esc(m.id)}|-1" title="${esc(B.moveLeft)}" aria-label="${esc(`${m.type} ${B.moveLeft}`)}">◀</button><button data-bv-move="${esc(m.id)}|1" title="${esc(B.moveRight)}" aria-label="${esc(`${m.type} ${B.moveRight}`)}">▶</button></div>` : "";
       const tag = print ? "div" : "button";
       const go = print ? "" : ` data-bv-go="module|${esc(m.id)}" data-bv-drag="${esc(m.id)}"`;
       if (OFF.includes(role)) {
-        const label = te >= 2 ? `<span class="bvr-lbl">${esc(B.notOnBusTe(fmtNum(te)))}</span>` : "";
-        items.push(`<${tag} class="bvr-tile foreign${wide}${coupled?.has(m.id) ? " coupled" : ""}${this._in.bus.hl === m.id ? " hl" : ""}" data-r="foreign"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" title="${esc(title)}"><span class="bvr-type">${esc(m.name || m.type || B.roles.foreign)}</span>${label}</${tag}>${moves}`);
+        items.push(`<${tag} class="bvr-tile foreign plain${coupled?.has(m.id) ? " coupled" : ""}${this._in.bus.hl === m.id ? " hl" : ""}" data-r="foreign"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" ${says(title)}>${clamp}<span class="bvr-face"><span class="bvr-type">${soft(m.name || m.type || B.roles.foreign)}</span><span class="bvr-name">${esc(B.notOnBusTe(fmtNum(te)))}</span></span><span class="bvr-clamp low"></span></${tag}>${moves}`);
       } else {
         const count = this._bvCount(v, m);
         const leds = Array.from({ length: Math.min(count, 16) }, (_, i) => {
@@ -895,17 +997,21 @@ export const busView = {
           const cls = !c || c.unused ? "free" : c.device_key ? "" : "doc";
           const title = `${B.channelShort(i + 1)}: ${c ? this._bvChannel(v, m, c).name : B.chUnknown}`;
           const of = !print && c?.device_key && !c.unused ? ` data-ha="${esc(`${c.entry_id}|${c.device_key}`)}" data-title="${esc(title)}"` : "";
-          return `<i class="bvr-led ${cls}" title="${esc(title)}"${of}></i>`;
+          const name = c && !c.unused ? this._bvChannel(v, m, c).name : "";
+          const word = !c ? "" : c.unused ? B.free : c.device_key ? "" : B.documented;
+          return `<span class="bvr-ch" title="${esc(title)}"><i class="bvr-led${cls ? ` ${cls}` : ""}${i > 8 ? " two" : ""}" title="${esc(title)}"${of}>${i + 1}</i><span class="bvr-cn">${esc(name)}</span><span class="bvr-cs"${word ? ` data-len="${wordLen(word)}"` : ""}>${esc(word)}</span></span>`;
         }).join("");
         const flag = print ? "" : this._bvFlag(v, m);
-        const adr = role === "master" ? `<span class="bvr-mtag">${esc(B.masterTag)}</span>` : role === "supply" ? `<span class="bvr-adr">${esc(w(watts(m.supply_watts) ?? this._bvType(v, m)?.supply ?? 12))}</span>` : this._bvRange(v, m) ? `<span class="bvr-adr">${esc(this._bvRange(v, m))}</span>` : `<span class="bvr-adr none">${esc(B.none)}</span>`;
-        const label = te >= 2 ? `<span class="bvr-lbl">${esc(role === "master" ? this._bvMasterText(v, m) : m.name || "")}</span>` : "";
+        const range = this._bvRange(v, m);
+        const adr = role === "master" ? `<span class="bvr-adr">${esc(B.masterTag)}</span>` : role === "supply" ? `<span class="bvr-adr watt">${esc(w(watts(m.supply_watts) ?? this._bvType(v, m)?.supply ?? 12))}</span>` : range ? `<span class="bvr-adr"><span>${soft(range)}</span></span>` : `<span class="bvr-adr none">${esc(B.none)}</span>`;
+        const label = role === "master" ? this._bvMasterText(v, m) : m.name || "";
+        const word = role === "master" ? "" : `<span class="bvr-word">${esc(B.roles[role] ?? role)}</span>`;
         const documented = m.channels.length && !m.channels.some((c) => c.device_key) ? " doc" : "";
-        const term = m.terminator ? `<span class="bvr-cap" aria-hidden="true">${RESISTOR}</span>` : "";
-        const ohm = m.terminator ? `<span class="bvr-ohm">120 Ω</span>` : "";
-        items.push(`<${tag} class="bvr-tile${wide}${role === "master" ? " master" : ""}${m.terminator ? " term" : ""}${documented}${this._in.bus.hl === m.id ? " hl" : ""}" data-r="${role}"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" title="${esc(m.terminator ? `${title} · ${B.terminatorShort}` : title)}">${flag ? `<span class="bvr-flag${flag === "bad" ? " bad" : ""}"></span>` : ""}${adr}<span class="bvr-type">${esc(m.type || B.unknownType)}</span>${label}<span class="bvr-leds">${leds}</span>${term}${ohm}</${tag}>${moves}`);
+        const low = m.terminator ? `<span class="bvr-ohm"><span class="bvr-cap" aria-hidden="true">${RESISTOR}</span>120 Ω</span>` : '<span class="bvr-clamp low"></span>';
+        const text = [title, m.terminator ? B.terminatorShort : "", flag ? B.levels[flag === "bad" ? "error" : "warning"] : ""].filter(Boolean).join(" · ");
+        items.push(`<${tag} class="bvr-tile${role === "master" ? " master" : ""}${count ? "" : " plain"}${m.terminator ? " term" : ""}${documented}${flag ? ` flag-${flag}` : ""}${this._in.bus.hl === m.id ? " hl" : ""}" data-r="${esc(role)}"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" ${says(text)}>${clamp}${adr}<span class="bvr-role"></span>${flag ? `<span class="bvr-flag${flag === "bad" ? " bad" : ""}" aria-hidden="true">!</span>` : ""}<span class="bvr-face"><span class="bvr-type">${soft(m.type || B.unknownType)}</span>${label ? `<span class="bvr-name">${esc(label)}</span>` : ""}${word}</span>${count ? `<span class="bvr-leds c${Math.ceil(Math.min(count, 16) / 4)}">${leds}</span>` : ""}${low}</${tag}>${moves}`);
       }
-      if (m.separator_after) items.push(`<div class="bvr-tb" style="grid-column:${Math.min(col + span - 1, cols)} / span 1"><span>TB14</span></div>`);
+      if (m.separator_after) items.push(`<div class="bvr-tb${col + span - 1 >= cols ? " end" : ""}" style="grid-column:${Math.min(col + span - 1, cols)} / span 1"><span>TB14</span></div>`);
     }
     for (const s of this._bvSections(v)) {
       const inRow = mods.filter((m) => s.ids.has(m.id));
@@ -913,9 +1019,9 @@ export const busView = {
       const a = Math.min(...inRow.map((m) => Math.round(m.slot * 2 - 1) - (m.spacer_before ? 1 : 0)));
       const b = Math.max(...inRow.map((m) => Math.round(m.slot * 2 - 1) + Math.round(this._bvTe(v, m) * 2)));
       const feeders = (s.modules ?? []).map((id) => v.byId.get(id)).filter(Boolean).map((m) => (this._bvRole(v, m) === "master" ? "FAM14" : m.type)).join(" + ") || B.noSupply;
-      const text = `${s.section} · ${feeders} · ${w(s.load)}`;
+      const bad = s.state === "over" || s.state === "none";
       const tag = print ? "div" : "button";
-      items.push(`<${tag} class="bvr-band${s.state === "over" || s.state === "none" ? " bad" : ""}" style="--sec:${s.color};grid-column:${Math.max(a, 1)} / ${Math.min(b, cols + 1)}"${print ? "" : ` data-bv-sub="supplies"`} title="${esc(`${B.section(s.section)}: ${w(s.load)} / ${w(s.capacity)}`)}">${esc(text)}</${tag}>`);
+      items.push(`<${tag} class="bvr-band${bad ? " bad" : ""}" style="--sec:${s.color};grid-column:${Math.max(a, 1)} / ${Math.min(b, cols + 1)}"${print ? "" : ` data-bv-sub="supplies"`} title="${esc(`${B.section(s.section)}: ${w(s.load)} / ${w(s.capacity)}`)}"><b>${bad ? "! " : ""}${esc(s.section)}</b><span>${esc(`${feeders} · ${w(s.load)}`)}</span></${tag}>`);
     }
     const used = mods.reduce((n, m) => n + this._bvTe(v, m) + (m.spacer_before ? 0.5 : 0), 0);
     const foreign = mods.filter((m) => OFF.includes(this._bvRole(v, m))).length;
@@ -941,13 +1047,16 @@ export const busView = {
     const next = print ? `${row.next?.kind ? `<div class="bvr-foot">↳ ${esc(goes)}</div>` : ""}${ways}` : `${ways}${asked ? `<button class="bvr-foot" data-bve-open="link|${esc(row.id)}">↳ ${esc(goes)} <b>${esc(B.change)}</b></button>` : ""}${this._bvEditor(v, `link|${row.id}`)}`;
     const cab = v.rows.get(row.id)?.cab;
     const devices = print || !cab ? "" : ` <button class="tag" data-in-rowdevices="${esc(`${cab.name} · ${row.name}`)}" title="${esc(this._t.inst.rowDevicesHint)}">→ ${esc(this._t.inst.views.all)}</button>`;
-    return `<div class="bvr-row${this._in.bus.hl === row.id ? " hl" : ""}" data-bv-rail="${esc(row.id)}"><div class="bvr-label"><b>${esc(row.name)}</b><span class="isub">${esc(B.rowUse2(fmtNum(used), row.te, mods.length - foreign, foreign))}</span>${devices}${print ? "" : `<button class="bv-tbtn" data-bve-open="row|${esc(row.id)}" aria-label="${esc(`${row.name}: ${B.editRow}`)}">${esc(B.edit)}</button>`}</div>${print ? "" : this._bvEditor(v, `row|${row.id}`)}<div class="bvr-wrap"><div class="bvr-rail" style="--cols:${cols}">${items.join("")}</div></div>${next}</div>`;
+    return `<div class="bvr-row${this._in.bus.hl === row.id ? " hl" : ""}" data-bv-rail="${esc(row.id)}"><div class="bvr-label"><b>${esc(row.name)}</b><span class="isub">${esc(B.rowUse2(fmtNum(used), row.te, mods.length - foreign, foreign))}</span>${devices}${print ? "" : `<button class="bv-tbtn" data-bve-open="row|${esc(row.id)}" aria-label="${esc(`${row.name}: ${B.editRow}`)}">${esc(B.edit)}</button>`}</div>${print ? "" : this._bvEditor(v, `row|${row.id}`)}<div class="bvr-wrap"><div class="bvr-rail${edit ? " edit" : ""}" style="--cols:${cols}"><div class="bvr-bg"></div>${items.join("")}</div></div>${next}</div>`;
   },
 
-  _bvLegend() {
+  _bvLegend({ print = false } = {}) {
+    // what the lines and marks on the devices mean; the states have a legend of their own while they show
     const B = this._t.inst.busv;
-    const kinds = ["master", "actuator", "meter", "input", "supply"].map((r) => `<span data-r="${r}"><i class="bvr-led"></i>${esc(B.roles[r])}</span>`).join("");
-    return `<div class="bvr-legend">${kinds}<span data-r="actuator"><i class="bvr-led doc"></i>${esc(B.documented)}</span><span><i class="bvr-led free" style="--k:var(--muted)"></i>${esc(B.free)}</span><span><i style="width:0;height:12px;border-left:3px dashed var(--bad)"></i>${esc(B.separatorShort)}</span><span><i style="width:10px;height:12px;border:1px dashed var(--input-line)"></i>${esc(B.spacerShort)}</span><span><i class="bvr-cap">${RESISTOR}</i>${esc(B.terminatorShort)}</span></div>`;
+    const roles = ["actuator", "meter", "input", "gateway", "other"].map((r) => `<span data-r="${r}"><i class="bvr-role"></i>${esc(B.roles[r])}</span>`).join("");
+    const mark = (cls, text) => `<span><i class="bvr-led${cls}">${cls === " free" ? "" : 1}</i>${esc(text)}</span>`;
+    const flags = print ? "" : `<span><i class="bvr-flag">!</i>${esc(B.levels.warning)}</span><span><i class="bvr-flag bad">!</i>${esc(B.levels.error)}</span>`;
+    return `<div class="bvr-legend"><div><b>${esc(B.roleLine)}</b>${roles}</div><div><b>${esc(B.marks)}</b>${this._in.bus.live && !print ? "" : mark("", B.linkedMark)}${mark(" doc", B.documented)}${mark(" free", B.free)}${flags}<span><i class="bvr-tbmark"></i>${esc(B.separatorShort)}</span><span><i class="bvr-gap"></i>${esc(B.spacerShort)}</span><span><i class="bvr-ohm">120 Ω</i>${esc(B.terminatorShort)}</span></div></div>`;
   },
 
   _bvCabinets(v) {
@@ -986,7 +1095,7 @@ export const busView = {
       return `<section class="bv-cab${state.hl === c.id ? " hl" : ""}" data-bv-cab="${esc(c.id)}"><div class="bv-cabhead"><h3>${esc(c.name)}</h3><span class="isub">${esc(B.cabinetSub(c.rows.length))}${c.note ? ` · ${esc(c.note)}` : ""}</span><button class="bv-tbtn" data-bve-open="cab|${esc(c.id)}">${esc(B.editCabinet)}</button></div>${this._bvEditor(v, `cab|${c.id}`)}${state.error && state.cabinet === c.id ? `<div class="bv-err top" role="alert">${esc(state.error)}</div>` : ""}${rails || `<div class="isub">${esc(B.noRows)}</div>`}<button class="chip small bv-addrow" data-bv-rowadd="${esc(c.id)}">+ ${esc(B.addRow)}</button></section>`;
     };
     const all = cabinets.map((c) => card(c) + links.filter((l) => l.from_cabinet === c.id).map(passage).join("")).join("");
-    const legend = state.live ? `<div class="bvr-legend bv-livelegend">${LIVE.map((s) => `<span><i class="bvr-led" data-state="${s}"></i>${esc(B.live[s])}</span>`).join("")}<span data-bv-livesum></span></div>` : "";
+    const legend = state.live ? `<div class="bvr-legend bv-livelegend"><div><b>${esc(B.states)}</b>${LIVE.map((s) => `<span><i class="bvr-led" data-state="${s}">1</i>${esc(B.live[s])}</span>`).join("")}<span><i class="bvr-led">1</i>${esc(B.linkedNoState)}</span><span data-bv-livesum></span></div></div>` : "";
     const foot = cabinets.some(shown) ? `${legend}${this._bvLegend()}${sections}` : "";
     const find = `<div class="bv-find">${cabinets.length ? `<input type="search" data-bv-find placeholder="${esc(B.find)}" aria-label="${esc(B.find)}" autocomplete="off"><div class="bv-hits idle" data-bv-hits><span role="status" data-bv-count></span><span class="bv-hitlist" data-bv-list></span></div>` : ""}</div>`;
     const tools = cabinets.some(shown) ? `<button class="chip" data-bv-act="live" aria-pressed="${state.live}">${esc(B.showState)}</button><button class="chip" data-bv-act="arrange" aria-pressed="${Boolean(state.arrange)}">${esc(state.arrange ? B.arrangeDone : B.arrange)}</button><button class="chip" data-bv-act="foreign-new">${esc(B.addForeign)}</button>` : "";
@@ -1035,13 +1144,12 @@ export const busView = {
       }
       return `<div class="strip"><div class="sub">${esc(`${c.name} · ${r.name}`)}</div><div class="cells">${cells.join("")}</div></div>`;
     })).join("");
-    const tokens = "--bg:#fff;--surface:#fff;--soft:#f5f7f9;--line:#d5dbe2;--line-2:#eef0f3;--input-line:#c3cbd5;--text:#1b1f24;--muted:#5b6270;--accent:#0a6aa8;--on-accent:#fff;--warn:#8a4b00;--warn-line:#f3d19e;--bad:#a1261b;--focus:#7db8e0;--k-bus:#2f6fb5;--k-sensor:#139a87;--k-taster:#7b5cc9;--k-aktor:#d77f1f;--k-psu:#6b7b8d;--fs:1";
+    const tokens = "--bg:#fff;--surface:#fff;--soft:#f5f7f9;--line:#d5dbe2;--line-2:#eef0f3;--input-line:#c3cbd5;--text:#1b1f24;--muted:#5b6270;--accent:#0a6aa8;--on-accent:#fff;--ok:#1e6b34;--warn:#8a4b00;--warn-soft:#fff1de;--warn-line:#f3d19e;--bad:#a1261b;--focus:#7db8e0;--k-bus:#2f6fb5;--k-sensor:#139a87;--k-taster:#7b5cc9;--k-aktor:#d77f1f;--k-psu:#6b7b8d;--fs:1";
     return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(B.printTitle(this._bvBusName(v, bus)))}</title><style>
       :root { ${tokens}; } body { font: 12px/1.4 Roboto, system-ui, sans-serif; color: var(--text); background: #fff; margin: 0; padding: 12mm; }
       h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 16px 0 6px; } .sub { color: var(--muted); } .mono { font-family: ui-monospace, monospace; }
       table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } tr.mod td { background: var(--soft); border-top: 1px solid var(--line); }
-      .cab { break-inside: avoid; } .bvr-row { margin-bottom: 8px; break-inside: avoid; } .bvr-wrap { overflow: visible; } .bvr-rail { min-width: 0; }
-      .bvr-tile { min-height: 120px; } .bvr-spacer { min-height: 120px; }
+      .cab h2 { break-after: avoid; } .bvr-row { margin-bottom: 8px; break-inside: avoid; } .bvr-wrap { overflow: visible; } .bvr-rail { min-width: 0; }
       .labels { break-before: page; } .strip { margin: 0 0 6mm; break-inside: avoid; } .cells { display: flex; flex-wrap: wrap; }
       .cell { box-sizing: border-box; height: 16mm; border: 0.3mm solid #000; padding: 1mm; overflow: hidden; display: flex; flex-direction: column; font-size: 7pt; line-height: 1.15; } .cell b { font-size: 8pt; } .cell span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .cell.gap { border-style: dashed; border-color: #999; }
@@ -1050,7 +1158,7 @@ export const busView = {
     </style></head><body>
       <h1>${esc(B.printTitle(this._bvBusName(v, bus)))}</h1>
       <p class="sub">${esc(B.master)}: ${esc(master ? this._bvTitle(v, master) : B.noMaster)}${bus.base_id ? ` · ${esc(B.baseId)} ${esc(bus.base_id)}` : ""} · ${esc(B.access)}: ${esc(access || "–")} · ${esc(new Date().toLocaleString(lang))}</p>
-      ${cabinets ? `${cabinets}${this._bvLegend()}` : `<p class="sub">${esc(B.noCabinets)}</p>`}
+      ${cabinets ? `${cabinets}${this._bvLegend({ print: true })}` : `<p class="sub">${esc(B.noCabinets)}</p>`}
       <h2>${esc(B.printChannels)}</h2><table><thead><tr><th>${esc(B.cols.place)}</th><th>${esc(B.cols.device)}</th><th>${esc(B.cols.address)}</th><th>${esc(B.cols.feedback)}</th><th>${esc(B.cols.ha)}</th><th>${esc(B.circuitFuse)}</th></tr></thead><tbody>${rows}</tbody></table>
       ${this._bvTaughtPrint(v)}
       <h2>${esc(B.printChecks)}</h2>${open ? `<ul>${open}</ul>` : `<p class="sub">${esc(B.tiles.fine)}</p>`}
@@ -1922,6 +2030,16 @@ export const busView = {
         if (led.dataset.state !== now.state) led.dataset.state = now.state;
       } else if (led.dataset.state) delete led.dataset.state;
       if (led.title !== title) led.title = title;
+      const ch = led.closest(".bvr-ch");
+      if (ch && ch.title !== title) ch.title = title;
+      // the state in words, where the device is wide enough
+      const said = ch?.querySelector(".bvr-cs");
+      const word = now ? now.text || B.live[now.state] : "";
+      if (said && said.textContent !== word) {
+        said.textContent = word;
+        if (word) said.dataset.len = wordLen(word);
+        else delete said.dataset.len;
+      }
       const tile = led.closest(".bvr-tile");
       if (tile) tiles.set(tile, [...(tiles.get(tile) ?? []), title]);
     }
@@ -1929,7 +2047,9 @@ export const busView = {
     for (const [tile, lines] of tiles) {
       tile.dataset.plain ??= tile.title;
       const title = [tile.dataset.plain, ...lines].join("\n");
-      if (tile.title !== title) tile.title = title;
+      if (tile.title === title) continue;
+      tile.title = title;
+      tile.setAttribute("aria-label", title);
     }
     const sum = view.querySelector("[data-bv-livesum]");
     const text = LIVE.filter((s) => count[s]).map((s) => `${count[s]} ${B.live[s]}`).join(", ") || B.noState;

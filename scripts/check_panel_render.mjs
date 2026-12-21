@@ -427,6 +427,10 @@ for (const lang of ["en", "de"]) {
     const term = root.querySelector('#installation .bvr-tile.term[data-bv-go="module|m_fsr4"]');
     expect("the terminating resistor is drawn on its device: a mark and 120 Ω, no label beside it", !!term?.querySelector(".bvr-cap") && term.textContent.includes("120 Ω") && !root.querySelector("#installation .bvr-term") && root.querySelectorAll("#installation .bvr-tile.term").length === 1, true);
     expect("the FAM14 is the master tile, two TE wide", root.querySelector('#installation .bvr-tile.master[data-bv-go="module|m_fam"]')?.getAttribute("style").includes("span 4"), true);
+    const face = (id) => root.querySelector(`#installation .bvr-tile[data-hl="${id}"]`);
+    expect("a device tells its role by a line, a word and its title", ["m_fsr", "m_f3z"].map((id) => face(id).dataset.r).join() === "actuator,meter" && !!face("m_f3z").querySelector(":scope > .bvr-role") && face("m_f3z").querySelector(".bvr-word").textContent.length > 0 && face("m_f3z").title.includes(face("m_f3z").querySelector(".bvr-word").textContent) && face("m_f3z").getAttribute("aria-label") === face("m_f3z").title, true);
+    expect("its channels are numbered marks in columns of four", [...face("m_fsr").querySelectorAll(".bvr-leds.c1 .bvr-led")].map((x) => x.textContent).join(), "1,2,3,4");
+    expect("a device without channels has none", !face("m_fam").querySelector(".bvr-leds") && face("m_fam").classList.contains("plain"), true);
     // editing in place: typed values survive a way elsewhere, a save changes only what was edited
     const q = (sel) => root.querySelector(`#installation ${sel}`);
     const press = async (sel) => {
@@ -523,9 +527,12 @@ for (const lang of ["en", "de"]) {
     const led = (id) => tile(id).querySelector(".bvr-led[data-ha]");
     expect("the modules show the state of their channels", led("m_fsr").dataset.state === "on" && led("m_fud").dataset.state === "off", true);
     const before3 = led("m_fud");
+    const word = (id) => led(id).closest(".bvr-ch").querySelector(".bvr-cs");
+    expect("the state stands beside the mark in words, and in the label of the device", word("m_fsr").textContent !== "" && word("m_fsr").dataset.len === "s" && tile("m_fsr").getAttribute("aria-label") === tile("m_fsr").title && tile("m_fsr").title.split("\n").length > 1, true);
     panel.hass = { ...fake.hass, states: { ...fake.hass.states, "light.dimmer_flur": { entity_id: "light.dimmer_flur", state: "unknown", attributes: {} } } };
     await settle();
     expect("a state that is not known yet is not shown as a fault", led("m_fud").dataset.state, undefined);
+    expect("nor put in words", word("m_fud").textContent, "");
     panel.hass = { ...fake.hass, states: { ...fake.hass.states, "light.dimmer_flur": { entity_id: "light.dimmer_flur", state: "on", attributes: {} } } };
     await settle();
     expect("a new state arrives on the same drawing", led("m_fud") === before3 && before3.dataset.state === "on", true);
