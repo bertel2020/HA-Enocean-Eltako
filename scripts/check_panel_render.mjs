@@ -1179,6 +1179,44 @@ for (const lang of ["en", "de"]) {
     await view("devices");
     await view("senders");
   });
+  // what the FAM14 read: one list of the devices on the bus, each unfolding to its channels and senders
+  await check(`lang=${lang}&fam14`, async ({ root, view, expect }) => {
+    await view("installation");
+    root.querySelector('#installation [data-in-view="bus"]').click();
+    await settle();
+    root.querySelector('#installation [data-in-main="read"]').click();
+    await settle();
+    root.querySelector("#installation [data-bv-famok]").click();
+    await settle();
+    root.querySelector("#installation [data-bv-famsenders]").click();
+    await settle();
+    root.querySelector('#installation [data-bv-act="fam-read"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await settle();
+    const box = () => root.querySelector("#installation [data-bv-overview]");
+    const groups = () => [...box().querySelectorAll("[data-bv-fgroup]")];
+    const open = () => groups().map((g) => !g.querySelector(".bv-uchs")?.hidden && !!g.querySelector(".bv-uchs"));
+    expect("one list: a row per device read, no second table of the devices", groups().length === 4 && !root.querySelector("#installation table.itable [data-bv-docaddr]"), true);
+    expect("unfolded at first only where something waits (FUD14: sender not found, not documented)", JSON.stringify(open()), "[false,true,false,false]");
+    expect("devices whose senders were not read have nothing to unfold", groups().slice(2).every((g) => !g.querySelector("[data-bv-uopen]")), true);
+    expect("an undocumented device can be documented from its row", box().querySelectorAll(".bv-urow [data-bv-docaddr]").length, 3);
+    expect("a sender chip leads with its ID", box().querySelector(".bv-uch .bv-s:not(.miss) > :first-child")?.textContent, "FF-00-11-81");
+    box().querySelector('[data-bv-uopen="1"]').click();
+    await settle();
+    expect("the arrow unfolds a device and says so", root.querySelector('#installation [data-bv-uopen="1"]').getAttribute("aria-expanded") === "true" && JSON.stringify(open()) === "[true,true,false,false]", true);
+    root.querySelector("#installation [data-bv-uall]").click();
+    await settle();
+    expect("fold all", JSON.stringify(open()), "[false,false,false,false]");
+    const find = root.querySelector("#installation [data-bv-famfind]");
+    find.value = "8b-4e";
+    find.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    expect("a search shows the folded channels that match", groups().filter((g) => !g.hidden).length === 1 && !groups()[0].querySelector(".bv-uchs").hidden, true);
+    find.value = "";
+    find.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    expect("an empty search folds them again", JSON.stringify(open()), "[false,false,false,false]");
+  });
 }
 
 console.error = consoleError;

@@ -146,18 +146,21 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 Aktoren eingelernt sind (FSR14, F4SR14-LED, FSB14, FUD14, FMZ14, FAE14SSR; nach öffentlichen
 Quellen, nicht an Geräten geprüft). Während des Lesens zeigen drei Schritte und ein Balken, wie weit
 es ist, mit geschätzter Restzeit; in der Liste steht je Gerät „wartet“, „wird gelesen“ oder die Zahl
-der Sender. Danach erscheint die Übersicht **Eingelernte Sender**:
+der Sender. Danach zeigt die Liste **Geräte am Bus** sie mit an:
 
 - **Kennzahlen:** an wie vielen Kanälen Home Assistant eingelernt ist, wie viele fehlen, wie viele
   Funksender und Sender am Bus es gibt.
-- **Nach Gerät:** je Kanal, wer ihn schaltet. Ist keine der IDs, mit denen Home Assistant ein Gerät
-  schaltet, in dessen Kanal eingelernt, steht das dort.
+- **Nach Gerät:** eine Zeile je Gerät mit Adresse, Typ, Version, „Dokumentiert als“ und Zahl der
+  Sender. Ein Klick auf die Zeile oder den Pfeil klappt seine Kanäle auf: je Kanal, wer ihn schaltet,
+  jeder Sender vorne mit seiner ID. Ist keine der IDs, mit denen Home Assistant ein Gerät schaltet,
+  in dessen Kanal eingelernt, steht das dort. Solche Geräte und nicht dokumentierte sind zu Beginn
+  aufgeklappt; **Alle aufklappen** und die Suche öffnen die übrigen.
 - **Nach Sender:** jeder Sender einmal, mit allem, was er schaltet. Sendern, die Home Assistant
   nicht kennt, kannst du hier einen Namen geben. Das ist der Eintrag dieser ID unter
   **Dokumentation → Funk** (wie bei **Gerät dokumentieren**): dort ergänzt du Ort und Sicherung, und ein
   dort eingetragener Name erscheint auch hier.
 
-Über der Übersicht steht das Ergebnis mit den nächsten Schritten: Base-ID übernehmen, **Dokumentieren**
+Über der Liste steht das Ergebnis mit den nächsten Schritten: Base-ID übernehmen, **Dokumentieren**
 und, wo der Sender von Home Assistant nicht gefunden wurde, ein Knopf zum Gerät, wo du **Einlernen** wählst.
 Noch werden nicht alle Speicherstellen erkannt: Reagiert das Gerät auf Home Assistant, ist es eingelernt.
 

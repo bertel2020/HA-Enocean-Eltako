@@ -138,18 +138,21 @@ devices on the bus (address, number of channels, type, version).
 taught into the actuators (FSR14, F4SR14-LED, FSB14, FUD14, FMZ14, FAE14SSR; layout from public
 sources, not checked with devices). While it reads, three steps and a bar show how far it is, with
 an estimate of the time left; each device in the list says "waiting", "being read" or its number of
-senders. Then the overview **Taught-in senders** appears:
+senders. Then the list **Devices on the bus** shows them as well:
 
 - **Figures:** on how many channels Home Assistant is taught in, how many are missing, how many
   radio senders and senders on the bus there are.
-- **By device:** for each channel, who switches it. When none of the IDs Home Assistant switches a
-  device with is taught into its channel, that is shown there.
+- **By device:** a row per device with address, type, version, what it is documented as and how
+  many senders it has. A click on the row or its arrow unfolds its channels: for each, who switches
+  it, every sender led by its ID. When none of the IDs Home Assistant switches a device with is
+  taught into its channel, that is shown there. Such devices, and undocumented ones, are unfolded at
+  first; **Unfold all** and a search open the others.
 - **By sender:** each sender once, with everything it switches. A sender Home Assistant does not
   know can be named here. That is the entry of this ID under
   **Documentation → Radio** (as made with **Document a device**): add place and fuse there, and a name
   entered there shows here too.
 
-Above the overview stands the result with the next steps: take over the base ID, **Document** and,
+Above the list stands the result with the next steps: take over the base ID, **Document** and,
 where Home Assistant's sender was not found, a button to the device, where you choose **Teach in**. Not every
 memory position is recognised yet: if the device reacts to Home Assistant, it is taught in.
 

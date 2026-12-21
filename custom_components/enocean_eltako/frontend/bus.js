@@ -105,7 +105,7 @@ const saveCols = (cols) => {
   }
 };
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famView: "device", famFind: "", naming: null, fam: null, famError: "" });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famView: "device", famFind: "", famOpen: {}, naming: null, fam: null, famError: "" });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -1289,17 +1289,15 @@ export const busView = {
       ${running ? this._bvProgress(state.fam, seen) : ""}<div class="bv-bar">${button}</div>${why}${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
     if (!seen) return control;
     const types = new Set(Object.values(this._in.doc.bus_types ?? {}).map((t) => t.name));
-    const rows = seen.devices.map((d) => {
+    // what a device is documented as: a column of the list of devices
+    const docOf = (d) => {
       // the server says which module has one of these addresses, the same one it would skip
       const m = v.byId.get(d.module);
       const as = m
         ? `${this._bvL("module", m.id, esc(m.name || m.type))}${m.first_address !== d.address ? ` <span class="tag warn">${esc(F.overlaps)}</span>` : d.model && m.type !== d.model ? ` <span class="tag warn">${esc(F.otherType(m.type))}</span>` : ""}`
         : `${d.matches?.length ? `${esc(d.matches.map((x) => x.name).join(", "))} ` : ""}<span class="tag warn">${esc(B.notDocumented)}</span> <button class="chip small" data-bv-docaddr="${esc(d.address)}" data-bv-doctype="${esc(types.has(d.model) ? d.model : "")}">${esc(B.document)}</button>`;
-      const last = d.address + Math.max(d.channels, 1) - 1;
-      const untaught = (d.matches ?? []).filter((x) => x.taught === false).map((x) => `<br><span class="tag warn">${esc(F.untaught(x.name))}</span>`).join("");
-      const reading = this._bvRowState(d, seen);
-      return `<tr><td class="mono">${esc(last > d.address ? `${d.address}–${last}` : d.address)}</td><td>${esc(d.model || F.unknown)} <span class="isub mono">${esc(d.code)}</span></td><td class="bv-hide-s">${esc(d.version)}</td><td>${as}${untaught}${reading}</td></tr>`;
-    }).join("");
+      return `${as}${this._bvRowState(d, seen)}`;
+    };
     const base = v.bus.base_id === seen.base_id
       ? `<span class="tag ok">${esc(F.baseMatches)}</span>`
       : `<button class="chip small" data-bv-takebase="${esc(seen.base_id)}">${esc(B.take)}</button>`;
@@ -1309,7 +1307,6 @@ export const busView = {
     const all = open.length || unwritten
       ? `<div class="bv-bar"><button class="chip" data-bv-act="fam-document">${esc(open.length ? F.documentAll(open.length) : F.documentSenders)}</button>${open.length ? `<span class="isub">${esc(F.inHa(open.filter((d) => d.matches?.length).length))}</span>` : ""}<span class="isub">${esc(F.documentHint)}</span></div>`
       : "";
-    const overview = running ? "" : this._bvOverview(v, seen);
     const result = state.famDone;
     const otherBus = result?.other_bus && (this._in.doc.installation.buses.find((b) => b.id === result.other_bus)?.name || B.bus);
     const done = result
@@ -1320,8 +1317,8 @@ export const busView = {
       ? `<div class="bv-bar"><span class="tag warn">⚠ ${esc(F.untaughtN(untaught.length))}</span><span class="isub">${esc(F.untaughtHint)}</span>${untaught.map((x) => this._bvOpenButton(v, x, F.openDevice(x.name))).join("")}</div>`
       : "";
     const summary = `<div class="bv-box" data-bv-result><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}${all}${done}${steps}</div>`;
-    const devices = `<div class="bv-box"><div class="bv-bar"><b>${esc(F.devicesHead)}</b></div><div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
-    return `${control}${summary}${overview}${devices}`;
+    const devices = this._bvFamList(v, seen, running, docOf);
+    return `${control}${summary}${devices}`;
   },
 
   // to the device in the panel, where it is taught in
@@ -1349,7 +1346,7 @@ export const busView = {
     const bus = this._bv().bus;
     if (!bus || !state.famOk || state.fam) return;
     const run = { address: 0, found: 0, wanted: state.famSenders, started: Date.now() };
-    Object.assign(state, { fam: run, famError: "", famDone: null });
+    Object.assign(state, { fam: run, famError: "", famDone: null, famOpen: {} });
     const fail = (code) => {
       const errors = this._t.inst.busv.fam.errors;
       state.famError = errors[code] ?? errors.other;
@@ -1664,7 +1661,7 @@ export const busView = {
       this.shadowRoot.querySelector("#installation details.bv-colmenu")?.removeAttribute("open");
     }
     if (e.target.closest("[data-in-goto], [data-in-snd]") && state.drawer) Object.assign(state, { drawer: null, history: [], draft: null });
-    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bve-open], [data-bve-do], [data-bve-kind], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-famok], [data-bv-famsenders], [data-bv-sview], [data-bv-sname], [data-bv-snamesave], [data-bv-snamecancel], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
+    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bve-open], [data-bve-do], [data-bve-kind], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-famok], [data-bv-famsenders], [data-bv-sview], [data-bv-uopen], [data-bv-urow], [data-bv-uall], [data-bv-sname], [data-bv-snamesave], [data-bv-snamecancel], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
     if (!el || !this.shadowRoot.getElementById("installation")?.contains(el)) {
       const legacy = e.target.closest("details.bv-legacy > summary");
       if (legacy) state.legacyOpen = !legacy.parentElement.open;
@@ -1710,6 +1707,21 @@ export const busView = {
     } else if (d.bvSview) {
       state.famView = d.bvSview;
       this._renderInstallation();
+    } else if (d.bvUopen || d.bvUrow) {
+      // a device of the list folds and unfolds: by its row or by its arrow
+      const address = d.bvUopen || d.bvUrow;
+      const open = el.closest("[data-bv-fgroup]")?.dataset.open === "1";
+      state.famOpen[address] = !open;
+      this._bvTrigger = `[data-bv-uopen="${CSS.escape(address)}"]`;
+      this._renderInstallation();
+      this._bvFocus(this._bvTrigger);
+    } else if ("bvUall" in d) {
+      const box = el.closest("[data-bv-overview]");
+      const rows = [...box.querySelectorAll("[data-bv-fgroup] [data-bv-urow]")];
+      const open = !rows.every((r) => r.closest("[data-bv-fgroup]").dataset.open === "1");
+      for (const r of rows) state.famOpen[r.dataset.bvUrow] = open;
+      this._renderInstallation();
+      this._bvFocus("[data-bv-uall]");
     } else if (d.bvSname) {
       state.naming = { id: d.bvSname, value: this._in.doc.installation_sender_names?.[d.bvSname]?.name ?? "" };
       this._renderInstallation();
