@@ -1,6 +1,7 @@
 """Sender IDs of a bus group (00-00-B0-xx): suggested, assigned, rolled back and released like
 the radio ones, and shared by every gateway of the group."""
 
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -366,3 +367,77 @@ async def test_the_fam14_is_read_while_the_bus_group_holds_its_sends(
 
     await client.send_json({"id": 4, **msg, "bus_id": "nope", "opt_in": True})
     assert (await client.receive_json())["error"]["code"] == "no_gateway"
+
+
+async def test_a_read_cut_off_by_an_unload_unlocks_the_bus(
+    hass: HomeAssistant, bus, request, hass_ws_client, monkeypatch
+) -> None:
+    from custom_components.enocean_eltako.hub import async_get_hub
+    from custom_components.enocean_eltako.installation import async_get_installation
+    from custom_components.enocean_eltako.protocol.bus import fam
+
+    from .fake_bus import FakeBus
+
+    _, e_fam = bus
+    simulated = FakeBus()
+    reading = asyncio.Event()
+
+    async def bus_request(raw, match, timeout):
+        if raw == fam.discovery_request(20):
+            reading.set()
+            await asyncio.sleep(60)
+        return await simulated.request(raw, match, timeout)
+
+    monkeypatch.setattr(e_fam.runtime_data.gateway, "bus_request", bus_request)
+    installation = await async_get_installation(hass)
+    documented, reason = installation.set_bus(
+        {"name": "Bus", "access": [{"entry_id": e_fam.entry_id, "via": "wired"}]}
+    )
+    assert documented is not None, reason
+    client = await hass_ws_client(hass)
+    msg = {"type": "enocean_eltako/installation/read_fam14", "bus_id": documented["id"]}
+    await client.send_json({"id": 1, **msg, "opt_in": True})
+    assert (await client.receive_json())["success"]
+    await reading.wait()
+    assert simulated.locked
+    assert await hass.config_entries.async_unload(e_fam.entry_id)
+    assert not simulated.locked
+    assert not async_get_hub(hass).locked_buses
+    assert not async_get_hub(hass).bus_read_lock.locked()
+
+
+async def test_a_bus_left_locked_is_unlocked_and_errors_reach_the_panel(
+    hass: HomeAssistant, bus, request, hass_ws_client, monkeypatch
+) -> None:
+    from custom_components.enocean_eltako import _async_unlock_bus
+    from custom_components.enocean_eltako.hub import async_get_hub
+    from custom_components.enocean_eltako.installation import async_get_installation
+
+    from .fake_bus import FakeBus
+
+    _, e_fam = bus
+    simulated = FakeBus()
+    simulated.locked = True
+    monkeypatch.setattr(e_fam.runtime_data.gateway, "bus_request", simulated.request)
+    async_get_hub(hass).locked_buses.add(e_fam.entry_id)
+    _async_unlock_bus(hass, e_fam)  # what a new connection does
+    await hass.async_block_till_done(wait_background_tasks=False)
+    for _ in range(10):
+        await asyncio.sleep(0)
+    assert not simulated.locked
+    assert not async_get_hub(hass).locked_buses
+
+    async def broken(raw, match, timeout):
+        raise ValueError("unexpected")
+
+    monkeypatch.setattr(e_fam.runtime_data.gateway, "bus_request", broken)
+    installation = await async_get_installation(hass)
+    documented, _ = installation.set_bus(
+        {"name": "Bus", "access": [{"entry_id": e_fam.entry_id, "via": "wired"}]}
+    )
+    assert documented is not None
+    client = await hass_ws_client(hass)
+    msg = {"type": "enocean_eltako/installation/read_fam14", "bus_id": documented["id"]}
+    await client.send_json({"id": 1, **msg, "opt_in": True})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"] == {"type": "failed", "code": "other"}

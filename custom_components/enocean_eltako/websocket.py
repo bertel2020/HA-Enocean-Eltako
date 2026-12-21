@@ -9,6 +9,7 @@ that fit its telegram.
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from typing import Any
 
@@ -18,7 +19,8 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigEntryState,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -77,6 +79,8 @@ from .protocol.sender_pool import EXTERNAL, SenderIdError, SenderState
 from .protocol.telegram import RadioTelegram, Rorg
 from .subentry_flow import candidates
 from .takeover_ws import async_setup_takeover_websocket
+
+_LOGGER = logging.getLogger(__name__)
 
 MAX_CANDIDATES = 5
 COMMAND_UNITS = {
@@ -1687,7 +1691,8 @@ async def ws_installation_read_fam14(
         connection.send_error(msg["id"], "no_gateway", "no FAM14 gateway reaches this bus")
         return
     group = entry.runtime_data.bus.group
-    lock = async_get_hub(hass).bus_read_lock
+    hub = async_get_hub(hass)
+    lock = hub.bus_read_lock
     if lock.locked():
         connection.send_error(msg["id"], "busy", "a bus is being read already")
         return
@@ -1705,11 +1710,16 @@ async def ws_installation_read_fam14(
                     progress=lambda address, found: send(
                         {"type": "progress", "address": address, "found": found}
                     ),
+                    on_unlock_failed=lambda: hub.locked_buses.add(entry.entry_id),
                 )
         except BusReadError as err:
             send({"type": "failed", "code": err.code})
         except (OSError, TimeoutError):
             send({"type": "failed", "code": "not_connected"})
+        except Exception:
+            # the panel must not wait for ever
+            _LOGGER.exception("Reading through the FAM14 failed")
+            send({"type": "failed", "code": "other"})
         else:
             installation.record_fam14(msg["bus_id"], inventory)
             send({"type": "done", **installation.payload()})
@@ -1717,8 +1727,21 @@ async def ws_installation_read_fam14(
     # the result first, so events never come before it
     connection.send_result(msg["id"])
     task = hass.async_create_task(run(), "enocean_eltako FAM14 reading", eager_start=False)
-    # released however the task ends, also when it is cancelled before it started
-    task.add_done_callback(lambda _: lock.release())
+    entry.runtime_data.bus_read = task  # the unload of the entry cancels it first
+
+    @callback
+    def shutting_down(_event: Event) -> None:
+        task.cancel()  # unlocks the bus while Home Assistant waits for the task
+
+    remove_stop = hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, shutting_down)
+
+    @callback
+    def finished(_task: asyncio.Task[None]) -> None:
+        # however the task ends, also when it is cancelled before it started
+        lock.release()
+        remove_stop()
+
+    task.add_done_callback(finished)
 
     @callback
     def stop() -> None:

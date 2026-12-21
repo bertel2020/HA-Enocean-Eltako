@@ -15,6 +15,7 @@ from ..fake_bus import BASE_ID, FakeBus
 @pytest.fixture(autouse=True)
 def _no_waiting(monkeypatch) -> None:
     monkeypatch.setattr(fam, "LOCK_PAUSE", 0)
+    monkeypatch.setattr(fam, "SETTLE", 0)
 
 
 def test_requests_are_laid_out_as_bus_frames() -> None:
@@ -103,3 +104,75 @@ async def test_a_lost_connection_is_passed_on() -> None:
 
     with pytest.raises(ConnectionError):
         await fam.read_bus(request)
+
+
+async def test_the_lock_waits_while_the_fam14_scans_the_bus() -> None:
+    bus = FakeBus()
+    scanning = fam.LOCK_ATTEMPTS * 2  # longer than the attempts alone would last
+    asked = 0
+
+    async def request(raw, match, timeout):
+        nonlocal asked
+        if raw == fam.lock_request() and asked < scanning:
+            asked += 1
+            # the FAM14's own discovery request, seen on the line while it does not answer yet
+            (frame,) = esp2.Esp2Decoder().feed(fam.discovery_request(asked))
+            assert not match(frame)
+            return None
+        return await bus.request(raw, match, timeout)
+
+    assert (await fam.read_bus(request)).base_id == BASE_ID
+
+
+async def test_an_unconfirmed_unlock_is_reported() -> None:
+    bus = FakeBus()
+    failed: list[bool] = []
+
+    async def request(raw, match, timeout):
+        if raw == fam.unlock_request():
+            raise ConnectionError("cable gone")
+        return await bus.request(raw, match, timeout)
+
+    await fam.read_bus(request, on_unlock_failed=lambda: failed.append(True))
+    assert failed == [True] and bus.locked
+
+
+async def test_a_second_cancel_does_not_stop_the_unlock() -> None:
+    bus = FakeBus()
+    reading, unlocking, go = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+    async def request(raw, match, timeout):
+        if raw == fam.discovery_request(20):
+            reading.set()
+            await asyncio.sleep(60)
+        if raw == fam.unlock_request():
+            unlocking.set()
+            await go.wait()
+        return await bus.request(raw, match, timeout)
+
+    task = asyncio.create_task(fam.read_bus(request))
+    await reading.wait()
+    task.cancel()
+    await unlocking.wait()
+    task.cancel()
+    await asyncio.sleep(0)
+    go.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert not bus.locked
+
+
+async def test_nothing_is_asked_right_after_an_unanswered_attempt(monkeypatch) -> None:
+    pauses: list[float] = []
+    real_sleep = asyncio.sleep
+
+    async def sleep(seconds: float) -> None:
+        pauses.append(seconds)
+        await real_sleep(0)
+
+    monkeypatch.setattr(fam, "SETTLE", 0.3)
+    monkeypatch.setattr(fam.asyncio, "sleep", sleep)
+    bus = FakeBus()
+    bus.silent = {20}
+    await fam.read_bus(bus.request)
+    assert pauses.count(0.3) == fam.ATTEMPTS

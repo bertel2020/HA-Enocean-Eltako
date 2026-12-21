@@ -33,10 +33,14 @@ FAM_ADDRESS = 255
 LAST_ADDRESS = 126
 BASE_ID_ROW = 1
 
-LOCK_ATTEMPTS = 20
+LOCK_ATTEMPTS = 20  # not counting those during which the FAM14 is seen scanning the bus
+UNLOCK_ATTEMPTS = 5
 ATTEMPTS = 3
-TIMEOUT = 0.5  # seconds per attempt
+TIMEOUT = 1.0  # seconds per attempt
 LOCK_PAUSE = 0.2  # the FAM14 may still be busy with a polling round
+# after an unanswered attempt nothing is asked for this long: a late answer (above all "nothing
+# there", which names no address) is then dropped instead of being taken for the next request
+SETTLE = 0.3
 
 # (request frame, is this the answer?, timeout) -> the answer, None on timeout
 Request = Callable[
@@ -193,28 +197,45 @@ async def _ask(
     for _ in range(ATTEMPTS):
         if (answer := await request(frame, match, TIMEOUT)) is not None:
             return answer
+        await asyncio.sleep(SETTLE)
     return None
 
 
 async def _lock(request: Request) -> None:
-    for _ in range(LOCK_ATTEMPTS):
-        if await request(lock_request(), _is_fam, TIMEOUT) is not None:
+    """Lock the bus. After a restart the FAM14 first scans the bus (its own discovery requests,
+    rising addresses) and answers late: as long as that scan moves on, no attempt is counted."""
+    scanned = 0
+    advanced = False
+
+    def match(frame: esp2.Esp2Frame) -> bool:
+        nonlocal scanned, advanced
+        is_scan = frame.hseq == esp2.HSeq.TCT and frame.org == esp2.BUS_DISCOVERY
+        if is_scan and frame.status > scanned:
+            scanned, advanced = frame.status, True
+        return _is_fam(frame)
+
+    attempts = 0
+    while attempts < LOCK_ATTEMPTS:
+        advanced = False
+        if await request(lock_request(), match, TIMEOUT) is not None:
             return
+        attempts += not advanced
         await asyncio.sleep(LOCK_PAUSE)
     raise BusReadError("no_fam")
 
 
-async def _unlock(request: Request) -> None:
-    """Never raises: it runs after a failure too."""
+async def unlock(request: Request) -> bool:
+    """Unlock the bus; True when the FAM14 confirmed it. Never raises for a lost connection."""
     try:
-        for _ in range(LOCK_ATTEMPTS):
+        for _ in range(UNLOCK_ATTEMPTS):
             if await request(unlock_request(), _is_fam, TIMEOUT) is not None:
-                return
+                return True
             await asyncio.sleep(LOCK_PAUSE)
     except (OSError, TimeoutError) as err:
         _LOGGER.warning("Bus could not be unlocked (%s); restart the FAM14 if needed", err)
-        return
+        return False
     _LOGGER.warning("The FAM14 did not confirm the unlock; restart it if the LEDs stay green")
+    return False
 
 
 async def _discover(request: Request, address: int) -> tuple[Discovery | None, bool]:
@@ -232,7 +253,12 @@ async def _discover(request: Request, address: int) -> tuple[Discovery | None, b
     return parse_discovery(answer), True
 
 
-async def read_bus(request: Request, *, progress: Progress | None = None) -> Inventory:
+async def read_bus(
+    request: Request,
+    *,
+    progress: Progress | None = None,
+    on_unlock_failed: Callable[[], None] | None = None,
+) -> Inventory:
     """Lock the bus, read the base ID and the device list, and unlock it again (also on errors
     and on cancellation). No radio command is executed while the bus is locked."""
     try:
@@ -266,4 +292,13 @@ async def read_bus(request: Request, *, progress: Progress | None = None) -> Inv
         return Inventory(int.from_bytes(_payload(row)[:4], "big"), fam, tuple(devices), silent)
     finally:
         # also after a failed lock: the FAM14 may have locked and its answer got lost
-        await _unlock(request)
+        unlocking = asyncio.ensure_future(unlock(request))
+        try:
+            await asyncio.shield(unlocking)
+        except asyncio.CancelledError:  # cancelled again: the unlock still goes out
+            await unlocking
+            raise
+        finally:
+            if unlocking.done() and not unlocking.cancelled() and not unlocking.result():
+                if on_unlock_failed is not None:
+                    on_unlock_failed()

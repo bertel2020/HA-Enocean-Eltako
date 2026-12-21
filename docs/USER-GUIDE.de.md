@@ -142,7 +142,8 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 
 Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und Home Assistant
 hält seine Befehle an den Bus zurück, bis das Lesen beendet ist. Geschrieben wird nichts. Ein
-Abbruch gibt den Bus frei; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt bis
+Abbruch gibt den Bus frei. Reißt die Verbindung zum FAM14 dabei ab, wird die Freigabe bei der
+nächsten Verbindung nachgeholt; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt bis
 zum Neustart von Home Assistant erhalten; Base-ID und fehlende Geräte kommen nur auf deinen Klick
 in die Dokumentation. Welche Sender in einem Gerät eingelernt sind, wird noch nicht gelesen.
 

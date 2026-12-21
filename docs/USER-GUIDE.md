@@ -134,7 +134,8 @@ devices on the bus (address, number of channels, type, version).
 
 While it reads, the bus is locked: no radio command is executed, and Home Assistant holds its
 commands to the bus back until the reading has ended. Nothing is written to the bus. Stopping
-the reading unlocks the bus; if the LEDs stay green, restart the FAM14. The result is kept until
+the reading unlocks the bus. If the connection to the FAM14 is lost meanwhile, the unlock is sent
+again at the next connection; if the LEDs stay green, restart the FAM14. The result is kept until
 Home Assistant restarts; the base ID and missing devices go into the documentation only when
 you choose so. Which senders are taught into a device is not read yet.
 

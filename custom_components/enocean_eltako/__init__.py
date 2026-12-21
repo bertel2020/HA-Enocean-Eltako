@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 import time
@@ -78,6 +79,7 @@ from .notes import Notes, device_key
 from .old_integration import async_check_old_integration, async_watch_old_integration
 from .old_integration import issue_id as old_issue_id
 from .panel import async_register_panel
+from .protocol.bus.fam import unlock
 from .protocol.bus_group import BusMember
 from .protocol.dispatcher import WILDCARD, ReceivedTelegram
 from .protocol.eep import vld
@@ -121,6 +123,7 @@ class GatewayRuntime:
     senders: SenderStore  # radio sender IDs: base ID + 1...127
     on_demand: bool = False
     bus: BusGroupRuntime | None = None
+    bus_read: asyncio.Task[None] | None = None  # reading through this FAM14
     devices: dict[str, EnOceanDevice] = field(default_factory=dict)  # by subentry ID
     disconnected_since: float | None = None  # time.time() of the last disconnect
     health_check: Callable[[], None] | None = None
@@ -290,6 +293,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
             if connected:
                 _async_apply_repeater(hass, entry)
                 _async_check_base_id(hass, entry)
+                _async_unlock_bus(hass, entry)
             async_check_old_integration(hass, entry)
 
     gateway = Gateway(
@@ -416,6 +420,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
     if not on_demand:
         entry.async_create_background_task(hass, gateway.run(), f"{DOMAIN} {entry.title}")
     entry.async_create_background_task(hass, queue.run(), f"{DOMAIN} {entry.title} queue")
+    if gateway.connected:
+        _async_unlock_bus(hass, entry)  # a read cut off by the reload before
     return True
 
 
@@ -625,10 +631,27 @@ async def _async_reload_on_change(hass: HomeAssistant, entry: EnOceanEltakoConfi
     await hass.config_entries.async_reload(entry.entry_id)
 
 
+@callback
+def _async_unlock_bus(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> None:
+    """Send the unlock again when a read through this FAM14 could not confirm it."""
+    runtime = entry.runtime_data
+    if entry.entry_id not in runtime.hub.locked_buses:
+        return
+
+    async def run() -> None:
+        if await unlock(runtime.gateway.bus_request):
+            runtime.hub.locked_buses.discard(entry.entry_id)
+
+    entry.async_create_background_task(hass, run(), f"{DOMAIN} {entry.title} unlock")
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> bool:
     """Unload platforms, stop the send queue and close the gateway connection."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
+    if (read := entry.runtime_data.bus_read) is not None and not read.done():
+        read.cancel()  # unlocks the bus, which needs the connection closed below
+        await asyncio.wait([read])
     await entry.runtime_data.queue.stop()
     await entry.runtime_data.gateway.close()
     return True  # the telegram history stays: a reload (every device change) must not lose it

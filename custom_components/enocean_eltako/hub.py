@@ -51,6 +51,8 @@ class Hub:
     _bus_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # one reading through a FAM14 at a time
     bus_read_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # gateway entries whose unlock was not confirmed: sent again at the next connect
+    locked_buses: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         self.dispatcher.add_monitor(self.monitor.received)
