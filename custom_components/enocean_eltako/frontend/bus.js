@@ -238,7 +238,7 @@ export const BUS_STYLE = `
   /* dragging a device onto a rail: what is dragged, the ghost at the pointer, where it lands */
   .installation [data-bv-drag] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .installation .chip[data-bv-drag] { cursor: grab; }
-  .installation .bv-dragging, .installation .bv-dragging * { cursor: grabbing !important; }
+  .installation.bv-dragging, .installation.bv-dragging * { cursor: grabbing !important; }
   .installation .bv-dragsrc { opacity: .45; }
   .installation .bv-ghost { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; display: grid; gap: 2px; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--text); }
   .installation .bv-ghost span { font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--muted); }
@@ -2389,8 +2389,6 @@ export const busView = {
     if (view.dataset.drag) return;
     view.dataset.drag = "1";
     view.addEventListener("pointerdown", (e) => this._bvDragStart(e));
-    // once a touch drags, the page must not scroll under it
-    view.addEventListener("touchmove", (e) => this._bvDrag?.active && e.cancelable && e.preventDefault(), { passive: false });
     view.addEventListener("contextmenu", (e) => this._bvDrag && e.preventDefault());
   },
 
@@ -2400,8 +2398,16 @@ export const busView = {
     const v = this._bv();
     const m = v.byId.get(src.dataset.bvDrag);
     if (!m) return;
-    const drag = { id: m.id, te: this._bvTe(v, m), spacer: m.spacer_before ? 0.5 : 0, label: m.name || m.type || this._t.inst.busv.unknownType, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, pointer: e.pointerId, touch: e.pointerType === "touch", src, active: false, target: null };
+    const drag = { id: m.id, te: this._bvTe(v, m), spacer: m.spacer_before ? 0.5 : 0, label: m.name || m.type || this._t.inst.busv.unknownType, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, pointer: e.pointerId, touch: e.pointerType === "touch", src, active: false, target: null, grab: null };
+    // a tile keeps the spot where it was taken (in ½ TE from its spacer); a chip is held at its middle
+    const rail = src.closest(".bvr-rail");
+    const row = rail && v.rows.get(m.row)?.row;
+    if (row) drag.grab = ((e.clientX - src.getBoundingClientRect().left) / rail.getBoundingClientRect().width) * Math.round(row.te * 2) + drag.spacer * 2;
     const move = (ev) => this._bvDragMove(ev);
+    // once a touch drags, the page must not scroll under it; touch events stay with the element
+    // they began on, also when a redraw has taken it out of the page
+    const still = (ev) => drag.active && ev.cancelable && ev.preventDefault();
+    const lost = () => this._bvDragEnd(false);
     const up = (ev) => ev.pointerId === drag.pointer && this._bvDragEnd(ev.type === "pointerup");
     const key = (ev) => {
       if (ev.key !== "Escape") return;
@@ -2413,11 +2419,15 @@ export const busView = {
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     window.addEventListener("keydown", key, true);
+    window.addEventListener("blur", lost);
+    src.addEventListener("touchmove", still, { passive: false });
     drag.off = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("blur", lost);
+      src.removeEventListener("touchmove", still);
       clearTimeout(drag.hold);
       cancelAnimationFrame(drag.raf);
     };
@@ -2428,6 +2438,8 @@ export const busView = {
   _bvDragMove(e) {
     const drag = this._bvDrag;
     if (!drag || e.pointerId !== drag.pointer) return;
+    // the button was let go where the page did not hear it (another window, say): no drop
+    if (!drag.touch && e.buttons === 0) return this._bvDragEnd(false);
     [drag.px, drag.py] = [e.clientX, e.clientY];
     if (!drag.active) {
       const far = Math.hypot(drag.px - drag.x, drag.py - drag.y);
@@ -2442,17 +2454,17 @@ export const busView = {
 
   _bvDragActivate() {
     const drag = this._bvDrag;
-    const view = drag?.src.closest(".bv-cabview");
-    if (!drag || drag.active || !view) return;
+    // the ghost hangs on the panel's part, not on the cabinets: a redraw of them keeps it
+    const root = this.shadowRoot.querySelector("#installation");
+    if (!drag || drag.active || !root) return;
     drag.active = true;
-    drag.view = view;
+    drag.root = root;
     drag.ghost = document.createElement("div");
     drag.ghost.className = "bv-ghost";
-    view.appendChild(drag.ghost);
-    view.classList.add("bv-dragging");
-    drag.src.classList.add("bv-dragsrc");
+    root.appendChild(drag.ghost);
+    root.classList.add("bv-dragging");
     if (drag.touch) navigator.vibrate?.(15);
-    drag.scroller = this._bvScroller(view);
+    drag.scroller = this._bvScroller(root);
     const tick = () => {
       this._bvDragScroll();
       drag.raf = requestAnimationFrame(tick);
@@ -2496,7 +2508,7 @@ export const busView = {
   },
 
   _bvDropAt(rail, drag) {
-    // the place under the pointer, the device's middle at the pointer: on whole TE, on ½ TE only
+    // the place under the pointer, where the device was taken at the pointer: on whole TE, on ½ TE only
     // where that fits and the whole TE does not (behind a spacer, say)
     const v = this._bv();
     const rowId = rail.closest("[data-bv-rail]")?.dataset.bvRail;
@@ -2505,7 +2517,7 @@ export const busView = {
     const cols = Math.round(found.row.te * 2);
     const width = Math.round((drag.te + drag.spacer) * 2);
     const rect = rail.getBoundingClientRect();
-    const at = ((drag.px - rect.left) / rect.width) * cols - width / 2;
+    const at = ((drag.px - rect.left) / rect.width) * cols - (drag.grab ?? width / 2);
     const clamp = (n) => Math.max(0, Math.min(cols - width, n));
     const others = v.data.modules.filter((o) => o.id !== drag.id && o.row === rowId && o.slot != null);
     const check = (first) => {
@@ -2529,6 +2541,8 @@ export const busView = {
     const drag = this._bvDrag;
     if (!drag?.active) return;
     const B = this._t.inst.busv;
+    // what is dragged shows faint where it was, also when the cabinets were drawn anew meanwhile
+    this.shadowRoot.querySelector(`#installation [data-bv-drag="${CSS.escape(drag.id)}"]`)?.classList.add("bv-dragsrc");
     const rail = this.shadowRoot.elementFromPoint(drag.px, drag.py)?.closest(".bvr-rail");
     const target = rail ? this._bvDropAt(rail, drag) : null;
     drag.target = target;
@@ -2551,8 +2565,8 @@ export const busView = {
     drag.off();
     this._bvDrag = null;
     drag.ghost?.remove();
-    drag.view?.classList.remove("bv-dragging");
-    drag.src.classList.remove("bv-dragsrc");
+    drag.root?.classList.remove("bv-dragging");
+    this.shadowRoot.querySelectorAll("#installation .bv-dragsrc").forEach((el) => el.classList.remove("bv-dragsrc"));
     this.shadowRoot.querySelectorAll("#installation .bvr-drop").forEach((el) => el.remove());
     if (!drag.active) return;
     // the click that ends a drag does not open the device
