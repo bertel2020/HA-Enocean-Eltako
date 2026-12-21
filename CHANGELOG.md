@@ -13,6 +13,9 @@
 
 ### Fixed
 
+- The button under a missing sender read "Open to teach in open". A sender not found in an actuator is
+  no longer reported as "not taught in": reading does not yet recognise every memory position. The
+  diagnostics now hold the raw memory rows of the last reading.
 - **Documentation:** texts and tables in the cards no longer run out of the view on narrow screens, and a single finding reads as one.
 - **Bus documentation:** linking a device to a bus device no longer empties the address, feedback ID, power or place noted for the device where the bus device has none.
 

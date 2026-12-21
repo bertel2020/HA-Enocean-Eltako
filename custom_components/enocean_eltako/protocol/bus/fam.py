@@ -181,6 +181,9 @@ class Inventory:
     # is not in it
     senders: Mapping[int, tuple[Sender, ...]] = field(default_factory=dict)
     incomplete: frozenset[int] = frozenset()  # addresses that stopped answering rows
+    # by device address: row -> the bytes of every row read that is not empty, also the rows
+    # before the first sender row (for diagnostics: the layouts are not confirmed)
+    memory: Mapping[int, Mapping[int, bytes]] = field(default_factory=dict)
 
 
 def _request(org: int, address: int, payload: bytes = bytes(8)) -> bytes:
@@ -296,11 +299,13 @@ async def _discover(request: Request, address: int) -> tuple[Discovery | None, b
 
 async def _read_senders(
     request: Request, device: Discovery, first: int
-) -> tuple[tuple[Sender, ...], bool]:
-    """(the senders in a device's memory, whether every row was read)."""
+) -> tuple[tuple[Sender, ...], dict[int, bytes], bool]:
+    """(the senders in a device's memory, its rows that are not empty, whether every row was
+    read). Senders count from row `first`; the rows before it are only kept as they are."""
+    memory: dict[int, bytes] = {}
     senders: list[Sender] = []
     last = min(device.memory_rows, _LAST_SENDER_ROWS.get(device.model[1], device.memory_rows))
-    for row in range(first, last + 1):
+    for row in range(last + 1):
 
         def match(frame: esp2.Esp2Frame, row: int = row) -> bool:
             return (
@@ -310,11 +315,13 @@ async def _read_senders(
         answer = await _ask(request, memory_request(device.address, row), match)
         if answer is None:
             # not every further row is waited for: the bus stays locked meanwhile
-            return tuple(senders), False
+            return tuple(senders), memory, False
         value = _payload(answer)
-        if sender := int.from_bytes(value[:4], "big"):
+        if any(value):
+            memory[row] = bytes(value)
+        if row >= first and (sender := int.from_bytes(value[:4], "big")):
             senders.append(Sender(row, sender, value[4], value[5], value[6]))
-    return tuple(senders), True
+    return tuple(senders), memory, True
 
 
 async def read_bus(
@@ -365,13 +372,16 @@ async def read_bus(
         readable = [(d, _SENDER_ROWS[d.model[1]]) for d in devices if d.model[1] in _SENDER_ROWS]
         senders: dict[int, tuple[Sender, ...]] = {}
         incomplete: set[int] = set()
+        memory: dict[int, dict[int, bytes]] = {}
         for index, (device, first) in enumerate(readable, 1):
             if sender_progress is not None:
                 sender_progress(index, [d.address for d, _ in readable], senders)
-            senders[device.address], complete = await _read_senders(request, device, first)
+            senders[device.address], memory[device.address], complete = await _read_senders(
+                request, device, first
+            )
             if not complete:
                 incomplete.add(device.address)
-        return replace(found_all, senders=senders, incomplete=frozenset(incomplete))
+        return replace(found_all, senders=senders, incomplete=frozenset(incomplete), memory=memory)
     finally:
         # also after a failed lock: the FAM14 may have locked and its answer got lost
         unlocking = asyncio.ensure_future(unlock(request))

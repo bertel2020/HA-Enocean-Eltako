@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from . import EnOceanEltakoConfigEntry
 from .const import CONF_PROXY_REPLAY
+from .installation import DATA_INSTALLATION
 from .protocol.ids import format_id
 from .protocol.transport import TcpConnection
 from .proxy_status import CONF_PROXY_STATUS_PORT, DEFAULT_STATUS_PORT
@@ -24,6 +25,7 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     runtime = entry.runtime_data
     connection = runtime.gateway.connection
+    installation = hass.data.get(DATA_INSTALLATION)
     return {
         "entry": {
             "title": entry.title,
@@ -71,5 +73,7 @@ async def async_get_config_entry_diagnostics(
             }
             for d in runtime.devices.values()
         ],
+        # what the last reading through a FAM14 found in the actuator memories
+        "bus_memory": installation.fam14_memory if installation else {},
         "telegrams": [e.as_dict() for e in runtime.hub.monitor.history(entry.entry_id, TELEGRAMS)],
     }

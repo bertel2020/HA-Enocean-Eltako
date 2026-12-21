@@ -222,7 +222,9 @@ async def test_a_device_that_stops_answering_rows_is_marked() -> None:
 
     assert inventory.senders[1] == (fam.Sender(8, 0xFFB74481, 0, 51, 1),)
     assert inventory.incomplete == {1}
-    assert sum(f.org == esp2.BUS_MEMORY and f.status == 1 for f in bus.requests) == 1 + fam.ATTEMPTS
+    # rows 0 to 8 answer, row 9 is asked for again and again
+    assert sum(f.org == esp2.BUS_MEMORY and f.status == 1 for f in bus.requests) == 9 + fam.ATTEMPTS
+    assert inventory.memory[1] == {8: _entry(0xFFB74481, 0, 51, 1)}
     assert 9 not in inventory.senders
     assert 7 in inventory.senders  # the next device is still read
 

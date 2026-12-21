@@ -160,6 +160,8 @@ class Installation:
         self.observed: dict[str, dict[str, Any]] = {}
         self._fam14_store: Store[dict[str, Any]] = Store(hass, 1, FAM14_STORAGE_KEY)
         self.fam14_read: dict[str, dict[str, Any]] = {}  # last reading per bus
+        # bus ID -> address -> the memory rows of the last reading since the start
+        self.fam14_memory: dict[str, dict[str, Any]] = {}
 
     async def async_load(self) -> None:
         self.data = normalize(await self._store.async_load())
@@ -815,6 +817,21 @@ class Installation:
         self._fam14_store.async_delay_save(lambda: self.fam14_read, SAVE_DELAY)
 
     def record_fam14(self, bus_id: str, inventory: Inventory) -> None:
+        if inventory.memory:  # the raw rows are for diagnostics only and not stored
+            self.fam14_memory[bus_id] = {
+                str(d.address): {
+                    "model": d.model_name,
+                    "code": d.model_code,
+                    "memory_rows": d.memory_rows,
+                    "complete": d.address not in inventory.incomplete,
+                    "rows": {
+                        str(row): value.hex().upper()
+                        for row, value in inventory.memory[d.address].items()
+                    },
+                }
+                for d in inventory.devices
+                if d.address in inventory.memory
+            }
         self.fam14_read[bus_id] = {
             "time": time.time(),
             "base_id": format_id(inventory.base_id),

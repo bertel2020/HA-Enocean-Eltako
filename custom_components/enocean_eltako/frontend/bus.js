@@ -1313,7 +1313,7 @@ export const busView = {
       : "";
     const untaught = running ? [] : seen.devices.flatMap((d) => (d.matches ?? []).filter((x) => x.taught === false));
     const steps = untaught.length
-      ? `<div class="bv-bar"><span class="tag warn">⚠ ${esc(F.untaughtN(untaught.length))}</span><span class="isub">${esc(F.untaughtHint)}</span>${untaught.map((x) => this._bvOpenButton(v, x, x.name)).join("")}</div>`
+      ? `<div class="bv-bar"><span class="tag warn">⚠ ${esc(F.untaughtN(untaught.length))}</span><span class="isub">${esc(F.untaughtHint)}</span>${untaught.map((x) => this._bvOpenButton(v, x, F.openDevice(x.name))).join("")}</div>`
       : "";
     const summary = `<div class="bv-box" data-bv-result><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}${all}${done}${steps}</div>`;
     const devices = `<div class="bv-box"><div class="bv-bar"><b>${esc(F.devicesHead)}</b></div><div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
@@ -1321,9 +1321,9 @@ export const busView = {
   },
 
   // to the device in the panel, where it is taught in
-  _bvOpenButton(v, match, label) {
+  _bvOpenButton(v, match, text) {
     const key = v.gws.get(match.entry_id)?.devices.find((d) => d.note_key === match.device_key)?.key;
-    return key ? `<button class="chip small" data-in-goto="${esc(key)}">${esc(this._t.inst.busv.fam.openDevice(label))}</button>` : "";
+    return key ? `<button class="chip small" data-in-goto="${esc(key)}">${esc(text)}</button>` : "";
   },
 
   // while the senders are read, each row says how far it is

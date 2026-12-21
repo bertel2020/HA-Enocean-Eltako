@@ -13,6 +13,9 @@
 
 ### Behoben
 
+- Der Knopf unter einem fehlenden Sender hieß „Zum Einlernen öffnen öffnen“. Ein im Aktor nicht
+  gefundener Sender wird nicht mehr als „nicht eingelernt“ gemeldet: Das Auslesen erkennt noch nicht
+  alle Speicherstellen. Die Diagnose enthält jetzt die rohen Speicherzeilen der letzten Auslesung.
 - **Dokumentation:** Texte und Tabellen in den Karten laufen auf schmalen Bildschirmen nicht mehr aus dem Bild, und ein einzelner Befund steht in der Einzahl.
 - **Bus-Dokumentation:** wird ein Gerät mit einem Bus-Gerät verknüpft, bleiben Adresse, Rückmelde-ID, Leistung und Ort aus seiner Notiz erhalten, wo das Bus-Gerät nichts davon hat.
 

@@ -148,7 +148,8 @@ senders. Then the overview **Taught-in senders** appears:
   entered there shows here too.
 
 Above the overview stands the result with the next steps: take over the base ID, **Document** and,
-where Home Assistant is not taught in, a button to the device, where you choose **Teach in**.
+where Home Assistant's sender was not found, a button to the device, where you choose **Teach in**. Not every
+memory position is recognised yet: if the device reacts to Home Assistant, it is taught in.
 
 Under **Links** the senders read for Home Assistant devices appear with the source **read through
 the FAM14**; the other links say whether their sender is in the actuator. Senders on channels without a Home

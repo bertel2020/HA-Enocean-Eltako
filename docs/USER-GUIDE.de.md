@@ -156,7 +156,8 @@ der Sender. Danach erscheint die Übersicht **Eingelernte Sender**:
   dort eingetragener Name erscheint auch hier.
 
 Über der Übersicht steht das Ergebnis mit den nächsten Schritten: Base-ID übernehmen, **Dokumentieren**
-und, wo Home Assistant nicht eingelernt ist, ein Knopf zum Gerät, wo du **Einlernen** wählst.
+und, wo der Sender von Home Assistant nicht gefunden wurde, ein Knopf zum Gerät, wo du **Einlernen** wählst.
+Noch werden nicht alle Speicherstellen erkannt: Reagiert das Gerät auf Home Assistant, ist es eingelernt.
 
 Unter **Verbindungen** erscheinen die gelesenen Sender der Geräte aus Home Assistant mit der Quelle
 **aus dem FAM14 gelesen**; bei den anderen Verbindungen steht, ob ihr Sender im Aktor ist. Sender an Kanälen ohne

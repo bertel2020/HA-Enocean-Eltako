@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.enocean_eltako.const import DOMAIN
+from custom_components.enocean_eltako.diagnostics import async_get_config_entry_diagnostics
 from custom_components.enocean_eltako.protocol import esp2
 from custom_components.enocean_eltako.protocol.models import Protocol
 from custom_components.enocean_eltako.protocol.send_queue import SendResult
@@ -544,6 +545,8 @@ async def test_what_was_read_is_matched_kept_and_documented(
         for sender in device.senders.values()
     )
     simulated.memory[1, 8] = bytes((0, 0, 0x17, 0x3B, 5, 3, 1, 0))
+    # before the FSB14's first sender row: no sender, but kept for the diagnostics
+    simulated.memory[7, 12] = bytes((0, 0, 0x99, 0x01, 5, 3, 1, 0))
     await client.send_json({"id": 5, **msg, "senders": True})
     assert (await client.receive_json())["success"]
     while (event := (await client.receive_json())["event"])["type"] != "done":
@@ -551,6 +554,9 @@ async def test_what_was_read_is_matched_kept_and_documented(
     four, _ = event["fam14"][bus_id]["devices"]
     assert four["senders"] == [{"id": "00-00-17-3B", "key": 5, "function": 3, "channels": 1}]
     assert four["matches"][0]["taught"] is False
+    memory = (await async_get_config_entry_diagnostics(hass, e_fgw))["bus_memory"][bus_id]
+    assert memory["7"]["rows"] == {"12": "0000990105030100"}
+    assert memory["1"]["rows"] == {"8": "0000173B05030100"}
 
     # a gateway commands this bus when a device of it answers with one of the bus's IDs
     assert installation.commands_bus(e_fgw, bus_id, "FF-9A-1C-80")
