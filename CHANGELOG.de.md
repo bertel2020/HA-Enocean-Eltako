@@ -14,6 +14,7 @@
 ### Geändert
 
 - **Bus-Dokumentation:** die Details eines Geräts, Kanals, Senders oder Busses öffnen als Popup in der Mitte statt als Seitenpanel rechts; am Handy füllen sie den Bildschirm.
+- **Bus-Dokumentation, Schränke:** der Abschlusswiderstand 120 Ω steht am Gerät, in dem er steckt (violetter Rahmen, Widerstand-Symbol und 120 Ω), statt als Schild daneben, das das nächste Gerät überdeckte; die Legende nennt ihn, und die Details des Geräts zeigen ihn als **Bus-Ende**.
 
 ### Behoben
 

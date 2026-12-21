@@ -14,6 +14,7 @@
 ### Changed
 
 - **Bus documentation:** the details of a device, channel, sender or bus open as a dialog in the middle instead of a panel on the right; on a phone they fill the screen.
+- **Bus documentation, cabinets:** the terminating resistor 120 Ω is drawn on the device it is plugged into (violet frame, resistor mark and 120 Ω) instead of a label beside it, which covered the next device; the legend names it and the device's details show it as **Bus end**.
 
 ### Fixed
 

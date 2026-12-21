@@ -105,6 +105,9 @@ const saveCols = (cols) => {
   }
 };
 
+// a resistor, for the terminating resistor 120 Ω
+const RESISTOR = `<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h4l2-5 3 10 3-10 3 10 3-10 2 5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
 export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famView: "device", famFind: "", famOpen: {}, naming: null, fam: null, famError: "" });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
@@ -142,7 +145,13 @@ export const RAIL_CSS = `
   .bvr-spacer span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; color: var(--muted); }
   .bvr-tb { grid-row: 1; z-index: 2; justify-self: end; width: 0; border-right: 3px dashed var(--bad); margin-right: -2px; position: relative; }
   .bvr-tb span { position: absolute; bottom: 30px; left: 4px; font-size: 10px; font-weight: 600; color: var(--bad); background: var(--surface); padding: 0 3px; border-radius: 4px; white-space: nowrap; }
-  .bvr-term { grid-row: 1; z-index: 2; align-self: center; justify-self: start; font-size: 10px; padding: 2px 4px; margin-left: 4px; border-radius: 4px; background: var(--surface); border: 1px solid var(--input-line, var(--line)); white-space: nowrap; }
+  /* the terminating resistor: on the device it is plugged into, a frame and below its LEDs a mark and 120 Ω */
+  .bvr-tile.term, .bvr-rail .bvr-tile.term { border: 2px solid var(--term); }
+  .bvr-cap { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--term); color: #fff; }
+  .bvr-cap svg { width: 12px; height: 8px; }
+  .bvr-ohm { font: 700 10px/1 ui-monospace, monospace; color: var(--term); white-space: nowrap; }
+  .bv-term { display: inline-flex; gap: 5px; align-items: center; border-radius: 99px; padding: 1px 9px; font-size: calc(12px * var(--fs, 1)); font-weight: 600; color: var(--term); background: color-mix(in srgb, var(--term) 14%, var(--surface)); }
+  .bv-term svg { width: 16px; height: 10px; }
   .bvr-band { grid-row: 2; align-self: center; height: 16px; margin: 0 1px; border-radius: 4px; font: inherit; font-size: 10px; line-height: 16px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; text-align: left; background: color-mix(in srgb, var(--sec) 22%, transparent); color: color-mix(in srgb, var(--sec) 75%, var(--text)); }
   button.bvr-band { cursor: pointer; }
   .bvr-band.bad { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }
@@ -151,6 +160,9 @@ export const RAIL_CSS = `
   .bvr-moves button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--input-line, var(--line)); background: var(--surface); color: var(--text); cursor: pointer; font-size: 11px; line-height: 1; }
   .bvr-moves button:hover { border-color: var(--accent); color: var(--accent); }
   .bvr-foot { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  /* violet: red is TB14 and errors, orange hints, blue the bus; mixed with the text so it reads in light and dark */
+  .bvr-rail, .bvr-legend, .bv-term { --term: var(--k-term, color-mix(in srgb, #8a4fc7 78%, var(--text))); }
+  .bvr-legend .bvr-cap { display: inline-grid; }
   .bvr-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
   .bvr-legend i { display: inline-block; vertical-align: middle; margin-right: 4px; }
   [data-r="master"], [data-r="gateway"] { --k: var(--k-bus, #2f6fb5); }
@@ -886,10 +898,11 @@ export const busView = {
         const adr = role === "master" ? `<span class="bvr-mtag">${esc(B.masterTag)}</span>` : role === "supply" ? `<span class="bvr-adr">${esc(w(watts(m.supply_watts) ?? this._bvType(v, m)?.supply ?? 12))}</span>` : this._bvRange(v, m) ? `<span class="bvr-adr">${esc(this._bvRange(v, m))}</span>` : `<span class="bvr-adr none">${esc(B.none)}</span>`;
         const label = te >= 2 ? `<span class="bvr-lbl">${esc(role === "master" ? this._bvMasterText(v, m) : m.name || "")}</span>` : "";
         const documented = m.channels.length && !m.channels.some((c) => c.device_key) ? " doc" : "";
-        items.push(`<${tag} class="bvr-tile${wide}${role === "master" ? " master" : ""}${documented}${this._in.bus.hl === m.id ? " hl" : ""}" data-r="${role}"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" title="${esc(title)}">${flag ? `<span class="bvr-flag${flag === "bad" ? " bad" : ""}"></span>` : ""}${adr}<span class="bvr-type">${esc(m.type || B.unknownType)}</span>${label}<span class="bvr-leds">${leds}</span></${tag}>${moves}`);
+        const term = m.terminator ? `<span class="bvr-cap" aria-hidden="true">${RESISTOR}</span>` : "";
+        const ohm = m.terminator ? `<span class="bvr-ohm">120 Ω</span>` : "";
+        items.push(`<${tag} class="bvr-tile${wide}${role === "master" ? " master" : ""}${m.terminator ? " term" : ""}${documented}${this._in.bus.hl === m.id ? " hl" : ""}" data-r="${role}"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" title="${esc(m.terminator ? `${title} · ${B.terminatorShort}` : title)}">${flag ? `<span class="bvr-flag${flag === "bad" ? " bad" : ""}"></span>` : ""}${adr}<span class="bvr-type">${esc(m.type || B.unknownType)}</span>${label}<span class="bvr-leds">${leds}</span>${term}${ohm}</${tag}>${moves}`);
       }
       if (m.separator_after) items.push(`<div class="bvr-tb" style="grid-column:${Math.min(col + span - 1, cols)} / span 1"><span>TB14</span></div>`);
-      if (m.terminator) items.push(`<div class="bvr-term" style="grid-column:${Math.min(col + span, cols)} / span ${Math.min(2, cols - Math.min(col + span, cols) + 1)}">⊣ 120 Ω</div>`);
     }
     for (const s of this._bvSections(v)) {
       const inRow = mods.filter((m) => s.ids.has(m.id));
@@ -931,7 +944,7 @@ export const busView = {
   _bvLegend() {
     const B = this._t.inst.busv;
     const kinds = ["master", "actuator", "meter", "input", "supply"].map((r) => `<span data-r="${r}"><i class="bvr-led"></i>${esc(B.roles[r])}</span>`).join("");
-    return `<div class="bvr-legend">${kinds}<span data-r="actuator"><i class="bvr-led doc"></i>${esc(B.documented)}</span><span><i class="bvr-led free" style="--k:var(--muted)"></i>${esc(B.free)}</span><span><i style="width:0;height:12px;border-left:3px dashed var(--bad)"></i>${esc(B.separatorShort)}</span><span><i style="width:10px;height:12px;border:1px dashed var(--input-line)"></i>${esc(B.spacerShort)}</span></div>`;
+    return `<div class="bvr-legend">${kinds}<span data-r="actuator"><i class="bvr-led doc"></i>${esc(B.documented)}</span><span><i class="bvr-led free" style="--k:var(--muted)"></i>${esc(B.free)}</span><span><i style="width:0;height:12px;border-left:3px dashed var(--bad)"></i>${esc(B.separatorShort)}</span><span><i style="width:10px;height:12px;border:1px dashed var(--input-line)"></i>${esc(B.spacerShort)}</span><span><i class="bvr-cap">${RESISTOR}</i>${esc(B.terminatorShort)}</span></div>`;
   },
 
   _bvCabinets(v) {
@@ -1123,7 +1136,7 @@ export const busView = {
     }).join("");
     const kv = isNew ? "" : `<dl class="bv-kv">
       <dt>${esc(B.place)}</dt><dd>${found ? `${this._bvL("cabinet", found.cab.id, esc(found.cab.name))} · ${this._bvL("row", found.row.id, esc(found.row.name))} · ${this._bvL("place", m.id, esc(`${B.slot} ${this._bvSlot(v, m)}`))}` : `<span class="tag warn">${esc(B.noPlace)}</span>${m.legacy_location ? ` <span class="isub">${esc(B.before)} „${esc(m.legacy_location)}“</span>` : ""}`}</dd>
-      <dt>${esc(B.width)}</dt><dd>${esc(B.te(fmtNum(this._bvTe(v, m))))}${m.spacer_before ? ` · ${esc(B.spacerShort)}` : ""}${m.separator_after ? ` · ${esc(B.separatorShort)}` : ""}${m.terminator ? ` · ${esc(B.terminatorShort)}` : ""}</dd>
+      <dt>${esc(B.width)}</dt><dd>${esc(B.te(fmtNum(this._bvTe(v, m))))}${m.spacer_before ? ` · ${esc(B.spacerShort)}` : ""}${m.separator_after ? ` · ${esc(B.separatorShort)}` : ""}</dd>${m.terminator ? `<dt>${esc(B.busEnd)}</dt><dd><span class="bv-term">${RESISTOR}${esc(B.terminatorShort)}</span></dd>` : ""}
       ${this._bvCount(v, m) ? `<dt>${esc(B.addresses)}</dt><dd class="mono">${esc(this._bvRange(v, m) ?? B.none)} <span class="isub">(${esc(B.consecutive(this._bvCount(v, m)))})</span></dd>` : ""}
       ${role === "master" ? `<dt>${esc(B.baseId)}</dt><dd class="mono">${esc(v.buses.find((b) => b.id === m.bus)?.base_id || "–")}</dd>` : ""}
       <dt>${esc(B.power)}</dt><dd>${role === "master" ? esc(this._bvMasterText(v, m, true)) : role === "supply" ? esc(B.delivers(fmtNum(watts(m.supply_watts) ?? typeInfo?.supply ?? 12))) : p.w != null ? `${esc(fmtNum(p.w))} W <span class="isub">${esc(p.from === "user" ? B.entered : B.fromTable)}</span>` : `<span class="tag warn">${esc(B.noValue)}</span>`}</dd>

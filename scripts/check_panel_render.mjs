@@ -424,6 +424,8 @@ for (const lang of ["en", "de"]) {
     expect("a line joins the two couplers", root.querySelectorAll("#installation svg.bv-wires path").length, 1);
     expect("below their rails they say where they lead, changed at the device", /FBA14.*Garage/.test(root.querySelector('#installation [data-bv-rail="r3"] button.bvr-foot[data-bv-go="module|m_fba1"]')?.textContent) && !!root.querySelector('#installation [data-bv-rail="r4"] button.bvr-foot[data-bv-go="module|m_fba2"]') && !!passage().querySelector('[data-bv-go="module|m_fba1"]'), true);
     expect("one legend for all cabinets", root.querySelectorAll("#installation .bvr-legend").length, 1);
+    const term = root.querySelector('#installation .bvr-tile.term[data-bv-go="module|m_fsr4"]');
+    expect("the terminating resistor is drawn on its device: a mark and 120 Ω, no label beside it", !!term?.querySelector(".bvr-cap") && term.textContent.includes("120 Ω") && !root.querySelector("#installation .bvr-term") && root.querySelectorAll("#installation .bvr-tile.term").length === 1, true);
     expect("the FAM14 is the master tile, two TE wide", root.querySelector('#installation .bvr-tile.master[data-bv-go="module|m_fam"]')?.getAttribute("style").includes("span 4"), true);
     // editing in place: typed values survive a way elsewhere, a save changes only what was edited
     const q = (sel) => root.querySelector(`#installation ${sel}`);
