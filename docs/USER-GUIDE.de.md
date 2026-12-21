@@ -24,7 +24,9 @@ EnOcean Eltako bindet Eltako-Geräte (Baureihe 14 am Bus und Funk) und andere En
 Home Assistant ein. Alles wird über die Oberfläche eingerichtet, es gibt kein YAML für Geräte.
 
 - **Ein Eintrag pro Gateway, ein Untereintrag pro Gerät.** Löscht du ein Gateway, gehen seine
-  Geräte mit.
+  Geräte mit. Um nur die Verbindungsart zu ändern, nimm **Neu konfigurieren**: Eintrag, Geräte und
+  Bus bleiben. Ein gelöschtes und mit gleicher Base-ID und gleichem Typ neu angelegtes Gateway
+  bekommt seinen Bus zurück.
 - **Mehrere Sender je Aktor sind der Normalfall.** Ein Aktorkanal kann von einem
   Controller-Sender, einem Richtungstaster-Sender und weiteren parallel gesteuert werden; jeder
   hat eine eigene Sender-ID aus dem Pool des Gateways.

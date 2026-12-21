@@ -49,6 +49,8 @@ from .installation_data import (
     new_id,
     normalize,
     remove_module,
+    restore_access,
+    retire_access,
     rows_by_id,
     set_taught,
     supply_values,
@@ -61,7 +63,9 @@ from .protocol.bus.observe import Heard, answers, base_candidates
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
 
-STORAGE_VERSION = 3  # 2: the FBA14 bus couplers name each other; 3: taught-in senders
+# 2: the FBA14 bus couplers name each other; 3: taught-in senders; 4: the bus access of removed
+# gateways
+STORAGE_VERSION = 4
 STORAGE_KEY = f"{DOMAIN}.installation"
 # the last reading through a FAM14 per bus: what was read, not what the user documents
 FAM14_STORAGE_KEY = f"{DOMAIN}.fam14"
@@ -438,15 +442,39 @@ class Installation:
             self._save_fam14()
         return ""
 
-    def remove_entry(self, entry_id: str) -> None:
+    def remove_entry(self, entry: ConfigEntry) -> None:
         """A gateway was deleted: it no longer reaches a bus (its channels stay documented)."""
-        changed = False
-        for bus in self.data["buses"]:
-            access = [a for a in bus["access"] if a["entry_id"] != entry_id]
-            changed |= access != bus["access"]
-            bus["access"] = access
-        if changed:
+        base_id = format_id(parse_id(entry.data[CONF_BASE_ID]))
+        if retire_access(self.data, entry.entry_id, base_id, entry.data[CONF_MODEL]):
             self._save()
+
+    def adopt_entry(self, entry: ConfigEntry) -> None:
+        """The same gateway added again (same base ID and type) gets its bus access back. Only
+        when that is certain: with more than one removed gateway that fits, or a FAM14 whose
+        entered base ID is not the one of the bus, the user assigns it in the panel."""
+        if any(a["entry_id"] == entry.entry_id for b in self.data["buses"] for a in b["access"]):
+            return
+        base_id = format_id(parse_id(entry.data[CONF_BASE_ID]))
+        model = entry.data[CONF_MODEL]
+        found = [
+            r
+            for r in self.data["retired"]
+            if (r["base_id"], r["model"]) == (base_id, model)
+            and self._hass.config_entries.async_get_entry(r["entry_id"]) is None
+        ]
+        if model == "fam14":  # its base ID is typed by hand: compare with the bus
+            buses = {b["id"]: b for b in self.data["buses"]}
+            for item in found:
+                known = self.fam14_read.get(item["bus_id"], {}).get("base_id") or buses.get(
+                    item["bus_id"], {}
+                ).get("base_id")
+                if known and parse_id(known) != parse_id(base_id):
+                    return
+        if len(old := {r["entry_id"] for r in found}) != 1:
+            return
+        before = copy.deepcopy(self.data)
+        restore_access(self.data, old.pop(), entry.entry_id, entry.data.get(CONF_BUS_GROUP))
+        self._commit(before, delete_manual=False)
 
     def import_block(self, block: Any, entry_map: dict[str, str], *, overwrite: bool) -> int:
         """The installation of an export (version 3): taken when overwriting or when nothing is
@@ -468,6 +496,7 @@ class Installation:
             for channel in module["channels"]:
                 channel["entry_id"] = map_id(channel["entry_id"])
         before = copy.deepcopy(self.data)
+        mapped["retired"] = self.data["retired"]  # of this installation, not of the file
         self.data = mapped
         self._commit(before, delete_manual=False)
         return len(mapped["modules"])

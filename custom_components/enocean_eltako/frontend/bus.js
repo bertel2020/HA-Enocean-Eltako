@@ -1279,10 +1279,14 @@ export const busView = {
     const button = running
       ? `<button class="chip" data-bv-act="fam-stop">${esc(B.listenStop)}</button>`
       : `<button class="chip primary" data-bv-act="fam-read"${state.famOk && gateway && !state.listening ? "" : " disabled"}>${esc(F.read)}</button>`;
+    // a greyed button says why
+    const why = running ? ""
+      : !gateway ? `<p class="bv-note">${esc(F.noGateway)} <button class="chip small" data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}">${esc(B.editBus)}</button></p>`
+      : state.listening ? `<p class="bv-note">${esc(F.whileListening)}</p>` : "";
     const control = `<div class="bv-box edit"><div class="bv-bar"><span class="tag warn">${esc(B.experimental)}</span><b>${esc(F.title)}</b></div><p class="bv-note">${esc(F.note)}</p>
       <label class="bv-optin"><input type="checkbox" data-bv-famok${state.famOk ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.optIn)}</label>
       <label class="bv-optin"><input type="checkbox" data-bv-famsenders${state.famSenders ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.withSenders)}</label>
-      ${running ? this._bvProgress(state.fam) : ""}<div class="bv-bar">${button}</div>${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
+      ${running ? this._bvProgress(state.fam) : ""}<div class="bv-bar">${button}</div>${why}${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
     if (!seen) return control;
     const types = new Set(Object.values(this._in.doc.bus_types ?? {}).map((t) => t.name));
     const rows = seen.devices.map((d) => {

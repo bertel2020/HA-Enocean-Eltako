@@ -463,7 +463,7 @@ async def test_notes_of_version_7_are_taken_over_when_the_gateway_loads(
     assert hass_storage[f"enocean_eltako.notes.{entry.entry_id}"]["data"][
         "migrated_to_installation"
     ]
-    assert hass_storage[STORAGE_KEY]["version"] == 3
+    assert hass_storage[STORAGE_KEY]["version"] == 4
     assert hass_storage[STORAGE_KEY]["data"]["modules"] == data["modules"]
 
     # once taken over, a reload takes nothing again
@@ -908,6 +908,7 @@ async def test_a_stored_installation_of_version_2_gets_the_taught_in_senders(
     hass_storage[STORAGE_KEY] = {"version": 2, "minor_version": 1, "key": STORAGE_KEY, "data": data}
     installation = await async_get_installation(hass)
     assert all(m["taught"] == [] and not m["taught_date"] for m in installation.data["modules"])
+    assert installation.data["retired"] == []  # version 4
 
 
 def test_supply_sections_by_place_are_named_and_fall_back_to_ranges() -> None:

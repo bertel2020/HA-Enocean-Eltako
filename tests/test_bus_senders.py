@@ -10,6 +10,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.enocean_eltako.const import DOMAIN
 from custom_components.enocean_eltako.diagnostics import async_get_config_entry_diagnostics
+from custom_components.enocean_eltako.installation import async_get_installation
+from custom_components.enocean_eltako.installation_data import normalize
 from custom_components.enocean_eltako.protocol import esp2
 from custom_components.enocean_eltako.protocol.models import Protocol
 from custom_components.enocean_eltako.protocol.send_queue import SendResult
@@ -62,8 +64,9 @@ async def bus(hass: HomeAssistant, request):
     assert await hass.config_entries.async_setup(e_fgw.entry_id)
     await hass.async_block_till_done()
     yield e_fgw, e_fam
-    await hass.config_entries.async_unload(e_fam.entry_id)
-    await hass.config_entries.async_unload(e_fgw.entry_id)
+    for entry in (e_fam, e_fgw):
+        if hass.config_entries.async_get_entry(entry.entry_id):  # a test may remove one
+            await hass.config_entries.async_unload(entry.entry_id)
     await fgw.stop()
     await fam.stop()
 
@@ -321,7 +324,6 @@ async def test_takeover_assigns_bus_sender_ids_from_the_bus_pool(hass: HomeAssis
 async def test_the_fam14_is_read_while_the_bus_group_holds_its_sends(
     hass: HomeAssistant, bus, request, hass_ws_client, monkeypatch
 ) -> None:
-    from custom_components.enocean_eltako.installation import async_get_installation
     from custom_components.enocean_eltako.protocol.bus import fam
 
     from .fake_bus import FakeBus
@@ -374,7 +376,6 @@ async def test_a_read_cut_off_by_an_unload_unlocks_the_bus(
     hass: HomeAssistant, bus, request, hass_ws_client, monkeypatch
 ) -> None:
     from custom_components.enocean_eltako.hub import async_get_hub
-    from custom_components.enocean_eltako.installation import async_get_installation
     from custom_components.enocean_eltako.protocol.bus import fam
 
     from .fake_bus import FakeBus
@@ -412,7 +413,6 @@ async def test_a_bus_left_locked_is_unlocked_and_errors_reach_the_panel(
 ) -> None:
     from custom_components.enocean_eltako import _async_unlock_bus
     from custom_components.enocean_eltako.hub import async_get_hub
-    from custom_components.enocean_eltako.installation import async_get_installation
 
     from .fake_bus import FakeBus
 
@@ -659,3 +659,91 @@ async def test_what_was_read_is_matched_kept_and_documented(
 
     await hass.config_entries.async_unload(other.entry_id)
     await radio.stop()
+
+
+def _bus_with(entry_id: str, base_id: str = "") -> dict:
+    """An installation with one bus reached by an entry, and a module documented with it."""
+    return {
+        "buses": [
+            {
+                "id": "bus1",
+                "name": "Haus",
+                "base_id": base_id,
+                "access": [{"entry_id": entry_id, "via": "wired"}],
+                "bus_group": "b1",
+            }
+        ],
+        "modules": [
+            {
+                "id": "m1",
+                "bus": "bus1",
+                "type": "FSR14-4x",
+                "first_address": 1,
+                "channels": [{"n": 1, "entry_id": entry_id, "key": "05-10-A2-B5"}],
+            }
+        ],
+    }
+
+
+async def test_a_gateway_added_again_gets_its_bus_and_keeps_bus_ids_blocked(
+    hass: HomeAssistant, bus
+) -> None:
+    e_fgw, e_fam = bus  # both loaded: the first setup loads every entry of the integration
+    installation = await async_get_installation(hass)
+    installation.data = normalize(_bus_with(e_fam.entry_id))
+    e_fgw.runtime_data.bus.senders.pool.assign(B0 + 3, "device:05-10-A2-B5:central")
+
+    # one of two members removed and added again: the access and the channel follow
+    await hass.config_entries.async_remove(e_fam.entry_id)
+    await hass.async_block_till_done()
+    assert installation.data["buses"][0]["access"] == []
+    again = _entry("FAM14", "fam14", "FF-80-80-00", 1, "on_demand")
+    again.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(again.entry_id)
+    await hass.async_block_till_done()
+    assert installation.data["buses"][0]["access"] == [{"entry_id": again.entry_id, "via": "wired"}]
+    assert installation.data["modules"][0]["channels"][0]["entry_id"] == again.entry_id
+    assert installation.data["retired"] == []
+
+    # the last members removed: the bus IDs are not handed out again
+    await hass.config_entries.async_remove(again.entry_id)
+    await hass.config_entries.async_remove(e_fgw.entry_id)
+    await hass.async_block_till_done()
+    last = _entry("FAM14", "fam14", "FF-80-80-00", 1, "on_demand")
+    last.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(last.entry_id)
+    await hass.async_block_till_done()
+    allocation = last.runtime_data.bus.senders.pool.get(B0 + 3)
+    assert (allocation.owner, allocation.state) == ("device:05-10-A2-B5:central", "blocked")
+    await hass.config_entries.async_unload(last.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("model", "base", "bus_base", "removed", "restored"),
+    [
+        ("fam14", "FF-80-80-00", "", 1, True),
+        ("fam14", "FF-80-80-00", "FF-80-80-00", 1, True),
+        ("fam14", "FF-80-80-00", "FF-9A-1C-80", 1, False),  # a base ID typed wrong
+        ("fam14", "FF-11-22-00", "", 1, False),  # other hardware
+        ("fgw14_usb", "FF-80-80-00", "", 1, False),  # another type
+        ("fam14", "FF-80-80-00", "", 2, False),  # two removed gateways fit
+    ],
+)
+async def test_a_bus_is_only_given_back_when_that_is_certain(
+    hass: HomeAssistant, model: str, base: str, bus_base: str, removed: int, restored: bool
+) -> None:
+    installation = await async_get_installation(hass)
+    installation.data = normalize(_bus_with("old0", bus_base))
+    for number in range(removed):
+        old = _entry("FAM14", "fam14", "FF-80-80-00", 1, "on_demand")
+        if number == 0:
+            installation.data["buses"][0]["access"][0]["entry_id"] = old.entry_id
+        else:
+            installation.data["buses"][0]["access"].append(
+                {"entry_id": old.entry_id, "via": "wired"}
+            )
+        installation.remove_entry(old)
+    new = _entry("Neu", model, base, 1, "on_demand")
+    installation.adopt_entry(new)
+    access = installation.data["buses"][0]["access"]
+    assert access == ([{"entry_id": new.entry_id, "via": "wired"}] if restored else [])

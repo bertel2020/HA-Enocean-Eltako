@@ -13,6 +13,13 @@
 
 ### Behoben
 
+- Ein entferntes und neu angelegtes Gateway (gleiche Base-ID und gleicher Typ) bekommt seinen Bus
+  zurück, samt der damit dokumentierten Kanäle. Ist das nicht eindeutig, ordnest du es wie bisher
+  unter **Bus bearbeiten** zu.
+- Das Entfernen des letzten Gateways eines Busses gibt dessen Bus-Sender-IDs nicht mehr frei: Sie
+  bleiben gesperrt, bis das Austragen bestätigt ist.
+- Ein ausgegrauter Knopf **Aus dem FAM14 lesen** nennt jetzt den Grund, mit einem Knopf zu „Bus
+  bearbeiten“, wenn dem Bus kein FAM14-Gateway zugeordnet ist.
 - Der Knopf unter einem fehlenden Sender hieß „Zum Einlernen öffnen öffnen“. Ein im Aktor nicht
   gefundener Sender wird nicht mehr als „nicht eingelernt“ gemeldet: Das Auslesen erkennt noch nicht
   alle Speicherstellen. Die Diagnose enthält jetzt die rohen Speicherzeilen der letzten Auslesung.

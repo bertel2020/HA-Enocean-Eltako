@@ -13,6 +13,12 @@
 
 ### Fixed
 
+- A gateway removed and added again (same base ID and type) gets its bus back, with the channels
+  documented with it. When that is not certain, assign it under **Edit bus** as before.
+- Removing the last gateway of a bus no longer frees its bus sender IDs: they stay blocked until
+  the teach-out is confirmed.
+- A greyed **Read from the FAM14** button now says why, with a button to edit the bus when no FAM14
+  gateway is assigned to it.
 - The button under a missing sender read "Open to teach in open". A sender not found in an actuator is
   no longer reported as "not taught in": reading does not yet recognise every memory position. The
   diagnostics now hold the raw memory rows of the last reading.

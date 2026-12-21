@@ -23,7 +23,9 @@
 EnOcean Eltako connects Eltako (series 14 bus and wireless) and other EnOcean devices to Home
 Assistant. Everything is set up in the UI, there is no YAML for devices.
 
-- **One entry per gateway, one sub-entry per device.** Deleting a gateway removes its devices.
+- **One entry per gateway, one sub-entry per device.** Deleting a gateway removes its devices. To change how
+  a gateway is connected, use **Reconfigure** instead: the entry, its devices and its bus stay. A
+  gateway deleted and added again with the same base ID and type gets its bus back.
 - **Several senders per actuator are normal.** An actuator channel can be driven by a
   controller sender, a direction rocker sender and others in parallel; each has its own
   sender ID from the gateway's pool.

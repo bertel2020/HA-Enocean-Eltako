@@ -21,6 +21,7 @@ from typing import Any
 from .bus_devices import ADDRESSES, ROLES, bus_type, is_bus_model
 
 MAX_BUSES = 8
+MAX_RETIRED = 16  # bus access of removed gateways, the newest are kept
 MAX_CABINETS = 20
 MAX_ROWS = 12  # per cabinet
 MAX_MODULES = 300
@@ -51,7 +52,7 @@ def new_id() -> str:
 
 
 def empty() -> dict[str, Any]:
-    return {"buses": [], "cabinets": [], "modules": []}
+    return {"buses": [], "cabinets": [], "modules": [], "retired": []}
 
 
 def watts(text: str | None) -> float | None:
@@ -351,7 +352,61 @@ def normalize(raw: Any) -> dict[str, Any]:
     for bus in buses:
         if bus["master"] not in module_ids:
             bus["master"] = None
-    return {"buses": buses, "cabinets": cabinets, "modules": modules}
+    retired = [r for r in map(_clean_retired, raw.get("retired") or []) if r]
+    return {
+        "buses": buses,
+        "cabinets": cabinets,
+        "modules": modules,
+        "retired": retired[-MAX_RETIRED:],
+    }
+
+
+def _clean_retired(raw: Any) -> dict[str, str] | None:
+    """The bus access of a removed gateway, kept to give it back to the same gateway."""
+    fields = ("entry_id", "bus_id", "base_id", "model", "via")
+    if not isinstance(raw, dict) or not all(isinstance(raw.get(f), str) and raw[f] for f in fields):
+        return None
+    return {f: raw[f] for f in fields}
+
+
+def retire_access(data: dict[str, Any], entry_id: str, base_id: str, model: str) -> bool:
+    """A gateway was deleted: it no longer reaches a bus, what it reached is remembered.
+    Whether anything changed."""
+    changed = False
+    for bus in data["buses"]:
+        for item in [a for a in bus["access"] if a["entry_id"] == entry_id]:
+            bus["access"].remove(item)
+            data["retired"].append(
+                {
+                    "entry_id": entry_id,
+                    "bus_id": bus["id"],
+                    "base_id": base_id,
+                    "model": model,
+                    "via": item["via"],
+                }
+            )
+            changed = True
+    del data["retired"][:-MAX_RETIRED]
+    return changed
+
+
+def restore_access(data: dict[str, Any], old: str, entry_id: str, group: str | None) -> None:
+    """Give a gateway added again what its removed entry `old` had: the access to its buses
+    and the channels documented with it."""
+    buses = {b["id"]: b for b in data["buses"]}
+    for item in [r for r in data["retired"] if r["entry_id"] == old]:
+        data["retired"].remove(item)
+        if (bus := buses.get(item["bus_id"])) is None:
+            continue
+        bus["access"].append({"entry_id": entry_id, "via": item["via"]})
+        if group:
+            bus["bus_group"] = group
+    for module in data["modules"]:
+        if module["origin"] == old:
+            module["origin"] = entry_id
+        for channel in module["channels"]:
+            if channel["entry_id"] == old:
+                channel["entry_id"] = entry_id
 
 
 def _keep_couplings(modules: list[dict[str, Any]]) -> None:

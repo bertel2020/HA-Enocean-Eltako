@@ -92,12 +92,14 @@ from .protocol.telegram import RadioTelegram
 from .protocol.transport import connection_from_dict
 from .proxy_status import async_setup_proxy_status
 from .senders import (
+    RETIRED_BUS_KEY,
     SenderStore,
     async_adopt_retired,
-    async_remove_store,
+    async_retire_bus_pool,
     async_retire_pool,
     bus_key,
     radio_key,
+    retired_key,
 )
 from .services import async_setup_services
 from .subentry_flow import sender_owner
@@ -332,7 +334,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
     senders = SenderStore(hass, radio_key(entry.entry_id), pool)
     await senders.async_load()
     entry.async_on_unload(senders.async_flush)
-    await async_adopt_retired(hass, senders, base_id)
+    await async_adopt_retired(hass, senders, retired_key(base_id))
     for subentry in entry.subentries.values():
         if any(parse_id(s[CONF_SENDER_ID]) == base_id for s in subentry.data.get(CONF_SENDERS, ())):
             _LOGGER.warning(
@@ -349,6 +351,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
         bus = await hub.async_join_bus_group(hass, group_key, member)
         entry.async_on_unload(lambda: hub.leave_bus_group(group_key, entry.entry_id))
         entry.async_on_unload(bus.senders.async_flush)
+        await async_adopt_retired(hass, bus.senders, RETIRED_BUS_KEY)
 
     entry.runtime_data = GatewayRuntime(hub, gateway, queue, senders, on_demand, bus)
 
@@ -399,6 +402,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
 
     entry.async_on_unload(drop_notes)
     installation = await async_get_installation(hass)
+    installation.adopt_entry(entry)  # the same gateway added again: its bus access
     installation.absorb_entry(entry, notes)  # the bus fields of notes version 7, taken over once
     installation.sync_places(entry, notes)  # notes version 9: places of bus devices from the store
     entry.async_on_unload(installation.async_flush)
@@ -658,14 +662,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntr
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> None:
-    """Retire the sender pool; delete the bus pool with the last member of its group."""
+    """Retire the sender pool, and the bus pool with the last member of its group."""
     async_get_hub(hass).monitor.clear(entry.entry_id)
     # the IDs stay blocked for a gateway added again with this base ID
     await async_retire_pool(hass, entry.entry_id, parse_id(entry.data[CONF_BASE_ID]))
     await async_remove_hidden(hass, entry.entry_id)
     await async_remove_labels(hass, entry.entry_id)
     await Notes(hass, entry.entry_id).async_remove()
-    (await async_get_installation(hass)).remove_entry(entry.entry_id)
+    (await async_get_installation(hass)).remove_entry(entry)
     ir.async_delete_issue(hass, DOMAIN, old_issue_id(entry.entry_id))
     if group := entry.data.get(CONF_BUS_GROUP):
         others = [
@@ -674,4 +678,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntr
             if e.entry_id != entry.entry_id and e.data.get(CONF_BUS_GROUP) == group
         ]
         if not others:
-            await async_remove_store(hass, bus_key(group))
+            await async_retire_bus_pool(hass, bus_key(group))
