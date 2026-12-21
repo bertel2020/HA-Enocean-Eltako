@@ -44,33 +44,58 @@ Request = Callable[
 ]
 Progress = Callable[[int, int], None]  # address asked, devices found so far
 
-# (type bytes of the model, addresses or None for any) -> Eltako type name
-_MODELS: dict[tuple[str, int | None], str] = {
-    ("0401", 1): "FSR14-1x",
-    ("0401", 4): "FSR14-4x",
-    ("0402", None): "FSR14-2x",
-    ("040B", None): "FSR14M-2x",
-    ("0409", None): "F4SR14-LED",
-    ("0404", None): "FUD14",
-    ("0405", None): "FUD14/800W",
-    ("0406", None): "FSB14",
-    ("0506", None): "FSB14",
-    ("0407", None): "FSG14/1-10V",
-    ("040E", None): "FMZ14",
-    ("0416", None): "FAE14SSR",
-    ("0418", 2): "FHK14",
-    ("0418", 4): "F4HK14",
-    ("041A", None): "FWG14MS",
-    ("0434", None): "FDG14",
-    ("0482", None): "FD2G14",
-    ("0466", None): "FWZ14",
-    ("0467", None): "F3Z14D",
-    ("04A0", None): "FTD14",
-    ("04FE", None): "FGW14-USB",
-    ("0515", None): "FMSR14",
-    ("0714", None): "FSU14",
-    ("07FF", None): "FAM14",
-    ("08FF", None): "FAM14",
+# The second byte of the model is the Eltako type code; the first one is not needed to tell the
+# type. (type code, addresses or None for any) -> type name. Only technical facts: codes of the
+# series 14 as PCT14 numbers them, and those eltako14bus knows. None confirmed with hardware here.
+_MODELS: dict[tuple[int, int | None], str] = {
+    (0x01, 1): "FSR14-1x",
+    (0x01, 4): "FSR14-4x",
+    (0x02, None): "FSR14-2x",
+    (0x03, None): "FMS14",
+    (0x04, None): "FUD14",
+    (0x05, None): "FUD14/800W",
+    (0x06, None): "FSB14",
+    (0x07, None): "FSG14/1-10V",
+    (0x09, None): "F4SR14-LED",
+    (0x0A, None): "FSB14/12-24V DC",
+    (0x0B, None): "FSR14M-2x",
+    (0x0D, None): "FTN14",
+    (0x0E, None): "FMZ14",
+    (0x0F, None): "FHK14",
+    (0x10, None): "FAE14LPR",
+    (0x12, None): "FFR14",
+    (0x13, None): "FZK14",
+    (0x14, None): "FSU14",
+    (0x15, None): "FMSR14",
+    (0x16, None): "FAE14SSR",
+    (0x17, None): "FSR14SSR",
+    (0x18, None): "F4HK14",
+    (0x19, None): "F2L14",
+    (0x1A, None): "FWG14MS",
+    (0x32, None): "FGSM14",
+    (0x33, None): "FPLG14",
+    (0x34, None): "FDG14",
+    (0x35, None): "FPLT14",
+    (0x36, None): "FDG14-Broadcast",
+    (0x64, None): "DSZ14DRS-3x80A",
+    (0x65, None): "DSZ14WDRS-3x5A",
+    (0x66, None): "FWZ14",
+    (0x67, None): "F3Z14D",
+    (0x68, None): "WSZ14DRSE-32A",
+    (0x69, None): "FSDG14",
+    (0x6A, None): "DSZ14DRSZ",
+    (0x6C, None): "WSZ14DRS-32A",
+    (0x6E, None): "FGW14-MOD",
+    (0x82, None): "FD2G14",
+    (0x83, None): "FD2G14-BC",
+    (0x96, None): "FTS14TG",
+    (0x97, None): "FTS14GBZ",
+    (0x98, None): "BGW14",
+    (0xA0, None): "FTD14",
+    (0xA1, None): "FRGBW14",
+    (0xFC, None): "FTS14KS",
+    (0xFE, None): "FGW14-USB",
+    (0xFF, None): "FAM14",
 }
 
 
@@ -97,7 +122,7 @@ class Discovery:
     @property
     def model_name(self) -> str:
         """The Eltako type, empty when the code is not known."""
-        kind = self.model_code[:4]
+        kind = self.model[1]
         return _MODELS.get((kind, self.addresses)) or _MODELS.get((kind, None), "")
 
     @property

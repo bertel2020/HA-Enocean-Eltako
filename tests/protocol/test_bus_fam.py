@@ -63,6 +63,9 @@ def test_model_names_and_odd_flags() -> None:
 
     assert discovery(1, 0x08, "04010000").model_name == "FSR14-1x"
     assert discovery(8, 0x0E, "04340000").addresses == 16
+    assert discovery(2, 0x08, "040F0000").model_name == "FHK14"
+    assert discovery(2, 0x08, "04180000").model_name == "F4HK14"
+    assert discovery(1, 0x08, "04690000").model_name == "FSDG14"
     unknown = discovery(1, 0x08, "99990000")
     assert unknown.model_name == "" and unknown.model_code == "99990000"
 
