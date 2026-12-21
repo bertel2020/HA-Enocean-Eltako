@@ -874,6 +874,8 @@ class Installation:
                     "model": d.model_name,
                     "code": d.model_code,
                     "version": d.version,
+                    # False: a type whose senders are not read (layout not known)
+                    "senders_readable": d.reads_senders,
                     **_taught(inventory, d.address),
                 }
                 for d in inventory.devices

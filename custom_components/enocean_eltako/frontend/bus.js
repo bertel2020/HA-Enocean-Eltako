@@ -1286,7 +1286,7 @@ export const busView = {
     const control = `<div class="bv-box edit"><div class="bv-bar"><span class="tag warn">${esc(B.experimental)}</span><b>${esc(F.title)}</b></div><p class="bv-note">${esc(F.note)}</p>
       <label class="bv-optin"><input type="checkbox" data-bv-famok${state.famOk ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.optIn)}</label>
       <label class="bv-optin"><input type="checkbox" data-bv-famsenders${state.famSenders ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.withSenders)}</label>
-      ${running ? this._bvProgress(state.fam) : ""}<div class="bv-bar">${button}</div>${why}${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
+      ${running ? this._bvProgress(state.fam, seen) : ""}<div class="bv-bar">${button}</div>${why}${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
     if (!seen) return control;
     const types = new Set(Object.values(this._in.doc.bus_types ?? {}).map((t) => t.name));
     const rows = seen.devices.map((d) => {
@@ -1297,7 +1297,7 @@ export const busView = {
         : `${d.matches?.length ? `${esc(d.matches.map((x) => x.name).join(", "))} ` : ""}<span class="tag warn">${esc(B.notDocumented)}</span> <button class="chip small" data-bv-docaddr="${esc(d.address)}" data-bv-doctype="${esc(types.has(d.model) ? d.model : "")}">${esc(B.document)}</button>`;
       const last = d.address + Math.max(d.channels, 1) - 1;
       const untaught = (d.matches ?? []).filter((x) => x.taught === false).map((x) => `<br><span class="tag warn">${esc(F.untaught(x.name))}</span>`).join("");
-      const reading = this._bvRowState(d);
+      const reading = this._bvRowState(d, seen);
       return `<tr><td class="mono">${esc(last > d.address ? `${d.address}–${last}` : d.address)}</td><td>${esc(d.model || F.unknown)} <span class="isub mono">${esc(d.code)}</span></td><td class="bv-hide-s">${esc(d.version)}</td><td>${as}${untaught}${reading}</td></tr>`;
     }).join("");
     const base = v.bus.base_id === seen.base_id
@@ -1331,10 +1331,13 @@ export const busView = {
   },
 
   // while the senders are read, each row says how far it is
-  _bvRowState(d) {
+  _bvRowState(d, seen) {
     const run = this._in.bus.fam;
-    if (run?.phase !== "senders") return "";
     const F = this._t.inst.busv.fam;
+    // left out of the senders: while they are read, and afterwards when they were read
+    const read = run ? run.phase === "senders" : seen.devices.some((x) => x.senders);
+    if (read && d.senders_readable === false) return `<br><span class="isub">${esc(F.notRead)}</span>`;
+    if (run?.phase !== "senders") return "";
     const done = run.done?.[d.address];
     if (done !== undefined) return `<br><span class="tag ok">✓ ${esc(F.senderCount(done))}</span>`;
     if (run.address === d.address) return `<br><span class="isub"><span class="bv-spin"></span>${esc(F.readingNow)}</span>`;

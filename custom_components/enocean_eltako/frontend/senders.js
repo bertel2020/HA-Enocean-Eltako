@@ -45,15 +45,30 @@ export const SENDERS_STYLE = `
 export const sendersView = {
   // ---- while it reads ---------------------------------------------------------------------------
 
-  _bvProgress(run) {
+  // the devices a reading leaves out when it reads the senders: their memory layout is not known
+  _bvSkipped(seen) {
+    return (seen?.devices ?? []).filter((d) => d.senders_readable === false);
+  },
+
+  _bvSkippedList(seen, v = null) {
+    const F = this._t.inst.busv.fam;
+    return this._bvSkipped(seen).map((d) => {
+      const at = v?.byId.get(d.module);
+      const name = at?.name && at.name !== d.model ? `${at.name} · ` : "";
+      return `${name}${F.skippedDevice(d.model || `${F.unknown} ${d.code}`, d.address)}`;
+    }).join(", ");
+  },
+
+  _bvProgress(run, seen) {
     const F = this._t.inst.busv.fam;
     const senders = run.phase === "senders";
+    const skipped = senders ? this._bvSkipped(seen).length : 0;
     const step = (n, title, sub, state) => `<li class="${state}"${state === "now" ? ' aria-current="step"' : ""}><b>${state === "now" ? '<span class="bv-spin"></span>' : state === "done" ? "✓ " : ""}${esc(title)}</b><span class="isub">${esc(sub)}</span></li>`;
     const found = senders ? run.devices : run.found;
     const steps = [
       step(1, F.stepBase, run.address || senders ? F.stepBaseDone : F.stepBaseNow, run.address || senders ? "done" : "now"),
       step(2, F.stepDevices, F.stepFound(found ?? 0), senders ? "done" : run.address ? "now" : ""),
-      run.wanted ? step(3, F.stepSenders, senders ? F.stepOf(run.index, run.total) : "", senders ? "now" : "") : "",
+      run.wanted ? step(3, F.stepSenders, senders ? [F.stepOf(run.index, run.total), skipped ? F.stepSkipped(skipped) : ""].filter(Boolean).join(" · ") : "", senders ? "now" : "") : "",
     ].join("");
     const max = senders ? run.total : ADDRESSES;
     const value = senders ? run.index - 1 : run.address;
@@ -62,6 +77,7 @@ export const sendersView = {
     return `<div class="bv-progress"><ol class="bv-steps">${steps}</ol>
       <div class="bv-bar"><b role="status">${esc(what)}</b><span class="bv-grow"></span>${senders ? `<span class="isub">${esc(F.sendersSoFar(so))}</span>` : ""}</div>
       <progress value="${value}" max="${max}" aria-label="${esc(what)}"></progress>
+      ${skipped ? `<p class="isub" style="margin:0">${esc(F.skippedHead(skipped))} ${esc(this._bvSkippedList(seen))}</p>` : ""}
       <span class="isub" data-bv-elapsed>${esc(this._bvElapsed(run))}</span></div>`;
   },
 
@@ -148,6 +164,8 @@ export const sendersView = {
     const devices = this._bvReadDevices(v, seen);
     if (!devices.length) return "";
     const F = this._t.inst.busv.fam;
+    const left = this._bvSkipped(seen).length;
+    const skipped = left ? `<p class="bv-note" style="margin:0">${esc(F.skippedHead(left))} ${esc(this._bvSkippedList(seen, v))}<br><span class="isub">${esc(F.skippedWhy)}</span></p>` : "";
     const state = this._in.bus;
     const channels = devices.flatMap((x) => x.channels);
     const linked = channels.filter((c) => c.match?.taught !== undefined);
@@ -158,7 +176,7 @@ export const sendersView = {
     const tiles = `<div class="bv-stiles">${linked.length ? tile(`${linked.length - missing} / ${linked.length}`, F.tileHa) : ""}${missing ? tile(missing, F.tileMissing(missing), true) : ""}${tile(ids.radio.size, F.tileRadio)}${tile(ids.bus.size, F.tileBus)}</div>`;
     const tab = (name, label) => `<button class="chip" data-bv-sview="${name}" aria-pressed="${state.famView === name}">${esc(label)}</button>`;
     const partial = devices.some((x) => !x.d.senders_complete) ? `<span class="tag warn">${esc(F.partial)}</span>` : "";
-    return `<div class="bv-box" data-bv-overview><div class="bv-bar"><b>${esc(F.overview)}</b>${partial}</div>${tiles}
+    return `<div class="bv-box" data-bv-overview><div class="bv-bar"><b>${esc(F.overview)}</b>${partial}</div>${tiles}${skipped}
       <div class="bv-bar">${tab("device", F.byDevice)}${tab("sender", F.bySender)}<span class="bv-grow"></span><input type="search" class="bv-sfind" data-bv-famfind value="${esc(state.famFind)}" placeholder="${esc(F.find)}" aria-label="${esc(F.find)}"></div>
       ${state.famView === "sender" ? this._bvBySender(devices) : this._bvByDevice(v, devices)}
       <p class="isub" data-bv-fnone hidden style="margin:0">${esc(F.noneFound)}</p></div>`;

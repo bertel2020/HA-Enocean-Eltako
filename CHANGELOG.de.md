@@ -7,13 +7,16 @@
 ### Neu
 
 - **Verbindungen:** was über den FAM14 aus den Aktoren gelesen wurde, steht dort als eigene Quelle; vorhandene Verbindungen sagen, ob ihr Sender **im Aktor** ist oder nicht.
-- **Eingelernte Sender als Übersicht:** nach dem Lesen des FAM14 zeigt **Bus lesen** alle Sender **nach Gerät** (wer schaltet welchen Kanal, wo fehlt Home Assistant) und **nach Sender**, mit Suche. Unbekannte Sender können benannt werden; das ist ihr Eintrag unter **Dokumentation → Funk**. Ältere Versionen können die Dokumentation danach nicht mehr laden (vorher ein Backup machen). **Dokumentieren** schreibt die Sender an die Geräte, sie stehen dort und im Ausdruck. Während des Lesens zeigen Schritte, Balken, Restzeit und der Stand je Gerät den Fortschritt (experimentell).
+- **Eingelernte Sender als Übersicht:** nach dem Lesen des FAM14 zeigt **Bus lesen** alle Sender **nach Gerät** (wer schaltet welchen Kanal, wo fehlt Home Assistant) und **nach Sender**, mit Suche. Unbekannte Sender können benannt werden; das ist ihr Eintrag unter **Dokumentation → Funk**. Ältere Versionen können die Dokumentation danach nicht mehr laden (vorher ein Backup machen). **Dokumentieren** schreibt die Sender an die Geräte, sie stehen dort und im Ausdruck. Während des Lesens zeigen Schritte, Balken, Restzeit und der Stand je Gerät den Fortschritt (experimentell). Geräte, deren Sender nicht gelesen werden können (Typen mit unbekannter Speicherbelegung, etwa Zähler oder Eingangsmodule), werden mit Namen genannt, beim Lesen und danach.
 - **Den Bus über den FAM14 lesen (experimentell, nicht mit einem FAM14 geprüft):** mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach der Base-ID und den Geräten am Bus und zeigt sie neben der Dokumentation und den Home-Assistant-Geräten an diesen Adressen; Base-ID und fehlende Geräte werden nur auf deinen Klick übernommen, einzeln oder alle auf einmal. Das Ergebnis übersteht einen Neustart. Der Bus ist so lange gesperrt, die Gateways dieses Busses halten ihre Befehle zurück, geschrieben wird nichts. Befehle, die dabei länger als 30 s warten müssten, werden verworfen statt verspätet ausgeführt. Das **Mithören** darunter ist dann eingeklappt. Auf Wunsch liest es auch die in die Aktoren **eingelernten Sender** (dauert länger): je Gerät ID, Funktion und Kanäle, mit Namen, wo Home Assistant den Sender kennt, und ein Hinweis, wenn der Sender, mit dem Home Assistant ein Gerät schaltet, in dessen Kanal nicht eingelernt ist.
 - **Bus-Dokumentation, Schränke:** Geräte ohne Einbauort werden auf eine Reihe gezogen, Geräte auf der Schiene auf einen anderen Platz oder in eine andere Reihe; wo sie landen, zeigt die Schiene, ein belegter oder zu schmaler Platz wird abgelehnt. Am Touchscreen das Gerät erst kurz gedrückt halten.
 
 ### Behoben
 
-- Ein neu angelegtes Gerät darf seine eigene gesperrte Sender-ID zurückbekommen. Das Auslesen über\n  den FAM14 behält die Sender, wenn eine Zeile davor unbeantwortet bleibt, und die Diagnose enthält\n  nur noch die Speicherzeilen des eigenen Busses aus der letzten Auslesung.\n- Ein entferntes und neu angelegtes Gateway (gleiche Base-ID und gleicher Typ) bekommt seinen Bus
+- Ein neu angelegtes Gerät darf seine eigene gesperrte Sender-ID zurückbekommen. Das Auslesen über
+  den FAM14 behält die Sender, wenn eine Zeile davor unbeantwortet bleibt, und die Diagnose enthält
+  nur noch die Speicherzeilen des eigenen Busses aus der letzten Auslesung.
+- Ein entferntes und neu angelegtes Gateway (gleiche Base-ID und gleicher Typ) bekommt seinen Bus
   zurück, samt der damit dokumentierten Kanäle. Ist das nicht eindeutig, ordnest du es wie bisher
   unter **Bus bearbeiten** zu.
 - Das Entfernen des letzten Gateways eines Busses gibt dessen Bus-Sender-IDs nicht mehr frei: Sie

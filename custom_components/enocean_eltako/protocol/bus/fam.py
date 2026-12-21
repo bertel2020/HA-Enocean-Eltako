@@ -158,6 +158,11 @@ class Discovery:
     def version(self) -> str:
         return f"{self.model[2] >> 4}.{self.model[2] & 0x0F}"
 
+    @property
+    def reads_senders(self) -> bool:
+        """Whether its taught-in senders are read: only types whose memory layout is known."""
+        return self.model[1] in _SENDER_ROWS
+
 
 @dataclass(frozen=True)
 class Sender:
@@ -374,7 +379,7 @@ async def read_bus(
             return found_all
         if on_devices is not None:
             on_devices(found_all)  # kept also when reading the senders is stopped or fails
-        readable = [(d, _SENDER_ROWS[d.model[1]]) for d in devices if d.model[1] in _SENDER_ROWS]
+        readable = [(d, _SENDER_ROWS[d.model[1]]) for d in devices if d.reads_senders]
         senders: dict[int, tuple[Sender, ...]] = {}
         incomplete: set[int] = set()
         memory: dict[int, dict[int, bytes]] = {}

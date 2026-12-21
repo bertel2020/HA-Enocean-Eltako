@@ -219,6 +219,8 @@ async def test_a_device_that_stops_answering_rows_is_marked() -> None:
     )
     assert [d.address for d in listed[0].devices] == [1, 7, 9] and not listed[0].senders
     assert steps == [(1, 1, 2), (7, 2, 2)]
+    # the F3Z14D at 9 is left out: the panel names it as a device whose senders are not read
+    assert [d.reads_senders for d in listed[0].devices] == [True, True, False]
 
     assert inventory.senders[1] == (fam.Sender(8, 0xFFB74481, 0, 51, 1),)
     assert inventory.incomplete == {1}

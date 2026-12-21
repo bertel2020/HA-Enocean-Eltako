@@ -7,13 +7,16 @@
 ### New
 
 - **Links:** what was read from the actuators through the FAM14 is listed there as a source of its own; existing links say whether their sender is **in the actuator** or not.
-- **Overview of the taught-in senders:** after reading the FAM14, **Read the bus** shows all senders **by device** (who switches which channel, where Home Assistant is missing) and **by sender**, with a search. Unknown senders can be named; that is their entry under **Documentation → Radio**. Older versions can no longer load the documentation afterwards (make a backup first). **Documenting** writes the senders to the devices, listed there and in the printout. While it reads, steps, a bar, the time left and the state of each device show the progress (experimental).
+- **Overview of the taught-in senders:** after reading the FAM14, **Read the bus** shows all senders **by device** (who switches which channel, where Home Assistant is missing) and **by sender**, with a search. Unknown senders can be named; that is their entry under **Documentation → Radio**. Older versions can no longer load the documentation afterwards (make a backup first). **Documenting** writes the senders to the devices, listed there and in the printout. While it reads, steps, a bar, the time left and the state of each device show the progress (experimental). Devices whose senders cannot be read (types with an unknown memory layout, such as meters or input modules) are named, during the reading and afterwards.
 - **Read the bus through the FAM14 (experimental, not checked with a FAM14):** with a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on the bus and shows them next to the documentation and the Home Assistant devices at these addresses; base ID and missing devices are taken over only when you choose so, one by one or all at once. The result survives a restart. The bus is locked meanwhile, the gateways of this bus hold their commands back and nothing is written. Commands that would have to wait more than 30 s are dropped instead of being executed late. **Listening** below it is then folded away. When asked, it also reads the **senders taught into** the actuators (takes longer): per device ID, function and channels, named where Home Assistant knows the sender, and a note when the sender Home Assistant switches a device with is not taught into its channel.
 - **Bus documentation, cabinets:** devices without a place are dragged onto a row, and devices on a rail to another slot or row; where it lands shows on the rail, a taken or too narrow place is refused. By touch, hold the device a moment first.
 
 ### Fixed
 
-- A device added again may take back its own blocked sender ID. Reading through the FAM14 keeps the\n  senders when a row before them stays unanswered, and the diagnostics hold only the memory rows of\n  the gateway's own bus from the last reading.\n- A gateway removed and added again (same base ID and type) gets its bus back, with the channels
+- A device added again may take back its own blocked sender ID. Reading through the FAM14 keeps the
+  senders when a row before them stays unanswered, and the diagnostics hold only the memory rows of
+  the gateway's own bus from the last reading.
+- A gateway removed and added again (same base ID and type) gets its bus back, with the channels
   documented with it. When that is not certain, assign it under **Edit bus** as before.
 - Removing the last gateway of a bus no longer frees its bus sender IDs: they stay blocked until
   the teach-out is confirmed.

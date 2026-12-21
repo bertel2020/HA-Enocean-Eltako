@@ -553,6 +553,7 @@ async def test_what_was_read_is_matched_kept_and_documented(
         pass
     four, _ = event["fam14"][bus_id]["devices"]
     assert four["senders"] == [{"id": "00-00-17-3B", "key": 5, "function": 3, "channels": 1}]
+    assert four["senders_readable"] is True
     assert four["matches"][0]["taught"] is False
     memory = (await async_get_config_entry_diagnostics(hass, e_fam))["bus_memory"][bus_id]
     assert memory["7"]["rows"] == {"12": "0000990105030100"}
