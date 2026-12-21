@@ -1,6 +1,6 @@
 // The senders taught into the actuators, as read through the FAM14: the progress of a reading,
-// the overview by device and by sender, the names given to unknown senders, and what the
-// documentation and its printout show of them. Its methods belong to the bus view (bus.js).
+// the list of the devices on the bus with their senders, and what the documentation and its
+// printout show of them. Its methods belong to the bus view (bus.js).
 
 const VERSION = new URL(import.meta.url).search;
 const { esc } = await import(`./shared.js${VERSION}`);
@@ -69,9 +69,7 @@ export const SENDERS_STYLE = `
     .installation .bv-urow .bv-udoc { grid-area: doc; } .installation .bv-urow .bv-ustate { grid-area: state; justify-content: flex-start; } .installation .bv-urow .bv-utog { grid-area: tog; }
     .installation .bv-uch { grid-template-columns: auto minmax(0, 1fr); } .installation .bv-uch .bv-schips { grid-column: 1 / -1; }
   }
-  .installation .bv-srow { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(120px, 1fr) minmax(0, 1.6fr); gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); align-items: start; }
-  @media (max-width: 600px) { .installation .bv-srow { grid-template-columns: 1fr; } }
-  .installation .bv-sfind, .installation .bv-sname { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 9px; border: 1px solid var(--input-line); border-radius: 8px; background: var(--surface); color: var(--text); min-width: 0; }
+  .installation .bv-sfind { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 9px; border: 1px solid var(--input-line); border-radius: 8px; background: var(--surface); color: var(--text); min-width: 0; }
   .installation .bv-sfind { width: min(100%, 260px); }
 `;
 
@@ -205,7 +203,6 @@ export const sendersView = {
     const left = this._bvSkipped(seen).length;
     const skipped = left && read.length ? `<p class="bv-note" style="margin:0">${esc(F.skippedHead(left))} ${esc(this._bvSkippedList(seen, v))}<br><span class="isub">${esc(F.skippedWhy)}</span></p>` : "";
     const partial = read.some((x) => !x.d.senders_complete) ? `<span class="tag warn">${esc(F.partial)}</span>` : "";
-    const sender = read.length && state.famView === "sender";
     let toolbar = "";
     if (read.length) {
       const channels = read.flatMap((x) => x.channels);
@@ -215,12 +212,11 @@ export const sendersView = {
       for (const x of read) for (const s of x.d.senders) ids[kindOf(s, s)]?.add(s.id);
       const tile = (value, label, warn) => `<div class="bv-stile${warn ? " warn" : ""}"><strong>${esc(value)}</strong>${esc(label)}</div>`;
       const tiles = `<div class="bv-stiles">${linked.length ? tile(`${linked.length - missing} / ${linked.length}`, F.tileHa) : ""}${missing ? tile(missing, F.tileMissing(missing), true) : ""}${tile(ids.radio.size, F.tileRadio)}${tile(ids.bus.size, F.tileBus)}</div>`;
-      const tab = (name, label) => `<button class="chip" data-bv-sview="${name}" aria-pressed="${state.famView === name}">${esc(label)}</button>`;
       const all = read.every((x) => this._bvFamOpen(v, x));
-      const toggle = sender ? "" : `<button class="chip" data-bv-uall>${esc(all ? F.collapseAll : F.expandAll)}</button>`;
-      toolbar = `${tiles}${skipped}<div class="bv-bar">${tab("device", F.byDevice)}${tab("sender", F.bySender)}<span class="bv-grow"></span><input type="search" class="bv-sfind" data-bv-famfind value="${esc(state.famFind)}" placeholder="${esc(F.find)}" aria-label="${esc(F.find)}">${toggle}</div>`;
+      const toggle = `<button class="chip" data-bv-uall>${esc(all ? F.collapseAll : F.expandAll)}</button>`;
+      toolbar = `${tiles}${skipped}<div class="bv-bar"><button class="chip text" data-in-jump="senders">${esc(F.allSenders)}</button><span class="bv-grow"></span><input type="search" class="bv-sfind" data-bv-famfind value="${esc(state.famFind)}" placeholder="${esc(F.find)}" aria-label="${esc(F.find)}">${toggle}</div>`;
     }
-    const body = sender ? this._bvBySender(read) : this._bvByDevice(v, devices, running, docOf);
+    const body = this._bvByDevice(v, devices, running, docOf);
     return `<div class="bv-box" data-bv-overview><div class="bv-bar"><b>${esc(F.devicesHead)}</b>${partial}</div>${toolbar}
       ${body}<p class="isub" data-bv-fnone hidden style="margin:0">${esc(F.noneFound)}</p></div>`;
   },
@@ -265,48 +261,6 @@ export const sendersView = {
     return `${legend}<div class="bv-ulist">${cols}${list || `<p class="isub" style="margin:0;padding:10px 12px">${esc(F.none)}</p>`}</div>`;
   },
 
-  _bvBySender(devices) {
-    const F = this._t.inst.busv.fam;
-    const all = new Map();
-    for (const x of devices) {
-      for (const c of x.channels) {
-        for (const s of c.senders) {
-          const item = all.get(s.id) ?? { s, functions: new Set(), uses: new Set() };
-          item.functions.add(this._bvFunction(x.model, s.function));
-          item.uses.add(c.match?.name || (c.n && c.name !== F.channelN(c.n) ? c.name : `${x.model} · ${F.addressN(c.address ?? x.range)}`));
-          all.set(s.id, item);
-        }
-      }
-    }
-    const order = { ha: 0, radio: 2, bus: 3 };
-    const rank = ({ s }) => (kindOf(s, s) !== "ha" && s.name ? 1 : order[kindOf(s, s)]);
-    const rows = [...all.values()].sort((a, b) => rank(a) - rank(b) || a.s.id.localeCompare(b.s.id)).map(({ s, functions, uses }) => {
-      const find = [s.id, s.name, ...uses].join(" ").toLowerCase();
-      return `<div class="bv-srow" data-bv-find-text="${esc(find)}"><div><b class="bv-sid mono">${esc(s.id)}</b><div class="isub">${esc(this._bvWho(s, s))}</div>${this._bvNaming(s)}</div><div>${[...functions].map((f) => esc(f)).join("<br>")}</div><div class="bv-schips">${[...uses].map((u) => `<span class="tag">${esc(u)}</span>`).join("")}</div></div>`;
-    }).join("");
-    return `<p class="isub" style="margin:0">${esc(F.bySenderHint)}</p><div>${rows}</div>`;
-  },
-
-  // the name of a sender Home Assistant does not know
-  _bvNaming(s) {
-    if (s.name && !s.own) return "";
-    const F = this._t.inst.busv.fam;
-    const naming = this._in.bus.naming;
-    if (naming?.id !== s.id) return `<button class="chip small" data-bv-sname="${esc(s.id)}">${esc(s.name ? F.rename : F.nameIt)}</button>`;
-    return `<div class="bv-bar"><input class="bv-sname" data-bv-snameinput value="${esc(naming.value)}" maxlength="80" aria-label="${esc(F.nameOf(s.id))}"><button class="chip small primary" data-bv-snamesave>${esc(this._t.inst.busv.save)}</button><button class="chip small" data-bv-snamecancel>${esc(this._t.inst.busv.cancel)}</button></div>`;
-  },
-
-  async _bvNameSave() {
-    const state = this._in.bus;
-    const naming = state.naming;
-    if (!naming) return;
-    const res = await this._bvCall({ type: "enocean_eltako/installation/name_sender", sender_id: naming.id, name: naming.value.trim(), bus_id: this._bv().bus.id });
-    if (!res) return;
-    state.naming = null;
-    // the name is an entry of the documentation: read it again, the radio view shows it too
-    await this._bvReload();
-  },
-
   _bvTakeDoc(res) {
     // the bus documentation as a command answers it
     Object.assign(this._in.doc, { installation: res.installation, installation_checks: res.checks, installation_fam14: res.fam14, installation_fam14_gateways: res.fam14_gateways, installation_sender_names: res.sender_names });
@@ -340,7 +294,7 @@ export const sendersView = {
     if (e.target.matches?.("[data-bv-famfind]")) {
       state.famFind = e.target.value;
       this._bvSendersDecorate();
-    } else if (e.target.matches?.("[data-bv-snameinput]") && state.naming) state.naming.value = e.target.value;
+    }
   },
 
   // ---- in the documentation ---------------------------------------------------------------------

@@ -150,15 +150,13 @@ der Sender. Danach zeigt die Liste **Geräte am Bus** sie mit an:
 
 - **Kennzahlen:** an wie vielen Kanälen Home Assistant eingelernt ist, wie viele fehlen, wie viele
   Funksender und Sender am Bus es gibt.
-- **Nach Gerät:** eine Zeile je Gerät mit Adresse, Typ, Version, „Dokumentiert als“ und Zahl der
+- **Eine Zeile je Gerät** mit Adresse, Typ, Version, „Dokumentiert als“ und Zahl der
   Sender. Ein Klick auf die Zeile oder den Pfeil klappt seine Kanäle auf: je Kanal, wer ihn schaltet,
   jeder Sender vorne mit seiner ID. Ist keine der IDs, mit denen Home Assistant ein Gerät schaltet,
   in dessen Kanal eingelernt, steht das dort. Solche Geräte und nicht dokumentierte sind zu Beginn
   aufgeklappt; **Alle aufklappen** und die Suche öffnen die übrigen.
-- **Nach Sender:** jeder Sender einmal, mit allem, was er schaltet. Sendern, die Home Assistant
-  nicht kennt, kannst du hier einen Namen geben. Das ist der Eintrag dieser ID unter
-  **Dokumentation → Funk** (wie bei **Gerät dokumentieren**): dort ergänzt du Ort und Sicherung, und ein
-  dort eingetragener Name erscheint auch hier.
+- **Alle Sender ansehen →** führt in den Reiter **Taster & Sender**, wo jeder Sender einmal mit
+  allem steht, was er schaltet.
 
 Über der Liste steht das Ergebnis mit den nächsten Schritten: Base-ID übernehmen, **Dokumentieren**
 und, wo der Sender von Home Assistant nicht gefunden wurde, ein Knopf zum Gerät, wo du **Einlernen** wählst.
@@ -496,7 +494,7 @@ beweist nicht, dass der Aktor den Sender nicht kennt, denn ein Aktor kann stumm 
 umschaltender Wipptaster wird nicht getestet. Ein Dimmer bekommt seine aktuelle Helligkeit als Dimmbefehl über den Zentralbefehl; sein Wipptaster wird nicht getestet, denn ein Druck könnte die Helligkeit ändern. Rollläden werden gar nicht getestet: jeder Befehl bewegt sie oder unterbricht eine Fahrt. Der Test zählt nicht in der Befehlsstatistik.
 
 **Ansicht Anlage:** Der Reiter **Anlage** bündelt Dokumentation und Verwaltung an einer Stelle,
-in vier Reitern: **Dokumentation**, **Sender-IDs**, **Verbindungen** und **Protokoll**. Die Tabellen
+in fünf Reitern: **Dokumentation**, **Taster & Sender**, **Sender-IDs**, **Verbindungen** und **Protokoll**. Die Tabellen
 sind dieselben Zeilen wie im Ausdruck.
 
 **Dokumentation** hat bei einem dokumentierten Eltako-Bus eine Leiste mit den
@@ -553,11 +551,21 @@ Die vier Ansichten unter **Alle Geräte**:
   virtuelles Gerät folgt, und die Aktoren, in die es laut Notiz eingelernt ist. Bei einem Gateway
   mit anderer Base-ID muss jeder dieser Sender neu eingelernt werden.
 
+**Taster & Sender** listet jeden Sender aller Gateways und Busse einmal: Taster und andere
+Funksender, Sender am Bus (00-00-…) und die eigenen Sender-IDs von Home Assistant. Jede Zeile hat die
+ID, Name und Raum, die Art, was der Sender schaltet und woher das bekannt ist: **HA** (eine Sender-ID
+von Home Assistant), **notiert** (in der Dokumentation) oder **FAM14** (aus dem Speicher des Aktors
+gelesen, siehe **Bus lesen**). Kacheln filtern nach Art und **ohne Namen**; die Liste ist nach Raum oder
+Art gruppiert und nach Name, Raum, ID oder Aktor durchsuchbar. Ein Klick auf eine Zeile öffnet sie als
+Dialog mit den Kanälen, die sie schaltet, und deren Funktion; ein Sender, den Home Assistant nicht hält,
+bekommt dort Name und Raum. Sie stehen im Eintrag dieser ID unter **Dokumentation → Funk** (wie bei
+**Gerät dokumentieren**); **Telegramme dieses Senders** filtert die Telegrammliste auf ihn.
+
 **Sender-IDs** ist die Tabelle der Gateway-Sender: eine Zeile je Sender (nicht je Gerät; ein Gerät
 kann mehrere halten), Nummer 0 bis 127, die Gateway-ID selbst als Nummer 0, freie Nummern
 zusammengefasst, blockierte IDs zuerst, mit der Freigabe, dazu der Sender-ID-Pool darüber. Die Gerätenamen
 springen zum Gerät. **Verbindungen** zeigt, wer in welchen Aktor eingelernt ist, als Karte je
-Aktor, je Sender oder als Matrix. Jede Verbindung nennt das andere Ende, die Rolle (etwa linke
+Aktor oder als Matrix (je Sender: **Taster & Sender**). Jede Verbindung nennt das andere Ende, die Rolle (etwa linke
 oder rechte Wippe) und woher sie kommt: **vergeben** (ein Sender, den Home Assistant für den
 Aktor hält, mit dem Zeitpunkt seines Einlernens und dem Ergebnis des letzten Sendertests),
 **angegeben** (der Wandschalter aus den Optionen des Geräts) oder **eingetragen** (von dir

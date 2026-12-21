@@ -108,7 +108,7 @@ const saveCols = (cols) => {
 // a resistor, for the terminating resistor 120 Ω
 const RESISTOR = `<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h4l2-5 3 10 3-10 3 10 3-10 2 5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famView: "device", famFind: "", famOpen: {}, naming: null, fam: null, famError: "" });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famFind: "", famOpen: {}, fam: null, famError: "" });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -1651,7 +1651,6 @@ export const busView = {
   },
 
   _busKey(e) {
-    if (e.key === "Enter" && e.target.matches?.("[data-bv-snameinput]")) return this._bvNameSave();
     if (!this._in?.bus?.drawer) return;
     if (e.key === "Escape") {
       e.preventDefault();
@@ -1678,7 +1677,7 @@ export const busView = {
       this.shadowRoot.querySelector("#installation details.bv-colmenu")?.removeAttribute("open");
     }
     if (e.target.closest("[data-in-goto], [data-in-snd]") && state.drawer) Object.assign(state, { drawer: null, history: [], draft: null });
-    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bve-open], [data-bve-do], [data-bve-kind], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-famok], [data-bv-famsenders], [data-bv-sview], [data-bv-uopen], [data-bv-urow], [data-bv-uall], [data-bv-sname], [data-bv-snamesave], [data-bv-snamecancel], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
+    const el = e.target.closest("[data-bv-go], [data-bv-sub], [data-bv-act], [data-bv-bus], [data-bv-assign], [data-bv-rowadd], [data-bve-open], [data-bve-do], [data-bve-kind], [data-bv-move], [data-bv-cabshow], [data-bv-feedback], [data-bv-takebase], [data-bv-adddev], [data-bv-docaddr], [data-bv-optin], [data-bv-famok], [data-bv-famsenders], [data-bv-uopen], [data-bv-urow], [data-bv-uall], [data-bv-sort], [data-bv-lf], [data-bv-lreset], [data-bv-lcol], [data-bv-lcols]");
     if (!el || !this.shadowRoot.getElementById("installation")?.contains(el)) {
       const legacy = e.target.closest("details.bv-legacy > summary");
       if (legacy) state.legacyOpen = !legacy.parentElement.open;
@@ -1721,9 +1720,6 @@ export const busView = {
     else if ("bvOptin" in d) {
       state.optIn = el.checked;
       this._renderInstallation();
-    } else if (d.bvSview) {
-      state.famView = d.bvSview;
-      this._renderInstallation();
     } else if (d.bvUopen || d.bvUrow) {
       // a device of the list folds and unfolds: by its row or by its arrow
       const address = d.bvUopen || d.bvUrow;
@@ -1739,14 +1735,6 @@ export const busView = {
       for (const r of rows) state.famOpen[r.dataset.bvUrow] = open;
       this._renderInstallation();
       this._bvFocus("[data-bv-uall]");
-    } else if (d.bvSname) {
-      state.naming = { id: d.bvSname, value: this._in.doc.installation_sender_names?.[d.bvSname]?.name ?? "" };
-      this._renderInstallation();
-      this._bvFocus("[data-bv-snameinput]");
-    } else if ("bvSnamesave" in d) this._bvNameSave();
-    else if ("bvSnamecancel" in d) {
-      state.naming = null;
-      this._renderInstallation();
     } else if ("bvFamsenders" in d) {
       state.famSenders = el.checked;
       this._renderInstallation();

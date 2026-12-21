@@ -264,6 +264,9 @@ export function fakeHass(params = new URLSearchParams()) {
           bus.installation[list] = bus.installation[list].filter((x) => x.id !== msg.item_id);
           return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES };
         }
+        case "enocean_eltako/set_manual":
+          gateway.manual = msg.entries.map((x) => ({ ...x }));
+          return null;
         case "enocean_eltako/set_links":
         case "enocean_eltako/set_link_learn":
           return {};

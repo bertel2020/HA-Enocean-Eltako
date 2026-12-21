@@ -7,11 +7,12 @@
 const VERSION = new URL(import.meta.url).search;
 const { ICON, docBus, docTables, esc, foldFree, fromLabel, rockerRole, svg } = await import(`./shared.js${VERSION}`);
 const { BUS_STYLE, busState, busView } = await import(`./bus.js${VERSION}`);
+const { SENDLIST_STYLE, sendlistView } = await import(`./sendlist.js${VERSION}`);
 
 // the typed fields of a device, in table order; installed is a date
 export const INSTALLATION_FIELDS = ["location", "group", "circuit", "bus_address", "feedback_id", "bus_power", "fuse", "installed", "revision", "power", "note"];
 // the tabs: the devices (with a switch between the views), the sender IDs, the links, the log
-const TABS = ["devices", "gwsenders", "links", "log"];
+const TABS = ["devices", "senders", "gwsenders", "links", "log"];
 // the views of the devices tab, and the kinds of device each one shows
 const VIEWS = ["all", "bus", "funk", "virt"];
 const VIEW_KINDS = { all: null, bus: ["bus", "psu"], funk: ["sensor", "taster", "aktor"], virt: ["virt"] };
@@ -134,7 +135,7 @@ const saveGroup = (group) => {
 
 // the view's state when the panel starts
 export const installationState = () => ({
-  doc: null, error: false, tab: "devices", view: "", listView: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", linkFilter: "all", linkSource: "all", linkAdd: "", testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
+  doc: null, error: false, tab: "devices", view: "", listView: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", slFilter: "all", slGroup: "room", slOpen: "", slDraft: null, linkFilter: "all", linkSource: "all", linkAdd: "", testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
 });
 
 export const INSTALLATION_STYLE = `
@@ -226,7 +227,7 @@ export const INSTALLATION_STYLE = `
   .installation .none { color: var(--muted); padding: 8px 0; }
   .installation .itop { padding-bottom: 0; align-items: flex-end; }
   .installation .itop .itab { font-size: calc(15px * var(--fs)); padding: 10px 14px 12px; }
-  .installation .itop .itools { padding-bottom: 8px; }
+  .installation .itop .itools { padding-bottom: 8px; flex: none; }
   .installation .itop .groups { display: flex; gap: 4px; flex: 1 1 340px; flex-wrap: wrap; }
   /* phones: the tabs wrap with the menu beside them, the tools of a list use the width */
   @media (max-width: 720px) {
@@ -548,7 +549,7 @@ export const INSTALLATION_STYLE = `
   .installation .tag.ev-sender_assigned { --e: var(--k-bus); }
   .installation .tag.ev-teach_in { --e: var(--k-taster); }
   .installation .tag.ev-sender_test { --e: var(--k-sensor); }
-  .installation .tag.ev-import { --e: var(--k-psu); }${BUS_STYLE}`;
+  .installation .tag.ev-import { --e: var(--k-psu); }${BUS_STYLE}${SENDLIST_STYLE}`;
 
 const gateways = (doc) => doc?.gateways ?? [];
 // the last, narrow column of a table row: its menu (⋮), or an empty cell so all rows line up
@@ -581,6 +582,7 @@ export function parseTable(text, t) {
 
 export const installation = {
   ...busView,
+  ...sendlistView,
 
   _managing() {
     // the sender ID pools sit above the table of the gateway senders
@@ -637,7 +639,7 @@ export const installation = {
     const subtabs = "";
     const item = (act, icon, label) => `<button data-in-act="${act}">${icon ? svg(icon) : ""}${esc(label)}</button>`;
     const tools = `<details class="imenu"><summary class="iconbtn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${item("print", ICON.print, t.inst.print)}${item("csv", ICON.download, t.inst.csvDevices)}${item("csv-tables", ICON.download, t.inst.links.tablesCsv)}${item("csv-links", ICON.download, t.inst.links.csvShort)}${item("json", ICON.download, "JSON")}<hr>${item("import", ICON.upload, t.inst.import)}</div></details>`;
-    const body = { devices: () => this._instDevicesTab(), gwsenders: () => this._instSenders(), links: () => this._instLinks(), log: () => this._instLog() }[state.tab]();
+    const body = { devices: () => this._instDevicesTab(), senders: () => this._slTab(), gwsenders: () => this._instSenders(), links: () => this._instLinks(), log: () => this._instLog() }[state.tab]();
     this._setManage();
     const back = state.back ? `<button class="chip text" data-in-back>← ${esc(t.inst.back)}</button>` : "";
     this._replace(head, `<div class="itop"><div class="groups" role="tablist">${groups}</div><div class="itools">${back}${tools}</div></div>${subtabs}`);
@@ -1258,7 +1260,7 @@ export const installation = {
     const state = this._in;
     const L = t.inst.links;
     const seg = (view, text) => `<button data-in-linkview="${view}" aria-pressed="${state.linkView === view}">${esc(text)}</button>`;
-    const bar = `<div class="gbar"><div class="seg" role="group">${seg("actuator", L.byActuator)}${seg("sender", L.bySender)}${seg("matrix", L.matrix)}</div></div><p class="isub sintro">${esc(L.intro)} <span class="info" title="${esc(L.honest)}">ⓘ</span></p>`;
+    const bar = `<div class="gbar"><div class="seg" role="group">${seg("actuator", L.byActuator)}${seg("matrix", L.matrix)}</div></div><p class="isub sintro">${esc(L.intro)} <span class="info" title="${esc(L.honest)}">ⓘ</span></p>`;
     const sections = gateways(state.doc).map((gw) => `<section class="gw">${this._instGwHead(gw)}${this._instLinksOf2(gw)}</section>`);
     return bar + (sections.join("") || `<div class="none">${esc(t.inst.noDevices)}</div>`) + this._instUnlinked();
   },
@@ -1320,7 +1322,7 @@ export const installation = {
     const filtered = state.linkFilter !== "all" || state.linkSource !== "all" || state.q;
     const filters = state.linkView === "matrix" ? "" : `<div class="chips" style="margin-bottom:8px"><span class="isub lead">${esc(L.source.title)}</span>${["assigned", "declared", "entered", "read"].map((x) => `<button class="chip" data-src="${x}" data-in-linksource="${state.linkSource === x ? "all" : x}" aria-pressed="${state.linkSource === x}" title="${esc(L.sourceHint[x])}">${esc(L.source[x])} <b>${gw.links.filter((l) => l.source === x).length}</b></button>`).join("")}<span style="flex:1"></span>${filtered ? `<button class="chip" data-in-linkreset="1">${esc(L.reset)}</button>` : ""}</div><div class="itools" style="align-items:center"><input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}"><span style="flex:1"></span><span class="isub">${esc(L.sort)}</span><span class="seg" role="group">${["name", "status", "count", "id", "sender"].map((k) => `<button data-in-linksort="${k}" aria-pressed="${state.linkSort === k}">${esc(L.sorts[k])}${state.linkSort === k ? (state.linkDir > 0 ? " ↑" : " ↓") : ""}</button>`).join("")}</span><button class="chip" data-in-linklearn="1" aria-pressed="${state.linkLearn}" title="${esc(L.learnHint)}">${esc(L.learn)}</button></div>`;
     const passLink = (l) => (state.linkSource === "all" || l.source === state.linkSource) && (state.linkFilter !== "untested" || untested(l)) && (state.linkFilter !== "noanswer" || l.status === "no_answer") && (state.linkFilter !== "confirmed" || l.status === "confirmed");
-    const body = state.linkView === "matrix" ? this._instLinkMatrix(gw, model) : state.linkView === "sender" ? this._instLinkBySender(gw, model, passLink) : this._instLinkByActuator(gw, model, passLink, testable);
+    const body = state.linkView === "matrix" ? this._instLinkMatrix(gw, model) : this._instLinkByActuator(gw, model, passLink, testable);
     return `${tiles}${filters}<div class="${state.linkLearn ? "" : "nolearn"}">${body}</div>`;
   },
 
@@ -1424,26 +1426,6 @@ export const installation = {
     const sizes = [25, 50, 100].map((n) => `<option${state.linkPs === n ? " selected" : ""}>${n}</option>`).join("");
     const pager = `<div class="spager" style="border:1px solid var(--line);border-radius:12px"><span>${esc(t.inst.sid.range(from + 1, from + page.length, cards.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-linkps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-linkpg="-1" data-in-linkgw="${esc(gw.entry_id)}"${pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(pg + 1, pages))}</span><button class="chip" data-in-linkpg="1" data-in-linkgw="${esc(gw.entry_id)}"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
     return page.join("") + pager;
-  },
-
-  _instLinkBySender(gw, model, pass) {
-    const L = this._t.inst.links;
-    const state = this._in;
-    const wallWithoutDevice = (x) => x.kind === "wall" && !x.device;
-    const q = state.q.trim().toLowerCase();
-    const senders = model.senders.filter((x) => !q || [x.name, x.id, ...x.links.flatMap((l) => [l.to_name, l.to_id, l.role])].join(" ").toLowerCase().includes(q));
-    if (state.linkSort === "count") senders.sort((a, b) => (a.links.length - b.links.length) * state.linkDir);
-    else if (state.linkSort === "id" || state.linkSort === "sender") senders.sort((a, b) => String(a.id ?? "").localeCompare(String(b.id ?? "")) * state.linkDir);
-    else if (state.linkDir < 0) senders.reverse();
-    const cards = senders.map((x) => {
-      const shown = x.links.filter(pass);
-      if (!shown.length) return "";
-      const key = `s|${x.key}`;
-      const title = x.kind === "ha" ? `${L.from.ha} · ${x.id}` : [x.name, x.id].filter(Boolean).join(" · ");
-      const head = `<div class="lhead"><div><b>${x.device ? `<a data-in-goto="${esc(x.device.key)}">${esc(title)}</a>` : esc(title)}</b></div><span class="grow"></span>${wallWithoutDevice(x) || (x.kind === "entered" && !x.device && x.id) ? `<button class="chip" data-in-walldoc="${esc(x.id)}" data-in-gw="${esc(gw.entry_id)}" title="${esc(L.documentHint)}">${esc(L.document)}</button>` : ""}<button class="chip" data-in-linkadd="${esc(key)}">${esc(L.addActuator)}</button></div>`;
-      return `<div class="lcard" data-k="${x.device ? kindOf(x.device) : x.kind === "ha" ? "virt" : "taster"}">${head}${shown.map((l) => this._instLinkRow(gw, l, model, "sender")).join("")}${this._instLinkAddForm(gw, model, key, "sender")}</div>`;
-    });
-    return this._instLinkPage(cards.filter(Boolean), gw);
   },
 
   _instLinkMatrix(gw, model) {
@@ -1600,7 +1582,7 @@ export const installation = {
       return;
     }
     // a jump to another place of the installation keeps where it came from, for Back
-    if (e.target.closest("[data-in-goto], [data-in-snd], [data-in-kind], [data-in-busgo], [data-in-sndlinks], [data-in-rowdevices]")) {
+    if (e.target.closest("[data-in-goto], [data-in-snd], [data-in-kind], [data-in-busgo], [data-in-sndlinks], [data-in-rowdevices], [data-in-jump]")) {
       state.back = { tab: state.tab, view: state.view, art: state.art, q: state.q, linkView: state.linkView, sub: state.bus.sub, drawer: state.bus.drawer };
     }
     const busgo = e.target.closest("[data-in-busgo]");
@@ -1632,13 +1614,21 @@ export const installation = {
       this._setView("telegrams");
       return;
     }
-    const sndlinks = e.target.closest("[data-in-sndlinks]");
-    if (sndlinks) {
-      // a sender ID: the links it is in, by sender
-      Object.assign(state, { tab: "links", linkView: "sender", q: sndlinks.dataset.inSndlinks, linkFilter: "all", linkSource: "all", linkPgs: {} });
+    const jump = e.target.closest("[data-in-jump]");
+    if (jump) {
+      // another tab of the installation, from a link inside a view
+      Object.assign(state, { tab: jump.dataset.inJump, q: "" });
       this._renderInstallation();
       return;
     }
+    const sndlinks = e.target.closest("[data-in-sndlinks]");
+    if (sndlinks) {
+      // a sender ID: its row among all senders
+      Object.assign(state, { tab: "senders", q: sndlinks.dataset.inSndlinks, slFilter: "all", slOpen: "" });
+      this._renderInstallation();
+      return;
+    }
+    if (this._slClick(e)) return;
     if (this._busClick(e)) return;
     if (state.colMenu && !e.target.closest(".colmenu")) {
       state.colMenu = false;
@@ -1969,6 +1959,7 @@ export const installation = {
   },
 
   _installationChange(e) {
+    if (this._slChange(e)) return;
     if (this._busInput(e)) return;
     if (e.target.matches("select[data-in-doc-field]")) {
       // the kind decides which fields the form has: redraw, the draft keeps what was typed
@@ -2039,6 +2030,7 @@ export const installation = {
 
   _installationInput(e) {
     const state = this._in;
+    if (this._slInput(e)) return;
     if (e.target.closest?.("[data-bv-form], [data-bv-busform]")) state.bus.dirty = true;
     const editor = e.target.closest?.("[data-bve]");
     if (editor) return this._bvKeep(editor);

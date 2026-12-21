@@ -121,7 +121,7 @@ for (const lang of ["en", "de"]) {
     expect("with a bus and cabinets the documentation opens with them", root.querySelector('#installation [data-in-main="cabinets"]')?.getAttribute("aria-pressed") === "true" && root.querySelectorAll("#installation .bv-cab").length === 2, true);
     expect("one view bar and the first finding above the cabinets", root.querySelectorAll("#installation [data-in-main]").length === 5 && !!root.querySelector("#installation .bv-hint.error [data-bv-go]") && !root.querySelector("#installation .fbar"), true);
     await view("installation");
-    expect("four tabs: devices, sender IDs, links, log", root.querySelectorAll("#installation .groups .itab").length, 4);
+    expect("five tabs: devices, buttons and senders, sender IDs, links, log", root.querySelectorAll("#installation .groups .itab").length, 5);
     expect("the devices table names its device count", !!root.querySelector("#installation section.gw .gwhead .isub:last-child"), true);
     expect("the list of all devices has the views only, no second row of kinds", root.querySelectorAll("#installation .fbar .seg button").length === 4 && root.querySelectorAll("#installation .fbar [data-in-art]").length === 0, true);
     const artCount = (k) => Number(root.querySelector(`#installation .fbar [data-in-art="${k}"] b`)?.textContent);
@@ -248,7 +248,7 @@ for (const lang of ["en", "de"]) {
     await settle();
     // the tabs: sender IDs, links, log
     const groupChips = () => [...root.querySelectorAll("#installation .groups .itab")];
-    groupChips()[1].click();
+    groupChips()[2].click();
     await settle();
     expect("the sender ID pool sits above the table", root.querySelector("#poolBox").getBoundingClientRect !== undefined && root.querySelector("#poolBox").compareDocumentPosition(root.querySelector("#instBody")) & Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING);
     expect("gateway senders show 0 to 127 folded", root.querySelectorAll("#installation .itable tbody tr").length > 5, true);
@@ -257,7 +257,7 @@ for (const lang of ["en", "de"]) {
     expect("a used sender ID leads to the links it is in", !!sndLinks, true);
     sndLinks.click();
     await settle();
-    expect("the links tab by sender, filtered to that ID", root.querySelector('#installation [data-in-tab="links"]').getAttribute("aria-selected") === "true" && root.querySelector("#installation [data-in-search]").value === sndLinks.dataset.inSndlinks, true);
+    expect("the senders tab, filtered to that ID", root.querySelector('#installation [data-in-tab="senders"]').getAttribute("aria-selected") === "true" && root.querySelector("#installation [data-in-search]").value === sndLinks.dataset.inSndlinks && root.querySelectorAll("#installation [data-sl-row]").length === 1, true);
     root.querySelector("#installation [data-in-back]").click();
     await settle();
     // fields are edited in the tables: a device with two senders has its bus address in two rows, and both follow
@@ -645,9 +645,7 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-act="link-add"]').click();
     await settle();
     expect("a link written down is sent", fake.sent.filter((m) => m.type === "enocean_eltako/set_links").some((m) => m.links.some((l) => l.from_id === "FE-F3-B0-02" && l.to_key === "05-00-00-03" && l.role === "linke Wippe")), true);
-    root.querySelector('#installation [data-in-linkview="sender"]').click();
-    await settle();
-    expect("link cards by sender", root.querySelectorAll("#installation .lcard").length >= 4, true);
+    expect("the links have no view by sender any more: it is a tab of its own", !root.querySelector('#installation [data-in-linkview="sender"]'), true);
     root.querySelector('#installation [data-in-linkview="matrix"]').click();
     await settle();
     expect("the matrix has a row per actuator", root.querySelectorAll("#installation table.matrix tbody tr").length, 4);
@@ -1182,7 +1180,7 @@ for (const lang of ["en", "de"]) {
     await view("senders");
   });
   // what the FAM14 read: one list of the devices on the bus, each unfolding to its channels and senders
-  await check(`lang=${lang}&fam14`, async ({ root, view, expect }) => {
+  await check(`lang=${lang}&fam14`, async ({ root, fake, view, expect }) => {
     await view("installation");
     root.querySelector('#installation [data-in-view="bus"]').click();
     await settle();
@@ -1218,6 +1216,36 @@ for (const lang of ["en", "de"]) {
     find.dispatchEvent(new Event("input", { bubbles: true }));
     await settle();
     expect("an empty search folds them again", JSON.stringify(open()), "[false,false,false,false]");
+    // every sender in a tab of its own: the list leads there
+    box().querySelector("[data-in-jump=senders]").click();
+    await settle();
+    const rows = () => [...root.querySelectorAll("#installation [data-sl-row]")];
+    const rowOf = (id) => rows().find((r) => r.querySelector(".sl-id").textContent === id);
+    expect("the list of senders opens on its tab", root.querySelector('#installation [data-in-tab="senders"]').getAttribute("aria-selected"), "true");
+    expect("a sender read from the actuator, one of Home Assistant, one written down and one of a channel without a device", ["00-8B-4E-40", "FF-00-11-81", "05-00-00-A1", "00-00-17-3B", "FE-F1-2A-04"].every((id) => rowOf(id)), true);
+    expect("every sender once", new Set(rows().map((r) => r.dataset.slRow)).size, rows().length);
+    expect("a sender without a name is marked", rowOf("00-8B-4E-40").classList.contains("attn") && !rowOf("00-00-17-3B").classList.contains("attn"), true);
+    expect("a read sender says what it switches and where it is known from", rowOf("00-8B-4E-40").querySelector(".sl-uses").textContent.includes("Licht Diele") && !!rowOf("00-8B-4E-40").querySelector(".sl-src i.on"), true);
+    expect("the sender of a channel without a device names that channel", rowOf("00-00-17-3B").querySelector(".sl-uses").textContent.includes("Licht Kellertreppe"), true);
+    root.querySelector('#installation [data-sl-filter="noname"]').click();
+    await settle();
+    expect("the tile without a name shows only those", rows().length > 0 && rows().every((r) => r.classList.contains("attn")), true);
+    rowOf("00-8B-4E-40").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settle();
+    const dialog = () => root.querySelector("#installation .sl-dialog");
+    expect("Enter opens the sender as a dialog, its name field in focus", !!dialog() && root.activeElement === dialog().querySelector('[data-sl-field="name"]'), true);
+    expect("the dialog lists the channels it switches", dialog().querySelectorAll(".itable tbody tr").length, 1);
+    dialog().querySelector('[data-sl-field="name"]').value = "Taster Bad";
+    dialog().querySelector('[data-sl-field="room"]').value = "Bad";
+    dialog().querySelector('[data-sl-field="room"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settle();
+    expect("Enter saves name and room as an entry by hand", fake.sent.some((m) => m.type === "enocean_eltako/set_manual" && m.entries.some((x) => x.address === "00-8B-4E-40" && x.name === "Taster Bad" && x.location === "Bad")), true);
+    expect("saving closes the dialog", !dialog(), true);
+    rows()[0].click();
+    await settle();
+    dialog().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect("Esc closes the dialog", !dialog(), true);
   });
 }
 

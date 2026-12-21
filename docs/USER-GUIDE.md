@@ -142,15 +142,13 @@ senders. Then the list **Devices on the bus** shows them as well:
 
 - **Figures:** on how many channels Home Assistant is taught in, how many are missing, how many
   radio senders and senders on the bus there are.
-- **By device:** a row per device with address, type, version, what it is documented as and how
+- **A row per device** with address, type, version, what it is documented as and how
   many senders it has. A click on the row or its arrow unfolds its channels: for each, who switches
   it, every sender led by its ID. When none of the IDs Home Assistant switches a device with is
   taught into its channel, that is shown there. Such devices, and undocumented ones, are unfolded at
   first; **Unfold all** and a search open the others.
-- **By sender:** each sender once, with everything it switches. A sender Home Assistant does not
-  know can be named here. That is the entry of this ID under
-  **Documentation → Radio** (as made with **Document a device**): add place and fuse there, and a name
-  entered there shows here too.
+- **All senders →** leads to the tab **Buttons & senders**, where each sender stands once with
+  everything it switches.
 
 Above the list stands the result with the next steps: take over the base ID, **Document** and,
 where Home Assistant's sender was not found, a button to the device, where you choose **Teach in**. Not every
@@ -472,7 +470,7 @@ actuator, as an actuator may stay silent; a rocker that toggles is not tested. A
 count in the command statistics.
 
 **Installation view:** the **Installation** tab gathers the documentation in one place, in four
-tabs: **Documentation**, **Sender IDs**, **Links** and **Log**. The tables are the same rows as in the
+tabs: **Documentation**, **Buttons & senders**, **Sender IDs**, **Links** and **Log**. The tables are the same rows as in the
 printout.
 
 **Documentation** has, with a documented Eltako bus, one bar with the views
@@ -529,11 +527,21 @@ The four views under **All devices**:
   device follows and the actuators it was taught into according to your notes. With a gateway of
   another base ID every one of these senders has to be taught in again.
 
+**Buttons & senders** lists every sender of all gateways and buses once: buttons and other radio
+senders, senders on the bus (00-00-…) and Home Assistant's own sender IDs. Each row has the ID, the
+name and room, the kind, what the sender switches and where that is known from: **HA** (a sender ID
+of Home Assistant), **noted** (in the documentation) or **FAM14** (read from the actuator's memory, see
+**Read the bus**). Tiles filter by kind and **without a name**; the list is grouped by room or kind and
+searched by name, room, ID or actuator. A click on a row opens it as a dialog with the channels it
+switches and their function; a sender Home Assistant does not hold gets its name and room there. They
+are kept as the entry of this ID under **Documentation → Radio** (as made with **Document a device**);
+**Telegrams of this sender** filters the telegram list to it.
+
 **Sender IDs** is the table of the gateway senders: one row per sender (not per device; a device
 can hold several), number 0 to 127, the gateway's own ID as number 0, free numbers folded, blocked
 IDs first, with their release, and the sender ID pool above it. The device names jump to the device.
-**Links** shows who is taught into which actuator, as a card per actuator, per sender or as a
-matrix. Every link names the other end, the role (a left or right rocker, say) and where it comes
+**Links** shows who is taught into which actuator, as a card per actuator or as a matrix
+(per sender: **Buttons & senders**). Every link names the other end, the role (a left or right rocker, say) and where it comes
 from: **assigned** (a sender Home Assistant holds for the actuator, with when its teach-in was
 sent and what the last sender test said), **declared** (the wall switch set in the device's
 options) or **entered** (written down by you: a button taught in directly, an actuator of another
