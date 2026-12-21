@@ -31,15 +31,17 @@ def inverted(device: EnOceanDevice) -> bool:
     return bool(device.options.get(OPT_INVERT))
 
 
-def switch_actuator(device: EnOceanDevice, on: bool) -> None:
+def switch_actuator(device: EnOceanDevice, on: bool, *, keep: bool = False) -> None:
     """A profile with an on/off command when configured, otherwise the rocker's buttons."""
     on = on != inverted(device)
     for profile_id in device.senders:
         profile = device.model.sender_profile(profile_id)
         if profile.switch_fn is not None:
-            device.send(profile.switch_fn(on), profile=profile_id, key="switch", target_on=on)
+            device.send(
+                profile.switch_fn(on), profile=profile_id, key="switch", target_on=on, keep=keep
+            )
             return
-    device.press(ROCKER.id, device.rocker_button(on), target_on=on)
+    device.press(ROCKER.id, device.rocker_button(on), target_on=on, keep=keep)
 
 
 def on_state(values: dict[str, Any]) -> bool | None:

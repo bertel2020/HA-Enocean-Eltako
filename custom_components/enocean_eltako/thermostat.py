@@ -410,7 +410,9 @@ class ThermostatController:
         from .light import switch_actuator  # a platform module: not at import time
 
         try:
-            switch_actuator(self.device, relay)
+            # never dropped for its age: it is the state wanted now, and the controller
+            # assumes it arrived
+            switch_actuator(self.device, relay, keep=True)
         except Exception:  # noqa: BLE001 - gateway offline: the next check tries again
             return
         self._last_sent = now

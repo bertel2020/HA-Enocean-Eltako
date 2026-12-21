@@ -15,7 +15,7 @@ from collections.abc import Awaitable, Callable, Hashable
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 
-from .telegram import RadioTelegram
+from .telegram import RadioTelegram, Rorg
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,6 +28,9 @@ MAX_RETRIES = 2
 # a send that hangs fails instead of stalling the queue. The gateway bounds its own write; this
 # is the net below it and must outlast the command a send can wait behind (base ID, repeater)
 SEND_TIMEOUT = 30.0
+# a command held back longer than this (while the bus was read) is dropped instead of sent: a
+# shutter or a light that moves minutes later surprises
+MAX_HELD = 30.0
 
 
 class Priority(IntEnum):
@@ -44,6 +47,7 @@ class SendResult(StrEnum):
     REPLACED = "replaced"  # a newer command for the same channel took its place
     FAILED = "failed"  # gateway not connected or write error
     CANCELLED = "cancelled"  # queue stopped
+    EXPIRED = "expired"  # held back too long, not sent
 
 
 @dataclass
@@ -54,6 +58,7 @@ class QueueStats:
     unconfirmed: int = 0
     replaced: int = 0
     failed: int = 0
+    expired: int = 0
     max_wait: float = 0.0
     total_wait: float = 0.0
 
@@ -65,6 +70,7 @@ class QueueStats:
             "unconfirmed": self.unconfirmed,
             "replaced": self.replaced,
             "failed": self.failed,
+            "expired": self.expired,
             "max_wait_ms": round(self.max_wait * 1000, 1),
             "avg_wait_ms": round(self.total_wait * 1000 / max(self.sent, 1), 1),
         }
@@ -80,6 +86,8 @@ class _Job:
     future: asyncio.Future[SendResult]
     retries: int = MAX_RETRIES
     queued_at: float = field(default_factory=time.monotonic)
+    since: float | None = None  # its age counts from here: it belongs to an earlier command
+    keep: bool = False  # never dropped for its age
     attempts: int = 0
     done: bool = False
 
@@ -145,7 +153,24 @@ class SendQueue:
         """Hold back sends (e.g. while the FAM14 bus memory is read)."""
         self._running.clear()
 
-    def resume(self) -> None:
+    def resume(self, max_held: float = MAX_HELD) -> None:
+        """Send again. Commands older than max_held are dropped: not the release of a rocker
+        (harmless alone, and its press must not stay held) and nothing submitted with keep."""
+        now = time.monotonic()
+        for *_, job in self._heap:
+            telegram = job.telegram
+            release = telegram.rorg == Rorg.RPS and telegram.data == bytes(1)
+            age = now - (job.queued_at if job.since is None else job.since)
+            if job.done or job.keep or release or age <= max_held:
+                continue
+            if job.key is not None and self._by_key.get(job.key) is job:
+                del self._by_key[job.key]
+            if job.attempts:  # it was sent already, only its repeat is dropped
+                self.stats.unconfirmed += 1
+                job.finish(SendResult.UNCONFIRMED)
+            else:
+                self.stats.expired += 1
+                job.finish(SendResult.EXPIRED)
         self._running.set()
 
     def submit(
@@ -157,19 +182,25 @@ class SendQueue:
         expect: Callable[[RadioTelegram], bool] | None = None,
         timeout: float = DEFAULT_CONFIRM_TIMEOUT,
         retries: int = MAX_RETRIES,
+        since: float | None = None,
+        keep: bool = False,
     ) -> asyncio.Future[SendResult]:
         """Queue a telegram.
 
         key: commands with the same key (e.g. device + channel) replace a still waiting one.
         expect: predicate for the actuator's answer; without an answer within timeout the
         telegram is sent again, up to retries times (0 for a command that must not be repeated).
+        since (time.monotonic) and keep: see resume(); since ties a command to an earlier one,
+        so that both are dropped or neither.
         """
         future: asyncio.Future[SendResult] = asyncio.get_running_loop().create_future()
         if not self._is_connected():
             self.stats.failed += 1
             future.set_result(SendResult.FAILED)
             return future
-        job = _Job(telegram, priority, key, expect, timeout, future, retries)
+        job = _Job(
+            telegram, priority, key, expect, timeout, future, retries, since=since, keep=keep
+        )
         if key is not None:
             if (old := self._by_key.get(key)) is not None and not old.done:
                 old.finish(SendResult.REPLACED)

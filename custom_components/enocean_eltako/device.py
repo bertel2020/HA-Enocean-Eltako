@@ -465,6 +465,9 @@ class EnOceanDevice:
         rorg: int | None = None,
         target_on: bool | None = None,
         retries: int | None = None,
+        since: float | None = None,
+        keep: bool = False,
+        on_expired: Callable[[], None] | None = None,
     ) -> None:
         """Queue a telegram from the sender ID of a profile without waiting for the actuator.
 
@@ -473,6 +476,9 @@ class EnOceanDevice:
 
         target_on: the relay state the command asks for. A switching status that reports the
         other state (the late answer to an earlier, replaced command) does not confirm it.
+
+        since, keep, on_expired: a command held back too long while the bus is read is
+        dropped (see SendQueue.resume); on_expired is called then.
 
         profile None = the first configured sender. The queue waits for the actuator's status
         telegram in the background and repeats the command if it does not come; raises
@@ -514,11 +520,15 @@ class EnOceanDevice:
                     expect=expect,
                     timeout=BUS_CONFIRM_TIMEOUT,
                     retries=retries,
+                    since=since,
+                    keep=keep,
                 ),
                 f"{DOMAIN} send {self.subentry.title}",
             )
             task.add_done_callback(
-                lambda t: None if t.cancelled() else self._log_result(t.result(), started)
+                lambda t: (
+                    None if t.cancelled() else self._log_result(t.result(), started, on_expired)
+                )
             )
             if confirm:
                 self.stats.commands += 1
@@ -530,9 +540,15 @@ class EnOceanDevice:
                 translation_placeholders={"gateway": self.entry.title},
             )
         future = runtime.queue.submit(
-            telegram, priority, key=queue_key, expect=expect, retries=retries
+            telegram,
+            priority,
+            key=queue_key,
+            expect=expect,
+            retries=retries,
+            since=since,
+            keep=keep,
         )
-        future.add_done_callback(lambda f: self._log_result(f.result(), started))
+        future.add_done_callback(lambda f: self._log_result(f.result(), started, on_expired))
         if confirm:
             self.stats.commands += 1
 
@@ -620,7 +636,15 @@ class EnOceanDevice:
 
     @callback
     def press(
-        self, profile: str, button: bytes, *, confirm: bool = True, target_on: bool | None = None
+        self,
+        profile: str,
+        button: bytes,
+        *,
+        confirm: bool = True,
+        target_on: bool | None = None,
+        since: float | None = None,
+        keep: bool = False,
+        on_expired: Callable[[], None] | None = None,
     ) -> None:
         """Rocker profile: press and release, like a PTM switch.
 
@@ -634,6 +658,9 @@ class EnOceanDevice:
             confirm=confirm,
             target_on=target_on,
             retries=0,
+            since=since,
+            keep=keep,
+            on_expired=on_expired,
         )
         self.send(bytes(1), profile=profile, status=ROCKER_STATUS_RELEASED, confirm=False)
 
@@ -645,13 +672,25 @@ class EnOceanDevice:
             )
         return bytes([ROCKER_CODES[self.options.get(OPT_ROCKER_OFF, self.model.rocker_buttons[1])]])
 
-    def _log_result(self, result: SendResult, started: float) -> None:
+    def _log_result(
+        self,
+        result: SendResult,
+        started: float,
+        on_expired: Callable[[], None] | None = None,
+    ) -> None:
         if result == SendResult.CONFIRMED:
             self.stats.confirmed += 1
             self.stats.latencies.append(time.monotonic() - started)
             self._notify_stats()
         elif result in (SendResult.UNCONFIRMED, SendResult.FAILED):
             _LOGGER.warning("%s: command %s", self.subentry.title, result)
+        elif result == SendResult.EXPIRED:
+            _LOGGER.warning(
+                "%s: command not sent, it waited too long while the bus was read",
+                self.subentry.title,
+            )
+            if on_expired is not None:
+                on_expired()
 
     @callback
     def teach_in(self, profile: str) -> None:

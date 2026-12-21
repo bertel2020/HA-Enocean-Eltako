@@ -183,7 +183,7 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
                 self._device.send(shutter.encode_command(shutter.STOP), profile=profile, key="move")
             elif (direction := self._moving_button()) is not None:
                 # the same direction again stops a cover moved by the direction rocker
-                self._device.press(profile, direction)
+                self._device.press(profile, direction, since=self._pressed_since())
         self._rocker_direction = None
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
@@ -284,11 +284,22 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
                 button = self._device.rocker_button(command == shutter.UP)
                 # the same direction again would stop a cover that already moves that way
                 if self._moving_button() != button:
-                    self._device.press(profile, button)
+                    self._device.press(profile, button, on_expired=self._press_dropped)
                 self._rocker_direction = button
                 self._rocker_pressed = time.monotonic()
                 if not full:
                     self._cancel_stop = async_call_later(self.hass, seconds, self._timed_stop)
+
+    def _pressed_since(self) -> float | None:
+        """A stop by the direction rocker expires with the press that started the run: sent
+        alone it would start the cover."""
+        return self._rocker_pressed if self._rocker_direction is not None else None
+
+    @callback
+    def _press_dropped(self) -> None:
+        """The press that should have started a run was never sent: the cover does not move."""
+        self._cancel_timed_stop()
+        self._rocker_direction = None
 
     def _moving_button(self) -> bytes | None:
         """The rocker button for the direction the cover moves in now, None when it stands.
@@ -310,7 +321,9 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
     def _timed_stop(self, _now: Any) -> None:
         self._cancel_stop = None
         if self._rocker_direction is not None:
-            self._device.press(DIRECTION_ROCKER.id, self._rocker_direction)
+            self._device.press(
+                DIRECTION_ROCKER.id, self._rocker_direction, since=self._pressed_since()
+            )
             self._rocker_direction = None
 
     def _cancel_timed_stop(self) -> None:

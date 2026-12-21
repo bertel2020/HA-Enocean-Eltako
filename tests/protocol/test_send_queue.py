@@ -1,6 +1,7 @@
 """Send queue (E9)."""
 
 import asyncio
+import time
 
 import pytest
 
@@ -207,3 +208,34 @@ async def test_replaced_command_no_longer_waits_for_its_answer(queue: SendQueue)
     queue.on_telegram(answer)
     assert await off == SendResult.CONFIRMED
     assert queue.stats.confirmed == 1
+
+
+async def test_commands_held_too_long_are_dropped(queue: SendQueue) -> None:
+    queue.start()
+    queue.pause()
+    old = queue.submit(tg(1), key="k")
+    kept = queue.submit(tg(2), keep=True)
+    await asyncio.sleep(0.05)
+    fresh = queue.submit(tg(3))
+    tied = queue.submit(tg(4), since=time.monotonic() - 1)  # belongs to an older command
+
+    queue.resume(max_held=0.03)
+
+    assert await old == SendResult.EXPIRED
+    assert await tied == SendResult.EXPIRED
+    assert await kept == SendResult.SENT
+    assert await fresh == SendResult.SENT
+    assert queue.stats.expired == 2 and queue.stats.sent == 2
+
+
+async def test_a_held_rocker_release_is_always_sent(queue: SendQueue) -> None:
+    queue.start()
+    queue.pause()
+    press = queue.submit(RadioTelegram(Rorg.RPS, b"\x70", 1, 0x30))
+    release = queue.submit(RadioTelegram(Rorg.RPS, b"\x00", 1, 0x20))
+    await asyncio.sleep(0.02)
+
+    queue.resume(max_held=0)
+
+    assert await press == SendResult.EXPIRED
+    assert await release == SendResult.SENT

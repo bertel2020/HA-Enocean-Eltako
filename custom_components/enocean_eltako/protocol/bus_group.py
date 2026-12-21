@@ -110,6 +110,8 @@ class BusGroup:
         expect: Callable[[RadioTelegram], bool] | None = None,
         timeout: float = DEFAULT_CONFIRM_TIMEOUT,
         retries: int = MAX_RETRIES,
+        since: float | None = None,
+        keep: bool = False,
     ) -> SendResult:
         result = SendResult.FAILED
         for index, member in enumerate(self.candidates()):
@@ -122,7 +124,14 @@ class BusGroup:
             elif not member.connected:
                 continue
             result = await member.queue.submit(
-                telegram, priority, key=key, expect=expect, timeout=timeout, retries=retries
+                telegram,
+                priority,
+                key=key,
+                expect=expect,
+                timeout=timeout,
+                retries=retries,
+                since=since,
+                keep=keep,
             )
             member._touch()
             if result not in FAILOVER_RESULTS:

@@ -136,7 +136,8 @@ devices on the bus (address, number of channels, type, version).
 memory of the actuators. Below each device you can then unfold which sender IDs are taught in, with
 which function, for which channels. When none of the IDs Home Assistant switches a
 device with is taught into its channel, that is shown. The bus stays locked much longer (some minutes
-on a large bus); commands given meanwhile are only executed afterwards, possibly minutes late. The
+on a large bus); commands held back for more than 30 seconds are not sent any more (with a warning in the log);
+younger ones follow after the reading. Only the thermostat's commands are always delivered. The
 device list is kept also when you stop while the senders are read. Read are FSR14 (all variants), F4SR14-LED, FSB14, FUD14, FUD14/800W, FMZ14 and FAE14SSR; the
 memory layout of other types is not known. A device that leaves a memory row unanswered has its list
 marked as incomplete.

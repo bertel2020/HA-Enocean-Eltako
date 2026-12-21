@@ -144,8 +144,9 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 zusätzlich den Speicher der Aktoren. Unter jedem Gerät steht dann aufklappbar, welche Sender-IDs mit
 welcher Funktion für welche Kanäle eingelernt sind. Ist keine der IDs, mit denen Home Assistant
 ein Gerät schaltet, in dessen Kanal eingelernt, wird das angezeigt. Der Bus ist dabei deutlich länger
-gesperrt (bei einem großen Bus einige Minuten); Befehle aus dieser Zeit werden erst danach
-ausgeführt, also eventuell Minuten später. Die Geräteliste bleibt auch erhalten, wenn du beim Lesen
+gesperrt (bei einem großen Bus einige Minuten); Befehle, die länger als 30 Sekunden
+zurückgehalten wurden, werden nicht mehr gesendet (mit einer Warnung im Protokoll); jüngere folgen
+nach dem Lesen. Nur die Befehle des Thermostaten werden immer nachgeholt. Die Geräteliste bleibt auch erhalten, wenn du beim Lesen
 der Sender abbrichst. Gelesen werden FSR14 (alle Varianten), F4SR14-LED,
 FSB14, FUD14, FUD14/800W, FMZ14 und FAE14SSR; bei anderen Typen ist der Speicheraufbau nicht bekannt.
 Beantwortet ein Gerät eine Speicherzeile nicht, ist seine Liste als unvollständig markiert.
