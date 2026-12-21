@@ -235,6 +235,18 @@ export const BUS_STYLE = `
   .installation .bv-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
   .installation .bv-box.edit { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
   .installation .bv-box h3 { margin: 0; }
+  /* dragging a device onto a rail: what is dragged, the ghost at the pointer, where it lands */
+  .installation [data-bv-drag] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .installation .chip[data-bv-drag] { cursor: grab; }
+  .installation .bv-dragging, .installation .bv-dragging * { cursor: grabbing !important; }
+  .installation .bv-dragsrc { opacity: .45; }
+  .installation .bv-ghost { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; display: grid; gap: 2px; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--text); }
+  .installation .bv-ghost span { font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--muted); }
+  .installation .bv-ghost.ok span { color: var(--accent); }
+  .installation .bv-ghost.bad { border-color: var(--bad); }
+  .installation .bv-ghost.bad span { color: var(--bad); }
+  .installation .bvr-drop { grid-row: 1 / -1; z-index: 4; margin: 0 1px; border-radius: 5px; pointer-events: none; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .installation .bvr-drop.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
   .installation .bv-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
   .installation .bv-form label { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
   .installation .bv-form label.wide { grid-column: 1 / -1; }
@@ -850,7 +862,7 @@ export const busView = {
       if (m.spacer_before && col > 1) items.push(`<div class="bvr-spacer" style="grid-column:${col - 1} / span 1" title="${esc(B.spacerShort)}"><span>½</span></div>`);
       const moves = edit ? `<div class="bvr-moves" style="grid-column:${col} / span ${span}"><button data-bv-move="${esc(m.id)}|-1" title="${esc(B.moveLeft)}" aria-label="${esc(`${m.type} ${B.moveLeft}`)}">◀</button><button data-bv-move="${esc(m.id)}|1" title="${esc(B.moveRight)}" aria-label="${esc(`${m.type} ${B.moveRight}`)}">▶</button></div>` : "";
       const tag = print ? "div" : "button";
-      const go = print ? "" : ` data-bv-go="module|${esc(m.id)}"`;
+      const go = print ? "" : ` data-bv-go="module|${esc(m.id)}" data-bv-drag="${esc(m.id)}"`;
       if (OFF.includes(role)) {
         const label = te >= 2 ? `<span class="bvr-lbl">${esc(B.notOnBusTe(fmtNum(te)))}</span>` : "";
         items.push(`<${tag} class="bvr-tile foreign${wide}${coupled?.has(m.id) ? " coupled" : ""}${this._in.bus.hl === m.id ? " hl" : ""}" data-r="foreign"${go} data-hl="${esc(m.id)}" style="grid-column:${col} / span ${span}" title="${esc(title)}"><span class="bvr-type">${esc(m.name || m.type || B.roles.foreign)}</span>${label}</${tag}>${moves}`);
@@ -926,7 +938,7 @@ export const busView = {
     const switches = several ? cabinets.map((c) => `<button class="chip bv-cabchip" data-bv-cabshow="${esc(c.id)}" aria-pressed="${shown(c)}"><i aria-hidden="true"></i>${esc(c.name)}<span data-bv-mark="${esc(c.id)}" title="${esc(B.unsaved)}"${this._bvUnsaved(c.id) ? "" : " hidden"}>•<span class="sr-only"> ${esc(B.unsaved)}</span></span></button>`).join("") : "";
     const showAll = cabinets.every(shown) ? "" : `<button class="chip text" data-bv-cabshow="*">${esc(B.showAll)}</button>`;
     const unplaced = v.modules.filter((m) => !m.row && !m.placeholder);
-    const tray = unplaced.length ? `<div class="bv-box"><b>${esc(B.withoutPlace(unplaced.length))}</b><div class="chips">${unplaced.map((m) => `<button class="chip small" data-bv-go="module|${esc(m.id)}">${esc(this._bvTitle(v, m))}${this._bvRange(v, m) ? ` · ${esc(this._bvRange(v, m))}` : ""}</button>`).join("")}</div><span class="isub">${esc(B.withoutPlaceHint)}</span></div>` : "";
+    const tray = unplaced.length ? `<div class="bv-box"><b>${esc(B.withoutPlace(unplaced.length))}</b><div class="chips">${unplaced.map((m) => `<button class="chip small" data-bv-go="module|${esc(m.id)}" data-bv-drag="${esc(m.id)}">${esc(this._bvTitle(v, m))}${this._bvRange(v, m) ? ` · ${esc(this._bvRange(v, m))}` : ""}</button>`).join("")}</div><span class="isub">${esc(B.withoutPlaceHint)}</span></div>` : "";
     const sections = (v.checks.supplies?.mode ?? "range") === "place" ? "" : `<p class="bv-note">${esc(B.bandsLater)}</p>`;
     // how the bus gets from one cabinet to the next, and the couplers that carry it
     const links = v.checks.links ?? [];
@@ -1690,6 +1702,7 @@ export const busView = {
     if (statesOnly && !state.live) return;
     const v = this._bv();
     if (!statesOnly) this._bvWatchWires(view);
+    if (!statesOnly) this._bvWatchDrag(view);
     if (!statesOnly) this._bvDecorateFind(view, v, query);
     if (state.live) this._bvDecorateState(view, v);
     // what the search found may have changed the height above a rail
@@ -2331,5 +2344,211 @@ export const busView = {
     if (!result) return;
     Object.assign(this._in.bus, { drawer: { type: "module", id: result.id }, history: [] });
     await this._bvReload();
+  },
+
+  // ---- placing by dragging ----------------------------------------------------------------------
+  // A device without a place (a chip above the cabinets) or a tile on a rail is dragged onto a
+  // rail: with the mouse after a few pixels, by touch after holding it a moment (a swipe still
+  // scrolls). Where it would land shows on the rail, a place that is taken or too narrow is
+  // refused here already; the server checks it again when it is saved.
+
+  _bvWatchDrag(view) {
+    if (view.dataset.drag) return;
+    view.dataset.drag = "1";
+    view.addEventListener("pointerdown", (e) => this._bvDragStart(e));
+    // once a touch drags, the page must not scroll under it
+    view.addEventListener("touchmove", (e) => this._bvDrag?.active && e.cancelable && e.preventDefault(), { passive: false });
+    view.addEventListener("contextmenu", (e) => this._bvDrag && e.preventDefault());
+  },
+
+  _bvDragStart(e) {
+    const src = e.target.closest?.("[data-bv-drag]");
+    if (!src || e.button !== 0 || this._bvDrag) return;
+    const v = this._bv();
+    const m = v.byId.get(src.dataset.bvDrag);
+    if (!m) return;
+    const drag = { id: m.id, te: this._bvTe(v, m), spacer: m.spacer_before ? 0.5 : 0, label: m.name || m.type || this._t.inst.busv.unknownType, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, pointer: e.pointerId, touch: e.pointerType === "touch", src, active: false, target: null };
+    const move = (ev) => this._bvDragMove(ev);
+    const up = (ev) => ev.pointerId === drag.pointer && this._bvDragEnd(ev.type === "pointerup");
+    const key = (ev) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      this._bvDragEnd(false);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("keydown", key, true);
+    drag.off = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("keydown", key, true);
+      clearTimeout(drag.hold);
+      cancelAnimationFrame(drag.raf);
+    };
+    this._bvDrag = drag;
+    if (drag.touch) drag.hold = setTimeout(() => this._bvDragActivate(), 350);
+  },
+
+  _bvDragMove(e) {
+    const drag = this._bvDrag;
+    if (!drag || e.pointerId !== drag.pointer) return;
+    [drag.px, drag.py] = [e.clientX, e.clientY];
+    if (!drag.active) {
+      const far = Math.hypot(drag.px - drag.x, drag.py - drag.y);
+      // a touch that moves before it was held is a swipe: the page scrolls
+      if (drag.touch) return far > 10 && this._bvDragEnd(false);
+      if (far < 6) return;
+      this._bvDragActivate();
+    }
+    e.preventDefault();
+    this._bvDragOver();
+  },
+
+  _bvDragActivate() {
+    const drag = this._bvDrag;
+    const view = drag?.src.closest(".bv-cabview");
+    if (!drag || drag.active || !view) return;
+    drag.active = true;
+    drag.view = view;
+    drag.ghost = document.createElement("div");
+    drag.ghost.className = "bv-ghost";
+    view.appendChild(drag.ghost);
+    view.classList.add("bv-dragging");
+    drag.src.classList.add("bv-dragsrc");
+    if (drag.touch) navigator.vibrate?.(15);
+    drag.scroller = this._bvScroller(view);
+    const tick = () => {
+      this._bvDragScroll();
+      drag.raf = requestAnimationFrame(tick);
+    };
+    drag.raf = requestAnimationFrame(tick);
+    this._bvDragOver();
+  },
+
+  _bvScroller(el) {
+    // the box the page scrolls in: the panel's own, else the document
+    for (let at = el; at; at = at.parentElement ?? at.getRootNode?.().host) {
+      const style = getComputedStyle(at);
+      if (/(auto|scroll)/.test(style.overflowY) && at.scrollHeight > at.clientHeight) return at;
+    }
+    return document.scrollingElement;
+  },
+
+  _bvDragScroll() {
+    // near the edge of the page (or of a rail wider than the screen) it scrolls on by itself
+    const drag = this._bvDrag;
+    if (!drag?.active) return;
+    const edge = 48;
+    const speed = (d) => (d < edge ? Math.ceil((edge - d) / 4) : 0);
+    const box = drag.scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : drag.scroller.getBoundingClientRect();
+    const dy = speed(drag.py - Math.max(box.top, 0)) ? -speed(drag.py - Math.max(box.top, 0)) : speed(Math.min(box.bottom, innerHeight) - drag.py);
+    let moved = false;
+    if (dy) {
+      const before = drag.scroller.scrollTop;
+      drag.scroller.scrollTop += dy;
+      moved = drag.scroller.scrollTop !== before;
+    }
+    const wrap = drag.target?.rail.closest(".bvr-wrap");
+    if (wrap && wrap.scrollWidth > wrap.clientWidth) {
+      const r = wrap.getBoundingClientRect();
+      const dx = speed(drag.px - r.left) ? -speed(drag.px - r.left) : speed(r.right - drag.px);
+      const before = wrap.scrollLeft;
+      if (dx) wrap.scrollLeft += dx;
+      moved = moved || wrap.scrollLeft !== before;
+    }
+    if (moved) this._bvDragOver();
+  },
+
+  _bvDropAt(rail, drag) {
+    // the place under the pointer, the device's middle at the pointer: on whole TE, on ½ TE only
+    // where that fits and the whole TE does not (behind a spacer, say)
+    const v = this._bv();
+    const rowId = rail.closest("[data-bv-rail]")?.dataset.bvRail;
+    const found = v.rows.get(rowId);
+    if (!found) return null;
+    const cols = Math.round(found.row.te * 2);
+    const width = Math.round((drag.te + drag.spacer) * 2);
+    const rect = rail.getBoundingClientRect();
+    const at = ((drag.px - rect.left) / rect.width) * cols - width / 2;
+    const clamp = (n) => Math.max(0, Math.min(cols - width, n));
+    const others = v.data.modules.filter((o) => o.id !== drag.id && o.row === rowId && o.slot != null);
+    const check = (first) => {
+      const start = 1 + first / 2;
+      const end = start + drag.te + drag.spacer;
+      if (width > cols) return { first, problem: "row_full" };
+      const hit = others.some((o) => start < o.slot + this._bvTe(v, o) && o.slot - (o.spacer_before ? 0.5 : 0) < end);
+      return { first, problem: hit ? "overlap" : null };
+    };
+    // whole TE for the device itself: its spacer sits in the half before
+    const lead = Math.round(drag.spacer * 2);
+    const whole = check(clamp(2 * Math.round((at + lead) / 2) - lead));
+    const half = check(clamp(Math.round(at)));
+    const pick = whole.problem && !half.problem ? half : whole;
+    const slot = 1 + pick.first / 2 + drag.spacer;
+    const m = v.byId.get(drag.id);
+    return { rail, row: rowId, slot, cab: found.cab, rowName: found.row.name, col: pick.first + 1, span: Math.min(width, cols), problem: pick.problem, same: m?.row === rowId && m?.slot === slot };
+  },
+
+  _bvDragOver() {
+    const drag = this._bvDrag;
+    if (!drag?.active) return;
+    const B = this._t.inst.busv;
+    const rail = this.shadowRoot.elementFromPoint(drag.px, drag.py)?.closest(".bvr-rail");
+    const target = rail ? this._bvDropAt(rail, drag) : null;
+    drag.target = target;
+    this.shadowRoot.querySelectorAll("#installation .bvr-drop").forEach((el) => el.remove());
+    if (target) {
+      const mark = document.createElement("div");
+      mark.className = `bvr-drop${target.problem ? " bad" : ""}`;
+      mark.style.gridColumn = `${target.col} / span ${target.span}`;
+      target.rail.appendChild(mark);
+    }
+    const where = target ? `${target.cab.name} · ${target.rowName} · ${B.slot} ${fmtNum(target.slot)}` : B.dropOnRow;
+    drag.ghost.className = `bv-ghost${target ? (target.problem ? " bad" : " ok") : ""}`;
+    drag.ghost.innerHTML = `${esc(drag.label)}<span>${esc(target?.problem ? B.errors[target.problem] : where)}</span>`;
+    drag.ghost.style.transform = `translate(${Math.min(drag.px + 14, innerWidth - drag.ghost.offsetWidth - 8)}px, ${drag.py + 14}px)`;
+  },
+
+  async _bvDragEnd(drop) {
+    const drag = this._bvDrag;
+    if (!drag) return;
+    drag.off();
+    this._bvDrag = null;
+    drag.ghost?.remove();
+    drag.view?.classList.remove("bv-dragging");
+    drag.src.classList.remove("bv-dragsrc");
+    this.shadowRoot.querySelectorAll("#installation .bvr-drop").forEach((el) => el.remove());
+    if (!drag.active) return;
+    // the click that ends a drag does not open the device
+    const swallow = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    this.shadowRoot.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => this.shadowRoot.removeEventListener("click", swallow, { capture: true }), 0);
+    const target = drag.target;
+    if (!drop || !target || target.same) return;
+    const state = this._in.bus;
+    state.cabinet = target.cab.id;
+    if (target.problem) {
+      state.error = this._t.inst.busv.errors[target.problem];
+      this._renderInstallation();
+      return;
+    }
+    const m = this._bv().byId.get(drag.id);
+    if (!m) return;
+    const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "module", item: { ...m, row: target.row, slot: target.slot } });
+    if (!result) return;
+    state.hl = drag.id;
+    await this._bvReload();
+    setTimeout(() => {
+      if (state.hl === drag.id) {
+        state.hl = "";
+        this.shadowRoot.querySelectorAll("#installation .bvr-tile.hl").forEach((el) => el.classList.remove("hl"));
+      }
+    }, 1600);
   },
 };
