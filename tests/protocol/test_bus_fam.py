@@ -213,7 +213,9 @@ async def test_a_device_that_stops_answering_rows_is_marked() -> None:
         bus.request,
         with_senders=True,
         on_devices=listed.append,
-        sender_progress=lambda *step: steps.append(step),
+        sender_progress=lambda index, readable, senders: steps.append(
+            (readable[index - 1], index, len(readable))
+        ),
     )
     assert [d.address for d in listed[0].devices] == [1, 7, 9] and not listed[0].senders
     assert steps == [(1, 1, 2), (7, 2, 2)]

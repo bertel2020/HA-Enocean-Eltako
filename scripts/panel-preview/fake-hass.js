@@ -46,8 +46,10 @@ const device = (o) => ({ signal: null, follows: [], category: "lighting", group:
 
 // ?fam14 shows "Read from the FAM14"; what it "reads" is made up
 const famRead = () => ({ b1: { time: Date.now() / 1000 - 3, base_id: "FF-9A-1C-80", version: "1.1", silent: 0, devices: [
-  { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5", module: "m_fsr", senders_complete: true, senders: [{ id: "FF-00-11-81", key: 0, function: 51, channels: 1, name: "Licht Diele", profile: "central" }, { id: "00-00-00-11", key: 5, function: 3, channels: 6 }] },
-  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1", matches: [{ n: 1, entry_id: "gw1", device_key: "sub2", name: "Dimmer Flur", taught: false }], senders_complete: true, senders: [] },
+  { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5", module: "m_fsr", senders_complete: true, senders_open: true,
+    matches: [{ n: 1, entry_id: "gw1", device_key: "05-00-00-01", name: "Licht Diele", taught: true, sends: ["FF-00-11-81"] }],
+    senders: [{ id: "FF-00-11-81", key: 0, function: 51, channels: 1, name: "Licht Diele", profile: "central" }, { id: "00-8B-4E-40", key: 5, function: 2, channels: 1 }, { id: "00-00-01-62", key: 0, function: 24, channels: 3 }, { id: "01-01-3C-01", key: 0, function: 2, channels: 4, name: "Taster Tür", own: true }] },
+  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1", matches: [{ n: 1, entry_id: "gw1", device_key: "sub2", name: "Dimmer Flur", taught: false, sends: ["FF-00-11-8A"] }], senders_complete: true, senders: [{ id: "01-02-77-10", key: 0, function: 1, channels: 24 }] },
   { address: 90, channels: 1, model: "", code: "99990000", version: "0.0" },
 ] } });
 
@@ -129,6 +131,13 @@ export function fakeHass(params = new URLSearchParams()) {
           // reading through the FAM14: a progress event, then a made-up device list
           sent.push(msg);
           setTimeout(() => callback({ type: "progress", address: 12, found: 3 }), 5);
+          // ?slow stays at the senders, to look at the progress
+          if (msg.senders) setTimeout(() => {
+            bus.fam14 = famRead();
+            callback({ type: "devices", installation: bus.installation, checks: bus.checks, fam14: JSON.parse(JSON.stringify(bus.fam14, (k, v) => (k === "senders" ? undefined : v))), fam14_gateways: { b1: "gw1" } });
+            callback({ type: "progress", phase: "senders", address: 40, index: 2, total: 2, done: { 1: 4 }, pending: [] });
+          }, 40);
+          if (params.has("slow")) return Promise.resolve(() => {});
           setTimeout(() => {
             bus.fam14 = famRead();
             callback({ type: "done", installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" } });
@@ -144,7 +153,16 @@ export function fakeHass(params = new URLSearchParams()) {
       sent.push(msg);
       switch (msg.type) {
         case "enocean_eltako/installation/document_fam14":
-          return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" }, result: { added: 1, completed: 0, documented: 1, skipped: [{ address: 90, reason: "places" }] } };
+          {
+            const module = bus.installation.modules.find((m) => m.id === "m_fsr");
+            const read = bus.fam14.b1.devices[0];
+            Object.assign(module, { taught: read.senders.map(({ id, function: f, channels }) => ({ id, function: f, channels })), taught_complete: true, taught_date: "2026-12-21" });
+            read.senders_open = false;
+          }
+          return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" }, sender_names: { "FF-00-11-81": { name: "Licht Diele", profile: "central" } }, result: { added: 1, completed: 0, documented: 1, senders: 1, skipped: [{ address: 90, reason: "places" }] } };
+        case "enocean_eltako/installation/name_sender":
+          for (const d of bus.fam14.b1.devices) for (const x of d.senders ?? []) if (x.id === msg.sender_id) Object.assign(x, { name: msg.name || undefined, own: Boolean(msg.name) });
+          return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" }, sender_names: msg.name ? { [msg.sender_id]: { name: msg.name, own: true } } : {} };
         case "enocean_eltako/gateways":
           return gateways;
         case "enocean_eltako/device_details": {

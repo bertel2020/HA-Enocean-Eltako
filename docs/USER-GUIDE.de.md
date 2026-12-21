@@ -140,16 +140,27 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 3. **Anlage → Geräte → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
    wählen.
 
-**Eingelernte Sender.** Mit dem Häkchen **Auch die eingelernten Sender lesen** liest Home Assistant
-zusätzlich den Speicher der Aktoren. Unter jedem Gerät steht dann aufklappbar, welche Sender-IDs mit
-welcher Funktion für welche Kanäle eingelernt sind. Ist keine der IDs, mit denen Home Assistant
-ein Gerät schaltet, in dessen Kanal eingelernt, wird das angezeigt. Der Bus ist dabei deutlich länger
-gesperrt (bei einem großen Bus einige Minuten); Befehle, die länger als 30 Sekunden
-zurückgehalten wurden, werden nicht mehr gesendet (mit einer Warnung im Protokoll); jüngere folgen
-nach dem Lesen. Nur die Befehle des Thermostaten werden immer nachgeholt. Die Geräteliste bleibt auch erhalten, wenn du beim Lesen
-der Sender abbrichst. Gelesen werden FSR14 (alle Varianten), F4SR14-LED,
-FSB14, FUD14, FUD14/800W, FMZ14 und FAE14SSR; bei anderen Typen ist der Speicheraufbau nicht bekannt.
-Beantwortet ein Gerät eine Speicherzeile nicht, ist seine Liste als unvollständig markiert.
+**Eingelernte Sender.** Mit dem zweiten Häkchen liest Home Assistant auch, welche Sender in den
+Aktoren eingelernt sind (FSR14, F4SR14-LED, FSB14, FUD14, FMZ14, FAE14SSR; nach öffentlichen
+Quellen, nicht an Geräten geprüft). Während des Lesens zeigen drei Schritte und ein Balken, wie weit
+es ist, mit geschätzter Restzeit; in der Liste steht je Gerät „wartet“, „wird gelesen“ oder die Zahl
+der Sender. Danach erscheint die Übersicht **Eingelernte Sender**:
+
+- **Kennzahlen:** an wie vielen Kanälen Home Assistant eingelernt ist, wie viele fehlen, wie viele
+  Funksender und Sender am Bus es gibt.
+- **Nach Gerät:** je Kanal, wer ihn schaltet. Ist keine der IDs, mit denen Home Assistant ein Gerät
+  schaltet, in dessen Kanal eingelernt, steht das dort.
+- **Nach Sender:** jeder Sender einmal, mit allem, was er schaltet. Sendern, die Home Assistant
+  nicht kennt, kannst du hier einen Namen geben; er gilt überall, wo diese ID vorkommt.
+
+**Dokumentieren** schreibt die gelesenen Sender an die Geräte der Dokumentation. Sie stehen dann
+beim Gerät unter **Im Aktor eingelernt** und im Ausdruck. Ein neues Lesen ändert sie erst, wenn du
+wieder dokumentierst; eine unvollständige Liste ersetzt dabei keine vollständige.
+
+Mit den Sendern ist der Bus deutlich länger gesperrt (bei einem großen Bus einige Minuten). Befehle,
+die länger als 30 Sekunden zurückgehalten wurden, werden nicht mehr gesendet (mit einer Warnung im
+Protokoll); jüngere folgen nach dem Lesen. Nur die Befehle des Thermostaten werden immer nachgeholt.
+Die Geräteliste bleibt auch erhalten, wenn du beim Lesen der Sender abbrichst.
 
 Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück, bis das Lesen beendet ist: seine Bus-Gruppe, die Gateways, die als Zugang zum Bus dokumentiert sind oder ein Gerät mit einer ID dieses Busses haben, und Funk-Gateways, die bei keinem Bus eingetragen sind. Gateways anderer Busse senden weiter. Geschrieben wird nichts. Ein
 Abbruch gibt den Bus frei. Reißt die Verbindung zum FAM14 dabei ab, wird die Freigabe bei der

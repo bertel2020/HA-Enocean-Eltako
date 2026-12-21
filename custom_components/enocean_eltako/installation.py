@@ -21,6 +21,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .bus_devices import ADDRESSES, BUS_TYPES, is_bus_model
@@ -46,6 +47,7 @@ from .installation_data import (
     normalize,
     remove_module,
     rows_by_id,
+    set_taught,
     supply_values,
     sync_manual,
     sync_supplies,
@@ -56,7 +58,7 @@ from .protocol.bus.observe import Heard, answers, base_candidates
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
 
-STORAGE_VERSION = 2  # 2: the FBA14 bus couplers name each other
+STORAGE_VERSION = 3  # 2: the FBA14 bus couplers name each other; 3: taught-in senders
 STORAGE_KEY = f"{DOMAIN}.installation"
 # the last reading through a FAM14 per bus: what was read, not what the user documents
 FAM14_STORAGE_KEY = f"{DOMAIN}.fam14"
@@ -319,6 +321,11 @@ class Installation:
         if old is not None:
             # what the panel does not edit stays: where it came from in the notes
             module |= {k: old[k] for k in ("origin", "supply_id", "placeholder")}
+            # what was read from the actuator goes with its address
+            if module["first_address"] == old["first_address"]:
+                module |= {k: old[k] for k in ("taught", "taught_complete", "taught_date")}
+            else:
+                module |= {"taught": [], "taught_complete": False, "taught_date": ""}
             if module["type"] != old["type"] or module["row"]:
                 module["placeholder"] = False
             self.data["modules"][self.data["modules"].index(old)] = module
@@ -480,6 +487,7 @@ class Installation:
             "observed": self.observed,
             "fam14": self.fam14(),
             "fam14_gateways": self.fam14_gateways(),
+            "sender_names": self.sender_names(),
         }
 
     # ---- reading the bus through the FAM14 ------------------------------------------------------
@@ -521,10 +529,32 @@ class Installation:
             for base in bases
         )
 
+    def sender_names(self) -> dict[str, dict[str, Any]]:
+        """Who the written down and the read senders are."""
+        ids = {s["id"] for m in self.data["modules"] for s in m["taught"]}
+        ids |= {
+            s["id"]
+            for reading in self.fam14_read.values()
+            for d in reading["devices"]
+            for s in d.get("senders", ())
+        }
+        names = self._sender_names(self._devices_by_id())
+        return {i: names[i] for i in sorted(ids & names.keys())}
+
+    def name_sender(self, sender_id: str, name: str) -> None:
+        """A name for a sender Home Assistant does not know; an empty one takes it away."""
+        names = {**self.data["sender_names"], sender_id: name}
+        self.data["sender_names"] = normalize({"sender_names": names})["sender_names"]
+        self._save()
+
     def _sender_names(self, by_id: dict[int, tuple[str, Any, str]]) -> dict[str, dict[str, Any]]:
         """Sender ID -> who it is: a sender ID Home Assistant sends from (name of the device and
-        its profile), else a device of this ID."""
+        its profile), else a device of this ID, else the name written down for it."""
         names: dict[str, dict[str, Any]] = {
+            sender_id: {"name": name, "own": True}
+            for sender_id, name in self.data["sender_names"].items()
+        }
+        names |= {
             format_id(radio_id): {"name": device.subentry.title}
             for radio_id, (_, device, _) in by_id.items()
         }
@@ -554,8 +584,10 @@ class Installation:
                     if (hit := by_id.get(base + device["address"] + n - 1)) is not None:
                         entry_id, found, key = hit
                         match = {"n": n, "entry_id": entry_id, "device_key": key}
-                        matches.append({**match, "name": found.subentry.title})
                         sends = {format_id(s) for s in found.senders.values()}
+                        matches.append(
+                            {**match, "name": found.subentry.title, "sends": sorted(sends)}
+                        )
                         # only a complete list can say that something is missing
                         if sends and device.get("senders_complete"):
                             # one channel needs no mask (a dimmer keeps its ramp speed
@@ -571,6 +603,12 @@ class Installation:
                 extra: dict[str, Any] = {"matches": matches, "module": at["id"] if at else None}
                 if "senders" in device:
                     extra["senders"] = [{**s, **names.get(s["id"], {})} for s in device["senders"]]
+                    # what documenting would change of a module that is there already
+                    extra["senders_open"] = bool(
+                        at
+                        and at["first_address"] == device["address"]
+                        and set_taught(copy.copy(at), device, "0000-00-00")
+                    )
                 devices.append({**device, **extra})
             readings[bus_id] = {**reading, "devices": devices}
         return readings
@@ -591,7 +629,14 @@ class Installation:
                     match["power"] = have["bus_power"]
         before = copy.deepcopy(self.data)
         result = document_inventory(self.data, bus_id, reading["devices"])
-        if result["added"] or result["completed"]:
+        result["senders"] = 0
+        if "other_bus" not in result:
+            date = dt_util.now().date().isoformat()
+            for device in reading["devices"]:
+                module = module_at(self.data, bus_id, device["address"], device["channels"])
+                if module is not None and module["first_address"] == device["address"]:
+                    result["senders"] += set_taught(module, device, date)
+        if result["added"] or result["completed"] or result["senders"]:
             self._commit(before, delete_manual=False)
         return result
 

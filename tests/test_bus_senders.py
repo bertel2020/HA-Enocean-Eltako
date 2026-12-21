@@ -574,6 +574,34 @@ async def test_what_was_read_is_matched_kept_and_documented(
         modules[7]["id"],
     ]
 
+    # documenting writes the senders to the modules, once
+    assert installation.fam14()[bus_id]["devices"][0]["senders_open"] is True
+    await client.send_json({"id": 8, "type": command, "bus_id": bus_id})
+    result = (await client.receive_json())["result"]
+    assert result["result"]["senders"] == 2  # the FSB14 has none, which is written down too
+    written = {m["first_address"]: m for m in result["installation"]["modules"]}
+    assert [s["id"] for s in written[1]["taught"]][0] == "00-00-17-3B"
+    assert written[1]["taught_complete"] and written[1]["taught_date"]
+    assert not result["fam14"][bus_id]["devices"][0]["senders_open"]
+
+    # a name for a sender Home Assistant does not know, and away again
+    name = {"type": "enocean_eltako/installation/name_sender", "sender_id": "00-00-17-3B"}
+    await client.send_json({"id": 9, **name, "name": " Taster Flur "})
+    named = (await client.receive_json())["result"]
+    assert named["sender_names"]["00-00-17-3B"] == {"name": "Taster Flur", "own": True}
+    assert named["fam14"][bus_id]["devices"][0]["senders"][0]["name"] == "Taster Flur"
+    await client.send_json({"id": 10, **name, "name": ""})
+    assert (await client.receive_json())["result"]["installation"]["sender_names"] == {}
+
+    # an edit in the panel keeps what was read; another address does not have it
+    module = dict(written[1], taught=[], name="Verteiler")
+    changed, reason = installation.set_module(module)
+    assert changed is not None and len(changed["taught"]) == 2, reason
+    changed, reason = installation.set_module(dict(changed, first_address=20))
+    assert changed is not None and changed["taught"] == [], reason
+    changed, reason = installation.set_module(dict(changed, first_address=1))
+    assert changed is not None, reason
+
     # the reading outlives a restart, and goes with its bus
     await installation._fam14_store.async_save(installation.fam14_read)
     assert bus_id in hass_storage[FAM14_STORAGE_KEY]["data"]

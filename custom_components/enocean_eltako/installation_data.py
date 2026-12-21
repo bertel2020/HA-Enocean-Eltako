@@ -42,12 +42,17 @@ BUS_FIELDS = ("bus_address", "feedback_id", "bus_power")
 MIRROR_FIELDS = (*BUS_FIELDS, "location")
 
 
+MAX_TAUGHT = 160  # sender rows of one actuator
+MAX_SENDER_NAMES = 1000
+_SENDER_ID = re.compile(r"[0-9A-F]{2}(-[0-9A-F]{2}){3}")
+
+
 def new_id() -> str:
     return uuid.uuid4().hex[:8]
 
 
 def empty() -> dict[str, Any]:
-    return {"buses": [], "cabinets": [], "modules": []}
+    return {"buses": [], "cabinets": [], "modules": [], "sender_names": {}}
 
 
 def watts(text: str | None) -> float | None:
@@ -170,6 +175,45 @@ def _length(value: Any) -> float | None:
     return length if length is None or 0 <= length <= 1000 else None
 
 
+def _clean_taught(raw: Any) -> list[dict[str, Any]]:
+    """The senders taught into an actuator, as read through the FAM14."""
+    result = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict) or not _SENDER_ID.fullmatch(str(item.get("id"))):
+            continue
+        try:
+            function, channels = int(item["function"]), int(item["channels"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        result.append({"id": item["id"], "function": function & 0xFF, "channels": channels & 0xFF})
+    return result[:MAX_TAUGHT]
+
+
+def _clean_sender_names(raw: Any) -> dict[str, str]:
+    names = {
+        key: _text(value, TEXT["name"])
+        for key, value in (raw.items() if isinstance(raw, dict) else ())
+        if _SENDER_ID.fullmatch(str(key))
+    }
+    return dict(list((k, v) for k, v in names.items() if v)[:MAX_SENDER_NAMES])
+
+
+def set_taught(module: dict[str, Any], device: dict[str, Any], date: str) -> bool:
+    """Write down what was read from a module's actuator; whether that changed something. An
+    incomplete reading never replaces a complete list."""
+    if "senders" not in device:
+        return False
+    complete = bool(device.get("senders_complete"))
+    if not complete and module.get("taught_complete"):
+        return False
+    taught = _clean_taught(device["senders"])
+    if module.get("taught") == taught and module.get("taught_complete") == complete:
+        if module.get("taught_date"):
+            return False
+    module.update(taught=taught, taught_complete=complete, taught_date=date)
+    return True
+
+
 def _clean_module(raw: Any) -> dict[str, Any] | None:
     if not isinstance(raw, dict) or not raw.get("id"):
         return None
@@ -221,6 +265,11 @@ def _clean_module(raw: Any) -> dict[str, Any] | None:
         "peer": _text(raw.get("peer"), 32) or None,
         "peer_length_m": _length(raw.get("peer_length_m")),
         "channels": sorted(channels.values(), key=lambda c: c["n"]),
+        "taught": _clean_taught(raw.get("taught")),
+        "taught_complete": bool(raw.get("taught_complete")),
+        "taught_date": _text(raw.get("taught_date"), 10)
+        if _DATE.fullmatch(_text(raw.get("taught_date"), 10))
+        else "",
     }
 
 
@@ -299,7 +348,12 @@ def normalize(raw: Any) -> dict[str, Any]:
     for bus in buses:
         if bus["master"] not in module_ids:
             bus["master"] = None
-    return {"buses": buses, "cabinets": cabinets, "modules": modules}
+    return {
+        "buses": buses,
+        "cabinets": cabinets,
+        "modules": modules,
+        "sender_names": _clean_sender_names(raw.get("sender_names")),
+    }
 
 
 def _keep_couplings(modules: list[dict[str, Any]]) -> None:

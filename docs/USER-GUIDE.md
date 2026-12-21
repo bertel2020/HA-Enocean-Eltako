@@ -132,15 +132,27 @@ devices on the bus (address, number of channels, type, version).
 3. Open **Installation → Devices → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
 
-**Taught-in senders.** With **Also read the taught-in senders** ticked, Home Assistant also reads the
-memory of the actuators. Below each device you can then unfold which sender IDs are taught in, with
-which function, for which channels. When none of the IDs Home Assistant switches a
-device with is taught into its channel, that is shown. The bus stays locked much longer (some minutes
-on a large bus); commands held back for more than 30 seconds are not sent any more (with a warning in the log);
-younger ones follow after the reading. Only the thermostat's commands are always delivered. The
-device list is kept also when you stop while the senders are read. Read are FSR14 (all variants), F4SR14-LED, FSB14, FUD14, FUD14/800W, FMZ14 and FAE14SSR; the
-memory layout of other types is not known. A device that leaves a memory row unanswered has its list
-marked as incomplete.
+**Taught-in senders.** With the second box ticked, Home Assistant also reads which senders are
+taught into the actuators (FSR14, F4SR14-LED, FSB14, FUD14, FMZ14, FAE14SSR; layout from public
+sources, not checked with devices). While it reads, three steps and a bar show how far it is, with
+an estimate of the time left; each device in the list says "waiting", "being read" or its number of
+senders. Then the overview **Taught-in senders** appears:
+
+- **Figures:** on how many channels Home Assistant is taught in, how many are missing, how many
+  radio senders and senders on the bus there are.
+- **By device:** for each channel, who switches it. When none of the IDs Home Assistant switches a
+  device with is taught into its channel, that is shown there.
+- **By sender:** each sender once, with everything it switches. A sender Home Assistant does not
+  know can be named here; the name holds wherever that ID appears.
+
+**Documenting** writes the senders read to the devices of the documentation. They are then listed
+with the device under **Taught into the actuator** and in the printout. A new reading changes them
+only when you document again; an incomplete list never replaces a complete one.
+
+With the senders the bus stays locked much longer (some minutes on a large bus). Commands held back
+for more than 30 seconds are not sent any more (with a warning in the log); younger ones follow after
+the reading. Only the thermostat's commands are always delivered. The device list is kept also when
+you stop while the senders are read.
 
 While it reads, the bus is locked: no radio command is executed, and the gateways of this bus hold their commands back until the reading has ended: its bus group, the gateways documented as an access of the bus or having a device with an ID of this bus, and radio gateways entered at no bus. Gateways of other buses keep sending. Nothing is written to the bus. Stopping
 the reading unlocks the bus. If the connection to the FAM14 is lost meanwhile, the unlock is sent

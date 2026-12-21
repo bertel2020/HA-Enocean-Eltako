@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from .. import esp2
@@ -50,7 +50,8 @@ Request = Callable[
     [bytes, Callable[[esp2.Esp2Frame], bool], float], Awaitable["esp2.Esp2Frame | None"]
 ]
 Progress = Callable[[int, int], None]  # address asked, devices found so far
-SenderProgress = Callable[[int, int, int], None]  # address read, its number, of how many
+# number of the device read now (from 1), the addresses to read, the senders read so far
+SenderProgress = Callable[[int, Sequence[int], Mapping[int, "tuple[Sender, ...]"]], None]
 
 # The second byte of the model is the Eltako type code; the first one is not needed to tell the
 # type. (type code, addresses or None for any) -> type name. Only technical facts: codes of the
@@ -366,7 +367,7 @@ async def read_bus(
         incomplete: set[int] = set()
         for index, (device, first) in enumerate(readable, 1):
             if sender_progress is not None:
-                sender_progress(device.address, index, len(readable))
+                sender_progress(index, [d.address for d, _ in readable], senders)
             senders[device.address], complete = await _read_senders(request, device, first)
             if not complete:
                 incomplete.add(device.address)

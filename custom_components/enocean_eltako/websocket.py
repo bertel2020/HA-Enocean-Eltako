@@ -134,6 +134,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_installation_listen)
     websocket_api.async_register_command(hass, ws_installation_read_fam14)
     websocket_api.async_register_command(hass, ws_installation_document_fam14)
+    websocket_api.async_register_command(hass, ws_installation_name_sender)
     async_setup_takeover_websocket(hass)
 
 
@@ -1570,6 +1571,24 @@ async def ws_installation_document_fam14(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): "enocean_eltako/installation/name_sender",
+        vol.Required("sender_id"): vol.Match(r"^[0-9A-F]{2}(-[0-9A-F]{2}){3}$"),
+        vol.Required("name"): vol.All(str, vol.Length(max=80)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_installation_name_sender(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """A name for a taught-in sender Home Assistant does not know."""
+    installation = await async_get_installation(hass)
+    installation.name_sender(msg["sender_id"], msg["name"].strip())
+    connection.send_result(msg["id"], installation.payload())
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): "enocean_eltako/installation/move",
         vol.Required("module_id"): vol.All(str, vol.Length(min=1, max=32)),
         vol.Required("direction"): vol.In([-1, 1]),
@@ -1756,13 +1775,15 @@ async def ws_installation_read_fam14(
                     on_unlock_failed=lambda: hub.locked_buses.add(entry.entry_id),
                     with_senders=msg["senders"],
                     on_devices=keep,
-                    sender_progress=lambda address, index, total: send(
+                    sender_progress=lambda index, readable, senders: send(
                         {
                             "type": "progress",
                             "phase": "senders",
-                            "address": address,
+                            "address": readable[index - 1],
                             "index": index,
-                            "total": total,
+                            "total": len(readable),
+                            "done": {str(address): len(rows) for address, rows in senders.items()},
+                            "pending": list(readable[index:]),
                         }
                     ),
                 )
