@@ -229,6 +229,20 @@ async def test_a_device_that_stops_answering_rows_is_marked() -> None:
     assert 7 in inventory.senders  # the next device is still read
 
 
+async def test_a_silent_row_before_the_senders_does_not_lose_them() -> None:
+    bus = FakeBus()
+    bus.memory[1, 8] = _entry(0xFFB74481, 0, 51, 1)
+    bus.dead_rows.add((1, 2))
+
+    inventory = await fam.read_bus(bus.request, with_senders=True)
+
+    assert inventory.senders[1] == (fam.Sender(8, 0xFFB74481, 0, 51, 1),)
+    assert not inventory.incomplete
+    # rows 0 and 1, row 2 again and again, then on from the first sender row
+    rows = [f.sender & 0xFF for f in bus.requests if f.org == esp2.BUS_MEMORY and f.status == 1]
+    assert rows[: 2 + fam.ATTEMPTS + 1] == [0, 1, *[2] * fam.ATTEMPTS, 8]
+
+
 async def test_an_fmz14_is_read_only_up_to_its_last_sender_row() -> None:
     bus = FakeBus()
     bus.devices = {1: (1, 127, 0x08, bytes((0x04, 0x0E, 0x10, 0x00)))}

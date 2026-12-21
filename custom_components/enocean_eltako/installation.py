@@ -846,6 +846,7 @@ class Installation:
         self._fam14_store.async_delay_save(lambda: self.fam14_read, SAVE_DELAY)
 
     def record_fam14(self, bus_id: str, inventory: Inventory) -> None:
+        self.fam14_memory.pop(bus_id, None)  # never older than the reading shown
         if inventory.memory:  # the raw rows are for diagnostics only and not stored
             self.fam14_memory[bus_id] = {
                 str(d.address): {

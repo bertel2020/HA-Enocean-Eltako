@@ -20,12 +20,22 @@ TELEGRAMS = 100
 TO_REDACT = {CONF_HOST}
 
 
+def _bus_memory(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
+    """The memory rows of the last reading of the buses this gateway reaches."""
+    if (installation := hass.data.get(DATA_INSTALLATION)) is None:
+        return {}
+    return {
+        bus_id: rows
+        for bus_id, rows in installation.fam14_memory.items()
+        if entry_id in (installation.access(bus_id) or {})
+    }
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
 ) -> dict[str, Any]:
     runtime = entry.runtime_data
     connection = runtime.gateway.connection
-    installation = hass.data.get(DATA_INSTALLATION)
     return {
         "entry": {
             "title": entry.title,
@@ -73,7 +83,7 @@ async def async_get_config_entry_diagnostics(
             }
             for d in runtime.devices.values()
         ],
-        # what the last reading through a FAM14 found in the actuator memories
-        "bus_memory": installation.fam14_memory if installation else {},
+        # what the last reading through a FAM14 of this gateway's bus found in the actuator memories
+        "bus_memory": _bus_memory(hass, entry.entry_id),
         "telegrams": [e.as_dict() for e in runtime.hub.monitor.history(entry.entry_id, TELEGRAMS)],
     }

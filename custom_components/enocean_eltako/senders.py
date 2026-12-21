@@ -42,9 +42,12 @@ class SenderStore:
     def __init__(self, hass: HomeAssistant, key: str, pool: SenderPool) -> None:
         self.pool = pool
         self._store = _store(hass, key)
+        self.new = False  # nothing was stored for this pool yet
 
     async def async_load(self) -> None:
-        if (data := await self._store.async_load()) is not None:
+        data = await self._store.async_load()
+        self.new = data is None
+        if data is not None:
             self.pool.load(data)
 
     async def async_save(self) -> None:

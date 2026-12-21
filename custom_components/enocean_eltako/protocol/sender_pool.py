@@ -4,7 +4,7 @@ Radio gateways send only from base ID + 1...127 (TCM limit; the base ID itself i
 handed out). Bus groups use a freely chosen
 range, default 00-00-B0-00 ... 00-00-B0-7F, entered into the actuators with PCT14.
 A released ID stays blocked until its teach-out is confirmed, so it cannot be handed to a new
-device while an old actuator still reacts to it.
+device while an old actuator still reacts to it. The device that had it may take it back.
 """
 
 from __future__ import annotations
@@ -98,7 +98,8 @@ class SenderPool:
         if sender not in self:
             raise SenderIdError(sender, "out_of_range")
         current = self._allocations.get(sender)
-        if current is not None and current.state is SenderState.BLOCKED:
+        # a blocked ID goes back to the device that had it: its actuator still knows it
+        if current is not None and current.state is SenderState.BLOCKED and current.owner != owner:
             raise SenderIdError(sender, "blocked")
         if (current is not None and current.owner != owner) or (
             current is None and self._taken_elsewhere(sender)

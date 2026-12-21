@@ -43,6 +43,9 @@ def test_released_id_stays_blocked_until_teach_out() -> None:
     assert pool.allocate("new") == BASE + 1
     with pytest.raises(SenderIdError, match="blocked"):
         pool.assign(sender, "new")
+    pool.assign(sender, "cover")  # the same device again: its actuator still knows the ID
+    assert pool.get(sender).state is SenderState.ASSIGNED
+    pool.release(sender)
     pool.confirm_teach_out(sender)
     assert pool.next_free() == sender
 

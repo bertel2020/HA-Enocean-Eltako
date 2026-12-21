@@ -398,8 +398,10 @@ def restore_access(data: dict[str, Any], old: str, entry_id: str, group: str | N
         data["retired"].remove(item)
         if (bus := buses.get(item["bus_id"])) is None:
             continue
+        # a gateway still wired to the bus keeps the bus's group
+        shared = any(a["via"] == "wired" for a in bus["access"])
         bus["access"].append({"entry_id": entry_id, "via": item["via"]})
-        if group:
+        if group and not shared:
             bus["bus_group"] = group
     for module in data["modules"]:
         if module["origin"] == old:

@@ -13,7 +13,7 @@
 
 ### Behoben
 
-- Ein entferntes und neu angelegtes Gateway (gleiche Base-ID und gleicher Typ) bekommt seinen Bus
+- Ein neu angelegtes Gerät darf seine eigene gesperrte Sender-ID zurückbekommen. Das Auslesen über\n  den FAM14 behält die Sender, wenn eine Zeile davor unbeantwortet bleibt, und die Diagnose enthält\n  nur noch die Speicherzeilen des eigenen Busses aus der letzten Auslesung.\n- Ein entferntes und neu angelegtes Gateway (gleiche Base-ID und gleicher Typ) bekommt seinen Bus
   zurück, samt der damit dokumentierten Kanäle. Ist das nicht eindeutig, ordnest du es wie bisher
   unter **Bus bearbeiten** zu.
 - Das Entfernen des letzten Gateways eines Busses gibt dessen Bus-Sender-IDs nicht mehr frei: Sie

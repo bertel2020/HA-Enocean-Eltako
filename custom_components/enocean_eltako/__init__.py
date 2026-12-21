@@ -351,7 +351,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
         bus = await hub.async_join_bus_group(hass, group_key, member)
         entry.async_on_unload(lambda: hub.leave_bus_group(group_key, entry.entry_id))
         entry.async_on_unload(bus.senders.async_flush)
-        await async_adopt_retired(hass, bus.senders, RETIRED_BUS_KEY)
+        if bus.senders.new:  # a bus group that had its own IDs does not take those of another
+            bus.senders.new = False
+            await bus.senders.async_save()  # HA stopping does not unload: stored right away
+            await async_adopt_retired(hass, bus.senders, RETIRED_BUS_KEY)
 
     entry.runtime_data = GatewayRuntime(hub, gateway, queue, senders, on_demand, bus)
 

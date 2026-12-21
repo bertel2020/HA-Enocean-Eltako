@@ -13,7 +13,7 @@
 
 ### Fixed
 
-- A gateway removed and added again (same base ID and type) gets its bus back, with the channels
+- A device added again may take back its own blocked sender ID. Reading through the FAM14 keeps the\n  senders when a row before them stays unanswered, and the diagnostics hold only the memory rows of\n  the gateway's own bus from the last reading.\n- A gateway removed and added again (same base ID and type) gets its bus back, with the channels
   documented with it. When that is not certain, assign it under **Edit bus** as before.
 - Removing the last gateway of a bus no longer frees its bus sender IDs: they stay blocked until
   the teach-out is confirmed.

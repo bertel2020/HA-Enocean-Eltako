@@ -305,7 +305,8 @@ async def _read_senders(
     memory: dict[int, bytes] = {}
     senders: list[Sender] = []
     last = min(device.memory_rows, _LAST_SENDER_ROWS.get(device.model[1], device.memory_rows))
-    for row in range(last + 1):
+    row = 0
+    while row <= last:
 
         def match(frame: esp2.Esp2Frame, row: int = row) -> bool:
             return (
@@ -314,6 +315,9 @@ async def _read_senders(
 
         answer = await _ask(request, memory_request(device.address, row), match)
         if answer is None:
+            if row < first:  # only kept for diagnostics: go on with the sender rows
+                row = first
+                continue
             # not every further row is waited for: the bus stays locked meanwhile
             return tuple(senders), memory, False
         value = _payload(answer)
@@ -321,6 +325,7 @@ async def _read_senders(
             memory[row] = bytes(value)
         if row >= first and (sender := int.from_bytes(value[:4], "big")):
             senders.append(Sender(row, sender, value[4], value[5], value[6]))
+        row += 1
     return tuple(senders), memory, True
 
 

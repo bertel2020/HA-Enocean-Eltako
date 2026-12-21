@@ -554,7 +554,7 @@ async def test_what_was_read_is_matched_kept_and_documented(
     four, _ = event["fam14"][bus_id]["devices"]
     assert four["senders"] == [{"id": "00-00-17-3B", "key": 5, "function": 3, "channels": 1}]
     assert four["matches"][0]["taught"] is False
-    memory = (await async_get_config_entry_diagnostics(hass, e_fgw))["bus_memory"][bus_id]
+    memory = (await async_get_config_entry_diagnostics(hass, e_fam))["bus_memory"][bus_id]
     assert memory["7"]["rows"] == {"12": "0000990105030100"}
     assert memory["1"]["rows"] == {"8": "0000173B05030100"}
 
@@ -715,6 +715,7 @@ async def test_a_gateway_added_again_gets_its_bus_and_keeps_bus_ids_blocked(
     await hass.async_block_till_done()
     allocation = last.runtime_data.bus.senders.pool.get(B0 + 3)
     assert (allocation.owner, allocation.state) == ("device:05-10-A2-B5:central", "blocked")
+    assert (await async_get_config_entry_diagnostics(hass, last))["bus_memory"] == {}
     await hass.config_entries.async_unload(last.entry_id)
 
 
@@ -747,3 +748,29 @@ async def test_a_bus_is_only_given_back_when_that_is_certain(
     installation.adopt_entry(new)
     access = installation.data["buses"][0]["access"]
     assert access == ([{"entry_id": new.entry_id, "via": "wired"}] if restored else [])
+
+
+async def test_a_bus_shared_with_another_gateway_keeps_its_group(hass: HomeAssistant) -> None:
+    installation = await async_get_installation(hass)
+    installation.data = normalize(_bus_with("fgw"))
+    old = _entry("FAM14", "fam14", "FF-80-80-00", 1, "on_demand")
+    installation.data["buses"][0]["access"].append({"entry_id": old.entry_id, "via": "wired"})
+    installation.remove_entry(old)
+    installation.adopt_entry(
+        MockConfigEntry(domain=DOMAIN, data={**old.data, "bus_group": "other"})
+    )
+    assert len(installation.data["buses"][0]["access"]) == 2
+    assert installation.data["buses"][0]["bus_group"] == "b1"
+
+
+async def test_a_running_bus_does_not_take_the_ids_of_a_removed_one(
+    hass: HomeAssistant, bus, hass_storage
+) -> None:
+    e_fgw, _ = bus
+    key = f"{DOMAIN}.senders.retired_bus"
+    allocations = {"00-00-B0-07": {"owner": "device:x:central", "state": "blocked"}}
+    hass_storage[key] = {"version": 1, "key": key, "data": {"allocations": allocations}}
+    assert await hass.config_entries.async_reload(e_fgw.entry_id)
+    await hass.async_block_till_done()
+    assert e_fgw.runtime_data.bus.senders.pool.get(B0 + 7) is None
+    assert key in hass_storage
