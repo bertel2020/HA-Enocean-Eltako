@@ -5,7 +5,7 @@
 // methods are added to the panel class (this = the panel).
 
 const VERSION = new URL(import.meta.url).search;
-const { ICON, docBus, docTables, esc, foldFree, fromLabel, svg } = await import(`./shared.js${VERSION}`);
+const { ICON, docBus, docTables, esc, foldFree, fromLabel, rockerRole, svg } = await import(`./shared.js${VERSION}`);
 const { BUS_STYLE, busState, busView } = await import(`./bus.js${VERSION}`);
 
 // the typed fields of a device, in table order; installed is a date
@@ -247,7 +247,7 @@ export const INSTALLATION_STYLE = `
   .installation .isubtabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 16px; border-bottom: 1px solid var(--line); }
   .installation .isubtabs .itab { font-size: calc(14px * var(--fs)); font-weight: 500; padding: 0 14px; min-height: 44px; margin: 0 0 -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
   .installation .isubtabs .itab[aria-selected="true"] { background: none; color: var(--accent-hover); border-bottom-color: var(--accent); }
-  .installation section.gw { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); padding: 14px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+  .installation section.gw { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); padding: 14px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; white-space: normal; color: var(--text); }
   .installation .itools .seg { flex-wrap: wrap; max-width: 100%; }
   .installation .lnone { overflow-wrap: anywhere; white-space: normal; }
   .installation .gwhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -340,7 +340,7 @@ export const INSTALLATION_STYLE = `
   .installation .lstate { overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: calc(12px * var(--fs)); }
   .installation table.matrix th, .installation table.matrix td { text-align: center; min-width: 76px; }
   .installation table.matrix th:first-child, .installation table.matrix td:first-child { text-align: left; min-width: 150px; }
-  .installation .mcell { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: calc(11px * var(--fs)); border: 1px solid var(--line); }
+  .installation .mcell { display: inline-block; max-width: 180px; white-space: normal; padding: 2px 8px; border-radius: 6px; font-size: calc(11px * var(--fs)); border: 1px solid var(--line); }
   .installation .mcell.assigned { background: color-mix(in srgb, var(--warn) 20%, transparent); border-color: transparent; }
   .installation .mcell.declared { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   .installation .mcell.entered { background: color-mix(in srgb, var(--ok) 18%, transparent); border-color: transparent; }
@@ -1327,7 +1327,7 @@ export const installation = {
   _instLinkRole(l, model) {
     if (l.source === "assigned") return this._profile(l.role);
     // a link read from the actuator: what its sender does there, by the PCT14 function numbers
-    return l.source === "read" ? l.functions.map((n) => this._bvFunction(model ?? "", n)).join(", ") : l.role;
+    return l.source === "read" ? l.functions.map((n) => this._bvFunction(model ?? "", n)).join(", ") : l.source === "declared" ? rockerRole(l.role, this._t) : l.role;
   },
 
   _instLinkRow(gw, l, model, mode) {
@@ -1450,11 +1450,16 @@ export const installation = {
     const L = this._t.inst.links;
     const senders = model.senders;
     if (!senders.length || !model.actuators.length) return `<div class="none">${esc(L.none)}</div>`;
-    const short = (r) => String(r ?? "").replace(/\s+/g, " ").slice(0, 14) || "·";
-    const head = `<tr><th></th>${senders.map((x) => `<th>${esc(x.kind === "ha" ? `${L.from.ha} ${String(x.id).slice(-2)}` : x.name || x.id)}</th>`).join("")}</tr>`;
+    const plainText = (r) => String(r ?? "").replace(/\s+/g, " ") || "·";
+    const column = (x) => {
+      if (x.kind !== "ha") return x.name || x.id;
+      const n = gw.base_id && x.id ? parseInt(model.plain(x.id), 16) - parseInt(model.plain(gw.base_id), 16) : null;
+      return `${L.from.ha} ${n > 0 && n < 128 ? this._t.inst.senderTag(n) : String(x.id).slice(-2)}`;
+    };
+    const head = `<tr><th></th>${senders.map((x) => `<th>${esc(column(x))}</th>`).join("")}</tr>`;
     const rows = model.actuators.map((a) => `<tr><td>${a.device ? `<a data-in-goto="${esc(a.device.key)}">${esc(a.name)}</a>` : esc(a.name)}</td>${senders.map((x) => {
       const l = a.links.find((y) => (y.from_id ? model.plain(y.from_id) : `name|${y.from_name}`) === x.key);
-      return `<td>${l ? `<span class="mcell ${l.source}" title="${esc(L.source[l.source])}${l.learn ? ` · ${esc(l.learn)}` : ""}">${esc(short(this._instLinkRole(l, a.device?.model)))}</span>` : `<button class="mplus" data-in-mx data-in-gw="${esc(gw.entry_id)}" data-in-a="${esc(a.key)}" data-in-s="${esc(x.key)}" title="${esc(L.addLink)}">+</button>`}</td>`;
+      return `<td>${l ? `<span class="mcell ${l.source}" title="${esc(L.source[l.source])}${l.in_actuator === false ? ` · ${esc(L.notInActuator)}` : ""}${l.learn ? ` · ${esc(l.learn)}` : ""}">${l.in_actuator === false ? `⚠ ${esc(L.notInActuator)}: ` : ""}${esc(plainText(this._instLinkRole(l, a.device?.model)))}</span>` : `<button class="mplus" data-in-mx data-in-gw="${esc(gw.entry_id)}" data-in-a="${esc(a.key)}" data-in-s="${esc(x.key)}" title="${esc(L.addLink)}">+</button>`}</td>`;
     }).join("")}</tr>`).join("");
     return `<div class="tablewrap mwrap"><table class="itable matrix"><thead>${head}</thead><tbody>${rows}</tbody></table></div><p class="isub">${esc(L.matrixHint)}</p>`;
   },

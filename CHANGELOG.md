@@ -13,10 +13,12 @@
 
 ### Fixed
 
+- **Documentation:** texts and tables in the cards no longer run out of the view on narrow screens, and a single finding reads as one.
 - **Bus documentation:** linking a device to a bus device no longer empties the address, feedback ID, power or place noted for the device where the bus device has none.
 
 ### Changed
 
+- The list beside the cabinets is called All devices; each print button says what it prints; wall switch rockers are named in words, and the link matrix shows whole roles, Home Assistant's sender numbers and senders missing in the actuator.
 - Reading the bus shows the result and the next steps first, with a button to each device Home Assistant is not taught into; listening is now called so. Links lists the read senders of channels without a Home Assistant device. Terms are the same everywhere, and the guide and texts no longer say that taught-in senders cannot be read.
 
 ## 1.19.0 - 2026-12-04

@@ -123,9 +123,14 @@ export function fromLabel(l, L) {
   return L.from[l.from_kind === "read" && l.from_id?.startsWith("00-00-") ? "readBus" : l.from_kind];
 }
 
+// the rocker positions of a wall switch's "on / off" in words
+export function rockerRole(role, t) {
+  return String(role ?? "").split(" / ").map((x) => t.inst.links.rocker[x] ?? x).join(" / ");
+}
+
 export function linkRole(l, t, profile, gw) {
   if (l.source === "assigned") return profile(l.role);
-  if (l.source !== "read") return l.role;
+  if (l.source !== "read") return l.source === "declared" ? rockerRole(l.role, t) : l.role;
   const F = t.inst.busv.fam;
   const shutter = String((gw.devices ?? []).find((d) => d.note_key === l.to_key)?.model ?? "").startsWith("FSB");
   return l.functions.map((n) => (shutter ? F.shutterFunctions[n] : null) ?? F.functions[n] ?? F.functionNo(n)).join(", ");

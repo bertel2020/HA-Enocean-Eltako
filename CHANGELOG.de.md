@@ -13,10 +13,12 @@
 
 ### Behoben
 
+- **Dokumentation:** Texte und Tabellen in den Karten laufen auf schmalen Bildschirmen nicht mehr aus dem Bild, und ein einzelner Befund steht in der Einzahl.
 - **Bus-Dokumentation:** wird ein Gerät mit einem Bus-Gerät verknüpft, bleiben Adresse, Rückmelde-ID, Leistung und Ort aus seiner Notiz erhalten, wo das Bus-Gerät nichts davon hat.
 
 ### Geändert
 
+- Die Liste neben den Schränken heißt „Alle Geräte“; jeder Druckknopf sagt, was er druckt; die Wippen eines Wandtasters stehen in Worten da, und die Verbindungsmatrix zeigt ganze Rollen, die Sendernummern von Home Assistant und im Aktor fehlende Sender.
 - „Bus lesen“ zeigt Ergebnis und nächste Schritte zuerst, mit einem Knopf zu jedem Gerät, in das Home Assistant nicht eingelernt ist; das Mithören heißt jetzt so. „Verbindungen“ listet die gelesenen Sender der Kanäle ohne Home-Assistant-Gerät. Begriffe sind überall gleich, und Handbuch und Texte behaupten nicht mehr, eingelernte Sender ließen sich nicht lesen.
 
 ## 1.19.0 - 2026-12-04

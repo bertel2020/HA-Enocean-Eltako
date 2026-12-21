@@ -470,10 +470,10 @@ tabs: **Documentation**, **Sender IDs**, **Links** and **Log**. The tables are t
 printout.
 
 **Documentation** has, with a documented Eltako bus, one bar with the views
-**Cabinets**, **List**, **Addresses** and **Supplies** and **Read the bus**; with a bus and cabinets
+**Cabinets**, **All devices**, **Addresses** and **Supplies** and **Read the bus**; with a bus and cabinets
 it opens with the cabinets. Above it the bus stands in one line (master, place, base ID, access from
 Home Assistant), below it the most serious finding of the checks with **Show** and **All checks**.
-The **List** has a switch between four views.
+**All devices** has a switch between four views.
 Every row names its **kind** as a tag
 (Eltako bus, radio sensor, radio button, radio actuator, virtual, power supply); a click on it opens
 the view of that kind, and a device with sender IDs from the pool carries **Sender 1, 2**, which
@@ -493,7 +493,7 @@ The views of the bar besides the list:
   **Read the bus** (experimental) listens for answers and compares them with the documentation; with a
   FAM14 gateway it can also [read the device list from it](#reading-the-bus-through-the-fam14).
 
-The four views of the **List**:
+The four views under **All devices**:
 
 - **All devices** has typed fields you edit in place: place (three fields: cabinet, row, slot),
   circuit, fuse, installation date, revision (the date code, as it decides the learn function),

@@ -494,10 +494,10 @@ in vier Reitern: **Dokumentation**, **Sender-IDs**, **Verbindungen** und **Proto
 sind dieselben Zeilen wie im Ausdruck.
 
 **Dokumentation** hat bei einem dokumentierten Eltako-Bus eine Leiste mit den
-Ansichten **Schränke**, **Liste**, **Adressen** und **Netzteile** sowie **Bus lesen**; mit Bus und
+Ansichten **Schränke**, **Alle Geräte**, **Adressen** und **Netzteile** sowie **Bus lesen**; mit Bus und
 Schränken öffnet sie mit den Schränken. Darüber steht der Bus in einer Zeile (Master, Einbauort,
 Base-ID, Zugang aus Home Assistant), darunter der schwerwiegendste Befund der Prüfungen mit
-**Ansehen** und **Alle Prüfungen**. Die **Liste** hat einen Umschalter zwischen vier Ansichten.
+**Ansehen** und **Alle Prüfungen**. **Alle Geräte** hat einen Umschalter zwischen vier Ansichten.
 Jede Zeile nennt ihre **Art** als
 Kennzeichen (Eltako-Bus, Funk Sensor, Funk Taster, Funk Aktor, Virtuell, Netzteil); ein Klick darauf
 öffnet die Ansicht dieser Art, und ein Gerät mit Sender-IDs aus dem Pool trägt **Sender 1, 2**, das
@@ -517,7 +517,7 @@ Die Ansichten der Leiste neben der Liste:
   **Bus lesen** (experimentell) kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem
   FAM14-Gateway kann es auch [die Geräteliste aus ihm lesen](#den-bus-über-den-fam14-lesen).
 
-Die vier Ansichten der **Liste**:
+Die vier Ansichten unter **Alle Geräte**:
 
 - **Alle Geräte** hat typisierte Felder, die du direkt bearbeitest: Ort (drei Felder: Schrank,
   Reihe, Platz), Stromkreis, Sicherung, Einbaudatum, Revision (der Datumscode, denn er bestimmt die
