@@ -11,6 +11,10 @@
 - **Den Bus über den FAM14 lesen (experimentell, nicht mit einem FAM14 geprüft):** mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach der Base-ID und den Geräten am Bus und zeigt sie neben der Dokumentation und den Home-Assistant-Geräten an diesen Adressen; Base-ID und fehlende Geräte werden nur auf deinen Klick übernommen, einzeln oder alle auf einmal. Das Ergebnis übersteht einen Neustart. Der Bus ist so lange gesperrt, die Gateways dieses Busses halten ihre Befehle zurück, geschrieben wird nichts. Befehle, die dabei länger als 30 s warten müssten, werden verworfen statt verspätet ausgeführt. Das **Mithören** darunter ist dann eingeklappt. Auf Wunsch liest es auch die in die Aktoren **eingelernten Sender** (dauert länger): je Gerät ID, Funktion und Kanäle, mit Namen, wo Home Assistant den Sender kennt, und ein Hinweis, wenn der Sender, mit dem Home Assistant ein Gerät schaltet, in dessen Kanal nicht eingelernt ist.
 - **Bus-Dokumentation, Schränke:** Geräte ohne Einbauort werden auf eine Reihe gezogen, Geräte auf der Schiene auf einen anderen Platz oder in eine andere Reihe; wo sie landen, zeigt die Schiene, ein belegter oder zu schmaler Platz wird abgelehnt. Am Touchscreen das Gerät erst kurz gedrückt halten.
 
+### Geändert
+
+- **Bus-Dokumentation:** die Details eines Geräts, Kanals, Senders oder Busses öffnen als Popup in der Mitte statt als Seitenpanel rechts; am Handy füllen sie den Bildschirm.
+
 ### Behoben
 
 - Das Lesen über den FAM14 findet jetzt alle in einen **FSB14** eingelernten Sender: seine Liste beginnt in derselben Speicherzeile wie bei den anderen Aktoren, nicht acht Zeilen später. Bisher fehlten die ersten acht Einträge (oft alle).

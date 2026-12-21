@@ -11,6 +11,10 @@
 - **Read the bus through the FAM14 (experimental, not checked with a FAM14):** with a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on the bus and shows them next to the documentation and the Home Assistant devices at these addresses; base ID and missing devices are taken over only when you choose so, one by one or all at once. The result survives a restart. The bus is locked meanwhile, the gateways of this bus hold their commands back and nothing is written. Commands that would have to wait more than 30 s are dropped instead of being executed late. **Listening** below it is then folded away. When asked, it also reads the **senders taught into** the actuators (takes longer): per device ID, function and channels, named where Home Assistant knows the sender, and a note when the sender Home Assistant switches a device with is not taught into its channel.
 - **Bus documentation, cabinets:** devices without a place are dragged onto a row, and devices on a rail to another slot or row; where it lands shows on the rail, a taken or too narrow place is refused. By touch, hold the device a moment first.
 
+### Changed
+
+- **Bus documentation:** the details of a device, channel, sender or bus open as a dialog in the middle instead of a panel on the right; on a phone they fill the screen.
+
 ### Fixed
 
 - Reading through the FAM14 now finds all senders taught into an **FSB14**: its list starts in the same memory row as with the other actuators, not eight rows later. Before, the first eight entries (often all of them) were missing.

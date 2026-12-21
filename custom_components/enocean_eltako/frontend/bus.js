@@ -214,16 +214,20 @@ export const BUS_STYLE = `
   .bv-ask h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 600; overflow-wrap: anywhere; }
   .bv-ask p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
   .bv-ask .bar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; position: static; padding: 0; border: 0; background: none; }
-  .installation .bv-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .28); z-index: 20; }
-  .installation aside.bv-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(540px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: -8px 0 24px var(--shadow-c); z-index: 21; display: flex; flex-direction: column; color: var(--text); }
-  .installation .bv-dhead { padding: 10px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
-  .installation .bv-dhead .bar { display: flex; gap: 6px; align-items: center; }
+  .installation .bv-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 20; }
+  /* the details of a device, channel, sender or bus: a dialog in the middle, on a phone the whole screen */
+  .installation aside.bv-drawer { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100vw - 32px)); max-height: min(88vh, 900px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px var(--shadow-c); z-index: 21; display: flex; flex-direction: column; overflow: hidden; color: var(--text); animation: bv-pop .14s ease-out; }
+  @keyframes bv-pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.98); } }
+  @media (prefers-reduced-motion: reduce) { .installation aside.bv-drawer { animation: none; } }
+  @media (max-width: 600px) { .installation aside.bv-drawer { inset: 0; transform: none; width: auto; max-height: none; border: 0; border-radius: 0; animation: none; } }
+  .installation .bv-dhead { padding: 12px 20px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+  .installation .bv-dhead .bar { display: flex; gap: 6px; align-items: center; position: static; padding: 0; border: 0; background: none; }
   .installation .bv-dhead .grow { flex: 1; min-width: 0; }
   .installation .bv-dhead h2 { font-size: calc(18px * var(--fs)); font-weight: 500; margin: 0; overflow-wrap: anywhere; }
   .installation .bv-dtitle { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .installation .bv-crumbs { font-size: calc(12px * var(--fs)); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .installation .bv-crumbs .sep { opacity: .6; }
-  .installation .bv-dbody { padding: 12px 14px 24px; overflow-y: auto; display: grid; gap: 14px; align-content: start; }
+  .installation .bv-dbody { padding: 16px 20px 24px; overflow-y: auto; display: grid; gap: 14px; align-content: start; }
   .installation .bv-ibtn { width: 32px; height: 32px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: grid; place-items: center; color: var(--text); padding: 0; font: inherit; }
   .installation .bv-ibtn:hover { background: var(--soft); }
   .installation .bv-ibtn:disabled { opacity: .35; cursor: default; }
