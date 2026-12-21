@@ -15,6 +15,10 @@
 
 - **Bus-Dokumentation:** wird ein Gerät mit einem Bus-Gerät verknüpft, bleiben Adresse, Rückmelde-ID, Leistung und Ort aus seiner Notiz erhalten, wo das Bus-Gerät nichts davon hat.
 
+### Geändert
+
+- „Bus lesen“ zeigt Ergebnis und nächste Schritte zuerst, mit einem Knopf zu jedem Gerät, in das Home Assistant nicht eingelernt ist; das Mithören heißt jetzt so. „Verbindungen“ listet die gelesenen Sender der Kanäle ohne Home-Assistant-Gerät. Begriffe sind überall gleich, und Handbuch und Texte behaupten nicht mehr, eingelernte Sender ließen sich nicht lesen.
+
 ## 1.19.0 - 2026-12-04
 
 ### Neu

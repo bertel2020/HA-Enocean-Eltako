@@ -129,7 +129,7 @@ devices on the bus (address, number of channels, type, version).
 1. Connect the mini USB port of the FAM14 to Home Assistant and add the gateway **Eltako FAM14**.
    Close the PCT14: only one program can use the port.
 2. Document the bus with this gateway as one of its connections.
-3. Open **Installation → Devices → Read the bus**, tick the confirmation and choose **Read from the
+3. Open **Installation → Documentation → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
 
 **Taught-in senders.** With the second box ticked, Home Assistant also reads which senders are
@@ -147,8 +147,12 @@ senders. Then the overview **Taught-in senders** appears:
   **Documentation → Radio** (as made with **Document a device**): add place and fuse there, and a name
   entered there shows here too.
 
+Above the overview stands the result with the next steps: take over the base ID, **Document** and,
+where Home Assistant is not taught in, a button to the device, where you choose **Teach in**.
+
 Under **Links** the senders read for Home Assistant devices appear with the source **read through
-the FAM14**; the other links say whether their sender is in the actuator.
+the FAM14**; the other links say whether their sender is in the actuator. Senders on channels without a Home
+Assistant device are listed below on their own (not in the matrix).
 
 **Documenting** writes the senders read to the devices of the documentation. They are then listed
 with the device under **Taught into the actuator** and in the printout. A new reading changes them
@@ -167,7 +171,7 @@ Assistant whose ID is the base ID of the FAM14 plus the address is shown in the 
 **Document all** adds what is not documented yet, with type, address and these devices; a device
 documented without an address gets it. Nothing written down is removed or overwritten; what would lose
 something is skipped with the reason. When one of these devices is documented on another bus,
-nothing is documented: give that bus the access through the FAM14 and read again. Which senders are taught into a device is not read yet.
+nothing is documented: give that bus the access through the FAM14 and read again.
 
 Eltako does not publish this protocol; the facts used were observed in the source of
 [eltako14bus](https://github.com/grimmpp/eltako14bus), no code was taken over.
@@ -462,10 +466,10 @@ actuator, as an actuator may stay silent; a rocker that toggles is not tested. A
 count in the command statistics.
 
 **Installation view:** the **Installation** tab gathers the documentation in one place, in four
-tabs: **Devices**, **Sender IDs**, **Links** and **Log**. The tables are the same rows as in the
+tabs: **Documentation**, **Sender IDs**, **Links** and **Log**. The tables are the same rows as in the
 printout.
 
-**Devices** (the documentation) has, with a documented Eltako bus, one bar with the views
+**Documentation** has, with a documented Eltako bus, one bar with the views
 **Cabinets**, **List**, **Addresses** and **Supplies** and **Read the bus**; with a bus and cabinets
 it opens with the cabinets. Above it the bus stands in one line (master, place, base ID, access from
 Home Assistant), below it the most serious finding of the checks with **Show** and **All checks**.
@@ -558,7 +562,7 @@ imports. Print, the CSV and JSON exports and the notes import sit in the **⋮**
   reported). The power is what a device takes from the bus, not the switched load: what you wrote
   down, otherwise the value of Eltako's planning guide (edition 07/2014, the table of the maximum
   power need), marked with `*`. A type the guide does not list (newer devices such as the F3Z14D)
-  has no value, and the sum says how many devices have none. The **Devices** table names a wrong bus address or
+  has no value, and the sum says how many devices have none. The **Documentation** table names a wrong bus address or
   watts value under the field instead of sending it. In the **Bus** view
   the fields of a device are changed right where they stand (bus address, feedback ID,
   **Part of**, power; saved as you type). The channels of one device count
@@ -582,7 +586,7 @@ last signal, whether any telegram came without a repeater) and the unknown sende
 "via repeater only" and the list of heard senders do not start empty after a restart.
 
 **Notes and further devices:** each device's details have a **Notes** field, each gateway's
-details a note field of its own, and under **Devices → Radio** in the Installation tab the button
+details a note field of its own, and under **Documentation → Radio** in the Installation tab the button
 **Write down a device** for entries by hand (name, ID, kind, function: buttons taught in directly,
 devices of other systems; bus address, feedback ID and watts when it sits on the Eltako bus; place
 and supply are edited in the table). Saved as you type, kept in a store of its
@@ -596,7 +600,7 @@ filled in. Fields, further devices, entered links and learn positions come along
 devices themselves. If a gateway has another base ID, the panel offers to import the one gateway of
 the file that found no match into the one set up here that got nothing.
 **Telegrams** opens that device's telegrams, the **+** of an unknown sender asks whether to **Set up as
-device** or **Only write down** (an entry tagged *only written down* under **Devices → Radio** with the ID
+device** or **Only write down** (an entry tagged *only written down* under **Documentation → Radio** with the ID
 filled in, for the documentation; Home Assistant creates nothing), and the arrow icon opens the device's page in Home Assistant.
 **Set up as device** leaves the sender for the next **Add device** of its gateway (ten minutes, once): that
 dialog goes straight to the kind, with the likeliest one preselected. **Only write down** opens the form of **Write down as device** with the ID and a guessed kind filled in. An entry without a name shows

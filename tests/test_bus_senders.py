@@ -622,6 +622,15 @@ async def test_what_was_read_is_matched_kept_and_documented(
     ]
     assert [x["in_actuator"] for x in mine if x["source"] == "assigned"] == [True]
 
+    # a sender of a channel without a Home Assistant device is listed on its own
+    read = installation.fam14_read[bus_id]["devices"][0]["senders"]
+    read.append({"id": "00-00-AA-BB", "key": 1, "function": 3, "channels": 2})
+    rows = collect(hass)["installation_unlinked"]
+    assert [(r["address"], [s["id"] for s in r["senders"]]) for r in rows] == [(2, ["00-00-AA-BB"])]
+    assert rows[0]["bus_id"] == bus_id and rows[0]["model"] == "FSR14-4x"
+    read.pop()
+    assert collect(hass)["installation_unlinked"] == []
+
     # an edit in the panel keeps what was read; another address does not have it
     module = dict(written[1], taught=[], name="Verteiler")
     changed, reason = installation.set_module(module)

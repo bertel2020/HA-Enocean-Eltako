@@ -49,7 +49,7 @@ const famRead = () => ({ b1: { time: Date.now() / 1000 - 3, base_id: "FF-9A-1C-8
   { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5", module: "m_fsr", senders_complete: true, senders_open: true,
     matches: [{ n: 1, entry_id: "gw1", device_key: "05-00-00-01", name: "Licht Diele", taught: true, sends: ["FF-00-11-81"] }],
     senders: [{ id: "FF-00-11-81", key: 0, function: 51, channels: 1, name: "Licht Diele", profile: "central" }, { id: "00-8B-4E-40", key: 5, function: 2, channels: 1 }, { id: "00-00-01-62", key: 0, function: 24, channels: 3 }, { id: "01-01-3C-01", key: 0, function: 2, channels: 4, name: "Taster Tür", own: true }] },
-  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1", matches: [{ n: 1, entry_id: "gw1", device_key: "sub2", name: "Dimmer Flur", taught: false, sends: ["FF-00-11-8A"] }], senders_complete: true, senders: [{ id: "01-02-77-10", key: 0, function: 1, channels: 24 }] },
+  { address: 40, channels: 1, model: "FUD14", code: "04041100", version: "1.1", matches: [{ n: 1, entry_id: "gw1", device_key: "05-00-00-02", name: "Dimmer Flur", taught: false, sends: ["FF-00-11-8A"] }], senders_complete: true, senders: [{ id: "01-02-77-10", key: 0, function: 1, channels: 24 }] },
   { address: 90, channels: 1, model: "", code: "99990000", version: "0.0" },
 ] } });
 
@@ -207,7 +207,7 @@ export function fakeHass(params = new URLSearchParams()) {
           return { available: !empty && !params.has("closed"), reports: empty ? 0 : takeoverRuns.length };
         case "enocean_eltako/documentation":
           return {
-            version: 3, generated: new Date().toISOString(), installation: empty ? { buses: [], cabinets: [], modules: [] } : bus.installation, installation_checks: empty ? { buses: {}, unassigned: [] } : bus.checks, installation_observed: bus.observed ?? {}, installation_fam14: bus.fam14 ?? {}, installation_fam14_gateways: params.has("fam14") && !empty ? { b1: "gw1" } : {}, bus_types: BUS_TYPES,
+            version: 3, generated: new Date().toISOString(), installation: empty ? { buses: [], cabinets: [], modules: [] } : bus.installation, installation_checks: empty ? { buses: {}, unassigned: [] } : bus.checks, installation_observed: bus.observed ?? {}, installation_fam14: bus.fam14 ?? {}, installation_fam14_gateways: params.has("fam14") && !empty ? { b1: "gw1" } : {}, installation_unlinked: params.has("fam14") && !empty ? [{ bus_id: "b1", address: 9, model: "FUD14", name: "Licht Kellertreppe", senders: [{ id: "00-00-17-3B", function: 32, name: "Taster Tür" }, { id: "FE-F1-2A-04", function: 32, name: "" }] }] : [], bus_types: BUS_TYPES,
             gateways: empty ? [] : [{
               entry_id: "gw1", title: "FAM-USB Keller", model: "fam_usb", model_name: "Eltako FAM-USB", base_id: "FF-00-11-80", hidden_senders: [],
               note: gateway.note, manual: gateway.manual, supplies: gateway.supplies, heard: [], orphan_notes: 0,

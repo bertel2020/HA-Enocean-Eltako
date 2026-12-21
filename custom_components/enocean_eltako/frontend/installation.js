@@ -5,7 +5,7 @@
 // methods are added to the panel class (this = the panel).
 
 const VERSION = new URL(import.meta.url).search;
-const { ICON, docBus, docTables, esc, foldFree, svg } = await import(`./shared.js${VERSION}`);
+const { ICON, docBus, docTables, esc, foldFree, fromLabel, svg } = await import(`./shared.js${VERSION}`);
 const { BUS_STYLE, busState, busView } = await import(`./bus.js${VERSION}`);
 
 // the typed fields of a device, in table order; installed is a date
@@ -1260,7 +1260,24 @@ export const installation = {
     const seg = (view, text) => `<button data-in-linkview="${view}" aria-pressed="${state.linkView === view}">${esc(text)}</button>`;
     const bar = `<div class="gbar"><div class="seg" role="group">${seg("actuator", L.byActuator)}${seg("sender", L.bySender)}${seg("matrix", L.matrix)}</div></div><p class="isub sintro">${esc(L.intro)} <span class="info" title="${esc(L.honest)}">ⓘ</span></p>`;
     const sections = gateways(state.doc).map((gw) => `<section class="gw">${this._instGwHead(gw)}${this._instLinksOf2(gw)}</section>`);
-    return bar + (sections.join("") || `<div class="none">${esc(t.inst.noDevices)}</div>`);
+    return bar + (sections.join("") || `<div class="none">${esc(t.inst.noDevices)}</div>`) + this._instUnlinked();
+  },
+
+  _instUnlinked() {
+    // read senders of channels Home Assistant has no device for
+    const doc = this._in.doc;
+    const rows = doc.installation_unlinked ?? [];
+    if (!rows.length || !["all", "read"].includes(this._in.linkSource ?? "all")) return "";
+    const t = this._t;
+    const L = t.inst.links;
+    const F = t.inst.busv.fam;
+    const many = (doc.installation?.buses?.length ?? 0) > 1;
+    const body = rows.flatMap((r) => {
+      const bus = many ? doc.installation.buses.find((b) => b.id === r.bus_id)?.name : "";
+      const where = [bus, r.model || F.unknown, F.addressN(r.address)].filter(Boolean).join(" · ");
+      return r.senders.map((s) => `<tr><td><b>${esc(r.name || where)}</b>${r.name ? `<div class="isub">${esc(where)}</div>` : ""}</td><td>${esc(s.name || fromLabel({ from_kind: "read", from_id: s.id }, L))}<div class="isub mono">${esc(s.id)}</div></td><td>${esc(this._bvFunction(r.model, s.function))}</td></tr>`);
+    }).join("");
+    return `<section class="gw" data-in-unlinked><h3>${esc(L.unlinked)}</h3><p class="isub">${esc(L.unlinkedHint)}</p><div class="tablewrap"><table class="itable"><thead><tr><th>${esc(L.channel)}</th><th>${esc(F.senderHead)}</th><th>${esc(t.inst.busv.functionField)}</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
   },
 
   _instLinkModel(gw) {
@@ -1326,7 +1343,7 @@ export const installation = {
       const device = model.byId.get(plain(l.from_id)) ?? null;
       // a sender written down by hand that is an entry by hand: its row in the devices table
       const manual = !device && l.from_id ? (gw.manual ?? []).find((m) => plain(m.address) === plain(l.from_id)) : null;
-      const name = l.from_kind === "entered" ? l.from_name || L.from.entered : L.from[l.from_kind];
+      const name = l.from_kind === "entered" ? l.from_name || L.from.entered : fromLabel(l, L);
       const target = device ? device.key : manual ? `manual|${manual.id}` : "";
       const number = l.from_kind === "ha" && gw.base_id && l.from_id ? parseInt(plain(l.from_id), 16) - parseInt(plain(gw.base_id), 16) : null;
       const id = l.from_id ? (number != null && number >= 0 && number <= 127 ? `<button class="tag mono" data-in-snd="${esc(gw.entry_id)}|${number}" title="${esc(t.inst.senderTagHint)}">${esc(l.from_id)}</button>` : `<span class="tag mono">${esc(l.from_id)}</span>`) : "";

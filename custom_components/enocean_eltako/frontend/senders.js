@@ -160,16 +160,16 @@ export const sendersView = {
     const partial = devices.some((x) => !x.d.senders_complete) ? `<span class="tag warn">${esc(F.partial)}</span>` : "";
     return `<div class="bv-box" data-bv-overview><div class="bv-bar"><b>${esc(F.overview)}</b>${partial}</div>${tiles}
       <div class="bv-bar">${tab("device", F.byDevice)}${tab("sender", F.bySender)}<span class="bv-grow"></span><input type="search" class="bv-sfind" data-bv-famfind value="${esc(state.famFind)}" placeholder="${esc(F.find)}" aria-label="${esc(F.find)}"></div>
-      ${state.famView === "sender" ? this._bvBySender(devices) : this._bvByDevice(devices)}
+      ${state.famView === "sender" ? this._bvBySender(devices) : this._bvByDevice(v, devices)}
       <p class="isub" data-bv-fnone hidden style="margin:0">${esc(F.noneFound)}</p></div>`;
   },
 
-  _bvByDevice(devices) {
+  _bvByDevice(v, devices) {
     const F = this._t.inst.busv.fam;
     const cards = devices.map((x) => {
       const rows = x.channels.map((c) => {
         const miss = c.match?.taught === false
-          ? `<span class="bv-s miss"><span>⚠ ${esc(F.notTaught)}</span><span class="isub mono">${esc(c.match.sends.join(" · "))}</span></span>`
+          ? `<span class="bv-s miss"><span>⚠ ${esc(F.notTaught)}</span><span class="isub mono">${esc(c.match.sends.join(" · "))}</span>${this._bvOpenButton(v, c.match, F.teachIn)}</span>`
           : "";
         const chips = c.senders.map((s) => this._bvChip(s, s, x.model, { own: c.match?.name, all: c.senders })).join("");
         const sub = c.n ? [x.d.channels > 1 && c.name !== F.channelN(c.n) ? F.channelN(c.n) : "", F.addressN(c.address), c.match ? "" : F.notInHa].filter(Boolean).join(" · ") : "";

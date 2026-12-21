@@ -330,6 +330,7 @@ def collect(hass: HomeAssistant) -> dict[str, Any]:
         "installation_fam14": installation.fam14() if installation else {},
         "installation_fam14_gateways": installation.fam14_gateways() if installation else {},
         "installation_sender_names": sender_names,
+        "installation_unlinked": installation.unlinked_senders() if installation else [],
         "bus_types": TYPES,
         "version": VERSION,
         "generated": dt_util.utcnow().isoformat(timespec="seconds"),

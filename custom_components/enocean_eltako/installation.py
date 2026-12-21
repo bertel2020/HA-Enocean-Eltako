@@ -653,6 +653,91 @@ class Installation:
                         )
         return result
 
+    def unlinked_senders(self) -> list[dict[str, Any]]:
+        """The read senders of channels without a Home Assistant device: they have no place
+        among the links of a gateway, so the links view lists them on their own."""
+        names = self.sender_names()
+        readings = self.fam14()
+        rows: dict[tuple[str, int], dict[str, Any]] = {}
+
+        def add(
+            bus_id: str,
+            address: int,
+            n: int,
+            count: int,
+            model: str,
+            name: str,
+            senders: list[dict[str, Any]],
+        ) -> None:
+            mine = [
+                {
+                    "id": s["id"],
+                    "function": s["function"],
+                    "name": names.get(s["id"], {}).get("name", ""),
+                }
+                for s in senders
+                if count <= 1 or not s["channels"] or s["channels"] & (1 << (n - 1))
+            ]
+            if mine:
+                rows[(bus_id, address + n - 1)] = {
+                    "bus_id": bus_id,
+                    "address": address + n - 1,
+                    "model": model,
+                    "name": name,
+                    "senders": mine,
+                }
+
+        # a reading that has the senders of a device replaces what is documented there
+        read = {
+            (bus_id, device["address"] + n)
+            for bus_id, reading in readings.items()
+            for device in reading["devices"]
+            if "senders" in device
+            for n in range(max(device["channels"], 1))
+        }
+        channels: dict[tuple[str, int], dict[str, Any]] = {}
+        for module in self.data["modules"]:
+            if not module["first_address"]:
+                continue
+            count = address_count(module)
+            for n in range(1, count + 1):
+                channel = next((c for c in module["channels"] if c["n"] == n), None)
+                at = (module["bus"], module["first_address"] + n - 1)
+                if channel:
+                    channels[at] = channel
+                if at in read or not module["taught_date"]:
+                    continue
+                if channel and (channel["device_key"] or channel["unused"]):
+                    continue
+                add(
+                    module["bus"],
+                    module["first_address"],
+                    n,
+                    count,
+                    module["type"],
+                    channel["name"] if channel else "",
+                    module["taught"],
+                )
+        for bus_id, reading in readings.items():
+            for device in reading["devices"]:
+                if "senders" not in device:
+                    continue
+                matched = {m["n"] for m in device["matches"]}
+                for n in range(1, max(device["channels"], 1) + 1):
+                    channel = channels.get((bus_id, device["address"] + n - 1))
+                    if n in matched or (channel and (channel["device_key"] or channel["unused"])):
+                        continue
+                    add(
+                        bus_id,
+                        device["address"],
+                        n,
+                        device["channels"],
+                        device["model"],
+                        channel["name"] if channel else "",
+                        device["senders"],
+                    )
+        return [rows[at] for at in sorted(rows)]
+
     def fam14(self) -> dict[str, dict[str, Any]]:
         """The readings with the Home Assistant devices at each address: the FAM14 sends the
         confirmations of address n as its base ID + n. Taught-in senders are named where Home

@@ -15,6 +15,10 @@
 
 - **Bus documentation:** linking a device to a bus device no longer empties the address, feedback ID, power or place noted for the device where the bus device has none.
 
+### Changed
+
+- Reading the bus shows the result and the next steps first, with a button to each device Home Assistant is not taught into; listening is now called so. Links lists the read senders of channels without a Home Assistant device. Terms are the same everywhere, and the guide and texts no longer say that taught-in senders cannot be read.
+
 ## 1.19.0 - 2026-12-04
 
 ### New

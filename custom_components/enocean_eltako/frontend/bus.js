@@ -1303,7 +1303,7 @@ export const busView = {
     const open = seen.devices.filter((d) => !v.byId.has(d.module));
     const unwritten = seen.devices.filter((d) => d.senders_open).length;
     const all = open.length || unwritten
-      ? `<div class="bv-bar"><button class="chip" data-bv-act="fam-document">${esc(open.length ? F.documentAll(open.length) : F.documentSenders)}</button>${open.length ? `<span class="isub">${esc(F.inHa(open.filter((d) => d.matches?.length).length))}</span>` : ""}</div>`
+      ? `<div class="bv-bar"><button class="chip" data-bv-act="fam-document">${esc(open.length ? F.documentAll(open.length) : F.documentSenders)}</button>${open.length ? `<span class="isub">${esc(F.inHa(open.filter((d) => d.matches?.length).length))}</span>` : ""}<span class="isub">${esc(F.documentHint)}</span></div>`
       : "";
     const overview = running ? "" : this._bvOverview(v, seen);
     const result = state.famDone;
@@ -1311,7 +1311,19 @@ export const busView = {
     const done = result
       ? `<p class="bv-note" role="status">${esc(otherBus ? F.otherBus(otherBus) : F.documented(result))}${result.skipped.map((s) => `<br>${esc(F.skipped(s.address, F.reasons[s.reason] ?? s.reason))}`).join("")}</p>`
       : "";
-    return `${control}${overview}<div class="bv-box"><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}${all}${done}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
+    const untaught = running ? [] : seen.devices.flatMap((d) => (d.matches ?? []).filter((x) => x.taught === false));
+    const steps = untaught.length
+      ? `<div class="bv-bar"><span class="tag warn">⚠ ${esc(F.untaughtN(untaught.length))}</span><span class="isub">${esc(F.untaughtHint)}</span>${untaught.map((x) => this._bvOpenButton(v, x, x.name)).join("")}</div>`
+      : "";
+    const summary = `<div class="bv-box" data-bv-result><div class="bv-bar"><b>${esc(F.result(seen.devices.length))}</b><span class="isub">${esc(ago)}</span></div><div class="bv-bar"><span>${esc(F.base(seen.base_id))}</span>${base}</div>${seen.silent ? `<p class="bv-note">${esc(F.silent(seen.silent))}</p>` : ""}${all}${done}${steps}</div>`;
+    const devices = `<div class="bv-box"><div class="bv-bar"><b>${esc(F.devicesHead)}</b></div><div class="tablewrap"><table class="itable"><thead><tr><th>${esc(B.cols.address)}</th><th>${esc(F.type)}</th><th class="bv-hide-s">${esc(F.version)}</th><th>${esc(B.documentedAs)}</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></div>`;
+    return `${control}${summary}${overview}${devices}`;
+  },
+
+  // to the device in the panel, where it is taught in
+  _bvOpenButton(v, match, label) {
+    const key = v.gws.get(match.entry_id)?.devices.find((d) => d.note_key === match.device_key)?.key;
+    return key ? `<button class="chip small" data-in-goto="${esc(key)}">${esc(this._t.inst.busv.fam.openDevice(label))}</button>` : "";
   },
 
   // while the senders are read, each row says how far it is
@@ -1352,6 +1364,7 @@ export const busView = {
       if (event.type === "failed") fail(event.code);
       else {
         this._bvTakeDoc(event);
+        this._loadInstallation(); // the links show what was read too
       }
       this._bvFamStop();
     };
@@ -1376,6 +1389,7 @@ export const busView = {
       const res = await this._hass.callWS({ type: "enocean_eltako/installation/document_fam14", bus_id: bus.id });
       this._bvTakeDoc(res);
       Object.assign(state, { famDone: res.result, famError: "" });
+      this._loadInstallation();
     } catch (err) {
       Object.assign(state, { famDone: null, famError: F.errors.other });
     }

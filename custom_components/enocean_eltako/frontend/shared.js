@@ -118,6 +118,11 @@ function docWallText(w, t) {
 
 // what a link does: Home Assistant's profile, the text written down, or the functions read from
 // the actuator (a shutter's direction buttons open and close instead of switching)
+// A read sender without a name: which kind it is shows in its ID (00-00-… stays on the bus).
+export function fromLabel(l, L) {
+  return L.from[l.from_kind === "read" && l.from_id?.startsWith("00-00-") ? "readBus" : l.from_kind];
+}
+
 export function linkRole(l, t, profile, gw) {
   if (l.source === "assigned") return profile(l.role);
   if (l.source !== "read") return l.role;
@@ -127,7 +132,7 @@ export function linkRole(l, t, profile, gw) {
 }
 
 function docLinkFrom(l, t) {
-  return l.from_kind === "entered" ? [l.from_name, l.from_id].filter(Boolean).join(" · ") : `${t.inst.links.from[l.from_kind]} · ${l.from_id}`;
+  return l.from_kind === "entered" ? [l.from_name, l.from_id].filter(Boolean).join(" · ") : `${fromLabel(l, t.inst.links)} · ${l.from_id}`;
 }
 
 // One table as CSV: "devices" (one row per sender, a device without senders has one row; sender IDs
@@ -175,7 +180,7 @@ export function documentationCsv(doc, t, profile, table = "devices") {
     const rows = [[t.gateway, L.target, t.doc.cols.address, L.from.title, "ID", L.role, L.learn, L.source.title, L.state, L.teachIn("").trim(), L.tested("").trim()]];
     for (const gw of doc.gateways) {
       for (const l of gw.links ?? []) {
-        rows.push([gw.title, l.to_name, l.to_id, l.from_kind === "entered" ? l.from_name : L.from[l.from_kind], l.from_id, linkRole(l, t, profile, gw), l.learn, L.source[l.source], L.status[l.status], l.teach_in ?? "", l.tested ?? ""]);
+        rows.push([gw.title, l.to_name, l.to_id, l.from_kind === "entered" ? l.from_name : fromLabel(l, L), l.from_id, linkRole(l, t, profile, gw), l.learn, L.source[l.source], L.status[l.status], l.teach_in ?? "", l.tested ?? ""]);
       }
     }
     return csv(rows);
