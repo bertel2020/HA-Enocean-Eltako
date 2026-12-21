@@ -152,6 +152,9 @@ export const INSTALLATION_STYLE = `
   .installation .gcard ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: calc(13px * var(--fs)); }
   .installation .gcard .open { font-size: calc(12px * var(--fs)); color: var(--warn); }
   .installation .tablewrap { overflow-x: auto; }
+  .installation .tablewrap.scrollx::before { content: attr(data-hint); display: block; position: sticky; left: 0; text-align: right; font-size: calc(12px * var(--fs)); color: var(--muted); padding-bottom: 4px; }
+  .installation .tablewrap::-webkit-scrollbar { height: 8px; }
+  .installation .tablewrap::-webkit-scrollbar-thumb { background: var(--input-line); border-radius: 4px; }
   .installation table.itable { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--fs)); }
   .installation .itable th { text-align: left; font-weight: 500; font-size: calc(12px * var(--fs)); color: var(--muted); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
   .installation .itable td { padding: 8px 8px 8px 0; height: 48px; box-sizing: border-box; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -232,7 +235,14 @@ export const INSTALLATION_STYLE = `
   /* phones: the tabs wrap with the menu beside them, the tools of a list use the width */
   @media (max-width: 720px) {
     .installation .itop { flex-wrap: nowrap; gap: 4px; align-items: flex-start; }
-    .installation .itop .groups { flex: 1 1 0; min-width: 0; }
+    .installation .itop .groups { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .installation .itop .groups.fade-end { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+    .installation .itop .groups.fade-start { mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
+    .installation .itop .groups.fade-start.fade-end { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+    .installation .itop .itab, .installation .chip, .installation .seg.seg.seg button, .installation select, .installation input.isearch, .installation input[type="search"], .installation summary, .installation .bv-tbtn.bv-tbtn, .installation .imenu .items button { min-height: 44px; }
+    .installation details.imenu summary.iconbtn { width: 44px; height: 44px; border-radius: 22px; }
+    .installation .chips.chips .chip { min-height: 44px; border-radius: 22px; }
+    .installation .bv-line button.bv-lnk { display: inline-block; padding: 14px 0; margin: -14px 0; }
     .installation .itop .itab { flex: none; white-space: nowrap; padding: 10px 10px 12px; }
     .installation .itop .itools { flex: none; }
     .installation .itools { justify-content: flex-start; align-items: center; }
@@ -1219,6 +1229,12 @@ export const installation = {
     const from = found.length ? pg * state.devPs + 1 : 0;
     const pager = found.length > 25 || state.devPs !== 25 ? `<div class="spager"><span>${esc(I.sid.range(from, from + devices.length - (found.length ? 1 : 0), found.length))}</span><div><label>${esc(I.sid.perPage)} <select data-in-devps aria-label="${esc(I.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-devpg="all|-1"${pg === 0 ? " disabled" : ""} aria-label="${esc(I.sid.prev)}">‹</button><span>${esc(I.sid.page(pg + 1, pages))}</span><button class="chip" data-in-devpg="all|1"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(I.sid.next2)}">›</button></div></div>` : "";
     const sections = [`<section class="gw"><header class="gwhead"><h3>${esc(I.views.all)}</h3><span class="isub">${esc(I.deviceCount(found.length))}</span></header><div class="tablewrap"><table class="itable"><thead><tr><th></th>${th("name", I.device)}${showArea ? th("area", I.area) : ""}${head}<th class="rmenu"></th></tr></thead><tbody>${rows || `<tr><td colspan="${span}" class="none">${esc(I.noDevices)}</td></tr>`}</tbody></table></div>${pager}</section>`];
+    // nothing to list at all (not just nothing that matches): say why and offer the next step
+    if (!gateways(state.doc).some((gw) => gw.devices.length || psus(gw).length)) {
+      sections[0] = this._gateways.length
+        ? this._emptyState(ICON.tower, I.noDevices, I.emptyGateway, `<button class="chip primary" data-open-integration>${esc(I.addDevice)}</button>`)
+        : this._noGateway();
+    }
     const picked = state.selected.size;
     const bulk = picked
       ? `<div class="bulk"><b>${esc(I.selected(picked))}</b><select data-in-bulk-field aria-label="${esc(I.setField)}">${INSTALLATION_FIELDS.map((f) => `<option value="${f}">${esc(label(t, f))}</option>`).join("")}</select><input data-in-bulk-value placeholder="${esc(I.value)}" aria-label="${esc(I.value)}"><button class="chip" data-in-act="bulk">${esc(I.apply)}</button><button class="chip" data-in-act="unpick">${esc(I.clearSelection)}</button></div>`

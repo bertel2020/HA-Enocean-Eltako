@@ -14,11 +14,16 @@
 
 ### Geändert
 
+- Seitenleisten-Panel auf dem Handy: niedrigere Gateway-Karte, Filter, Sortierung und Gruppierung in einer Zeile, die Reiter der Anlage in einer Zeile zum Wischen und größere Trefferflächen.
 - **Bus-Dokumentation:** die Details eines Geräts, Kanals, Senders oder Busses öffnen als Popup in der Mitte statt als Seitenpanel rechts; am Handy füllen sie den Bildschirm.
 - **Bus-Dokumentation, Schränke:** der Abschlusswiderstand 120 Ω steht am Gerät, in dem er steckt (violetter Rahmen, Widerstand-Symbol und 120 Ω), statt als Schild daneben, das das nächste Gerät überdeckte; die Legende nennt ihn, und die Details des Geräts zeigen ihn als **Bus-Ende**.
 
 ### Behoben
 
+- Seitenleisten-Panel: Die Geräteliste überlappte sich bei mittleren Breiten (Tablet oder neben der Seitenleiste von Home Assistant); ihr Layout richtet sich jetzt nach der Breite des Panels.
+- Seitenleisten-Panel: Ausgegraute Filter und ihre Zähler sind wieder lesbar.
+- Seitenleisten-Panel: Im Dialog für ein neues Bus-Gerät überlappten Felder und die Überschrift stand doppelt; auf dem Handy waren die Kanalfelder zusammengedrückt.
+- Seitenleisten-Panel: Eine leere Anlage nennt den nächsten Schritt, und eine zu breite Tabelle sagt, dass sie sich seitlich scrollen lässt.
 - Das Lesen über den FAM14 findet jetzt alle in einen **FSB14** eingelernten Sender: seine Liste beginnt in derselben Speicherzeile wie bei den anderen Aktoren, nicht acht Zeilen später. Bisher fehlten die ersten acht Einträge (oft alle).
 - Ein neu angelegtes Gerät darf seine eigene gesperrte Sender-ID zurückbekommen. Das Auslesen über
   den FAM14 behält die Sender, wenn eine Zeile davor unbeantwortet bleibt, und die Diagnose enthält

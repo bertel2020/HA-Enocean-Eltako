@@ -264,10 +264,12 @@ export const BUS_STYLE = `
   .installation .bv-ghost.bad span { color: var(--bad); }
   .installation .bvr-drop { grid-row: 1 / -1; z-index: 4; margin: 0 1px; border-radius: 5px; pointer-events: none; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .installation .bvr-drop.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
-  .installation .bv-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .installation .bv-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
   .installation .bv-form label { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
   .installation .bv-form label.wide { grid-column: 1 / -1; }
-  .installation .bv-form label.check { display: flex; align-items: center; gap: 6px; color: var(--text); }
+  .installation .bv-form label.check { display: flex; align-items: center; gap: 6px; color: var(--text); grid-column: 1 / -1; }
+  /* a new entry: the dialog's title already names it, no second heading and no box in the box */
+  .installation .bv-box.edit.solo { border: 0; padding: 0; background: none; }
   .installation .bv-form input:not([type="checkbox"]), .installation .bv-form select, .installation .bv-chedit input, .installation .bv-chedit select { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 8px; border: 1px solid var(--input-line); border-radius: 6px; background: var(--surface); color: var(--text); min-width: 0; width: 100%; box-sizing: border-box; }
   .installation .bv-form input:focus, .installation .bv-form select:focus, .installation .bv-chedit input:focus, .installation .bv-chedit select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
   .installation .bv-err { color: var(--bad); font-size: calc(12px * var(--fs)); }
@@ -395,6 +397,7 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
   @media (max-width: 560px) {
     .installation .bv-hide-s { display: none; }
     .installation .bv-chedit { grid-template-columns: 30px minmax(0, 1fr); }
+    .installation .bv-chedit input { grid-column: 2; }
   }`;
 
 export const busView = {
@@ -1186,7 +1189,7 @@ export const busView = {
       const options = others.map((x) => `<option value="${esc(x.id)}"${x.id === m.peer ? " selected" : ""}>${esc([this._bvPlace(v, x) || B.noPlace, x.name].filter(Boolean).join(" · "))}${x.peer && x.peer !== m.id ? ` ${esc(B.peerTaken)}` : ""}</option>`).join("");
       pair = `<div class="bv-pair"><label><span>${esc(B.peer)}</span><select data-bvf="peer"><option value="">${esc(B.noPeer)}</option>${options}</select></label>${field("peer_length_m", B.peerLength, m.peer_length_m ?? "", 'inputmode="decimal"')}<p class="isub">${esc(others.length ? B.peerHint : B.peerNone)}</p></div>`;
     }
-    return `<div class="bv-box edit" data-bv-form="${esc(isNew ? "new" : m.id)}"><h3>${esc(isNew ? B.newModule : B.edit)}</h3><div class="bv-form">
+    return `<div class="bv-box edit${isNew ? " solo" : ""}" data-bv-form="${esc(isNew ? "new" : m.id)}">${isNew ? "" : `<h3>${esc(B.edit)}</h3>`}<div class="bv-form">
         <label><span>${esc(B.type)}</span><input data-bvf="type" list="bv-types" value="${esc(m.type)}" autocomplete="off" placeholder="FSR14-4x"><datalist id="bv-types">${types}</datalist></label>
         ${field("name", B.name, m.name)}
         <label><span>${esc(B.role)}</span><select data-bvf="role">${roles}</select></label>

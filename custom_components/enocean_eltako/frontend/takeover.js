@@ -163,6 +163,9 @@ export const TAKEOVER_STYLE = `
     .takeover .pickrow .chip-s { margin-left: 30px; }
     .takeover .pickrow .chip-s + .chip-s { margin-left: 0; }
     .takeover .skiprow { padding-left: 16px; }
+    .takeover .fold, .takeover .link { min-height: 44px; }
+    .takeover .seg button, .takeover .search { min-height: 44px; }
+    .takeover .group { min-height: 44px; padding-top: 0; padding-bottom: 0; }
   }
 `;
 

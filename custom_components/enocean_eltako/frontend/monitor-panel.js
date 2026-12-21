@@ -271,7 +271,7 @@ const STYLE = `
   .filters > .statusrow .chip { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--muted); }
   .filters > .statusrow .chip:hover:not(:disabled) { background: var(--soft); color: var(--text); }
   .filters > .statusrow .chip[aria-pressed="true"] { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-soft); }
-  .filters > .statusrow .chip.zero { opacity: .55; }
+  .filters > .statusrow .chip.zero { border-style: dashed; }
   .filters > .statusrow .chip[data-status="weak"]:not(.zero) { color: var(--warn); }
   .filters > .statusrow .chip[data-status="weak"]:not(.zero)::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
   /* the filter menu */
@@ -583,32 +583,38 @@ const STYLE = `
   .values .maybe .tag { display: inline-block; max-width: 100%; border-radius: 8px; }
   .values .tag .code { white-space: nowrap; }
   /* the state of a device: the text always names it, the color only backs it up */
-  .chip .n { margin-left: 6px; font-weight: 500; font-variant-numeric: tabular-nums; opacity: .75; }
+  .chip .n { margin-left: 6px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .devices .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fs)); font-weight: 500; padding: 2px 10px; border-radius: 12px; white-space: nowrap; background: var(--tag-bg); color: var(--tag-text); }
   .devices .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .devices .pill.active { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
   .devices .pill.silent { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
   .devices .pill.silent::before { background: var(--warn); }
   .devices .pill.unknown { background: var(--accent-soft); color: var(--accent); }
-  @media (max-width: 760px) {
-    .devices { grid-template-columns: 28px minmax(0, 1fr) auto; }
-    .devices .dev-head { display: none; }
-    .devices .c-sel { grid-column: 1; grid-row: 1 / span 2; align-items: flex-start; padding-top: 4px; }
-    .selall:not([hidden]) { display: inline-flex; }
-    .devices .dev { grid-template-columns: subgrid; }
-    .devices .dev .c-area { display: none; }
-    .devices .dev .msub { display: block; }
-    .devices .dev .ident { gap: 10px; }
-    .devices .tile { width: 30px; height: 30px; border-radius: 8px; }
-    .devices .tile svg { width: 17px; height: 17px; }
-    .devices .dev .sub { overflow-wrap: break-word; }
-    .devices .dev .stats .tag { display: none; }
-    .devices .dev .values { min-width: 0; flex-wrap: wrap; }
-    .devices .dev .values { grid-column: 2; grid-row: 2; }
-    .devices .dev .acts { grid-column: 3; grid-row: 2; flex-wrap: nowrap; }
-    .devices .dev .acts .chip { width: 32px; padding: 0; }
-    .devices .dev .acts .lbl { display: none; }
-  }
+  /* the list follows the width of the panel, not of the window: Home Assistant's sidebar takes its part.
+     The classes are set by a ResizeObserver: compact below 980px (type and area go under the name), slim below 740px (no columns) */
+  #panel.compact .devices { grid-template-columns: 28px minmax(180px, 1.5fr) minmax(0, 1.3fr) minmax(120px, auto) 96px; column-gap: 12px; }
+  #panel.compact .devices .dev .c-area, #panel.compact .devices .dev-head > :nth-child(3) { display: none; }
+  #panel.compact .devices .dev .msub { display: block; }
+  #panel.compact .devices .dev .values { min-width: 0; flex-wrap: wrap; }
+  #panel.compact .devices .dev .stats { white-space: normal; }
+  #panel.compact .devices .dev .stats .l1 { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+  #panel.slim .devices { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  #panel.slim .devices .dev-head { display: none; }
+  #panel.slim .devices .c-sel { grid-column: 1; grid-row: 1 / span 2; align-items: flex-start; padding-top: 4px; }
+  #panel.slim .selall:not([hidden]) { display: inline-flex; }
+  #panel.slim select#devSort { display: block; }
+  #panel.slim #tkReport .lbl { display: none; }
+  #panel.slim .devices .dev { grid-template-columns: subgrid; }
+  #panel.slim .devices .dev .ident { gap: 10px; }
+  #panel.slim .devices .tile { width: 30px; height: 30px; border-radius: 8px; }
+  #panel.slim .devices .tile svg { width: 17px; height: 17px; }
+  #panel.slim .devices .dev .sub { overflow-wrap: break-word; }
+  #panel.slim .devices .dev .line1 .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #panel.slim .devices .dev .stats .tag { display: none; }
+  #panel.slim .devices .dev .values { grid-column: 2; grid-row: 2; }
+  #panel.slim .devices .dev .acts { grid-column: 3; grid-row: 2; flex-wrap: nowrap; }
+  #panel.slim .devices .dev .acts .chip { width: 32px; padding: 0; }
+  #panel.slim .devices .dev .acts .lbl { display: none; }
 
   .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px;
     padding: 8px 8px 8px 16px; border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); color: var(--muted); }
@@ -645,10 +651,8 @@ const STYLE = `
     .look { order: -1; margin-left: auto; }
     .integration-link { order: -1; }
     .card { gap: 12px; }
-    .gateway-title { flex-basis: calc(100% - 60px); }
     .rate { border: 0; padding: 0; flex: 1; }
     .gateway-count { flex: 1; }
-    .gateway-actions { flex-basis: 100%; }
     .telegrams colgroup, .telegrams thead { display: none; }
     .telegrams, .telegrams tbody { display: block; }
     tr.row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 10px; padding: 12px;
@@ -711,14 +715,34 @@ const STYLE = `
     /* each select keeps room for its label (the report button wraps instead of squeezing them) */
     .filters .select { flex: 1 1 130px; min-width: 0; }
     .filters .select { padding-right: 24px; background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%; }
-    /* names may use two lines on a phone */
-    .devices .dev .line1 .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     /* larger tick boxes for a finger */
     input[type="checkbox"] { width: 22px; height: 22px; }
     input[type="checkbox"]:checked::after { width: 11px; height: 6px; }
     .filters #tkReport .lbl { display: none; }
     .who .line1 { flex-wrap: wrap; row-gap: 4px; }
     .who .name { flex: 1 1 100%; }
+    /* a finger needs 44px; the tick box keeps its look and gets a larger hit area */
+    input[type="checkbox"] { position: relative; }
+    input[type="checkbox"]::before { content: ""; position: absolute; inset: -13px; }
+    .bar .icon-btn, .devices .dev .acts .icon-btn, .pager .icon-btn { width: 44px; height: 44px; }
+    .chip, .segmented button, .statusrow .chip, .filters > .statusrow .chip, .select, .filters .select { min-height: 44px; }
+    .select, .filters .select { height: 44px; }
+    .chip.only-icon { width: 44px; }
+    .filters > .statusrow .chip { border-radius: 22px; }
+    .devices .dgroup { min-height: 44px; align-items: center; }
+    .header-end .icon-btn, .expand, .devices .dev .acts .chip.add { width: 44px; height: 44px; }
+    .search { min-height: 44px; }
+    /* the gateway card: name and Details in one line, the numbers below */
+    .card { padding: 12px 16px; gap: 8px 12px; }
+    .card > .gateway-icon { display: none; }
+    .card > .gateway-title { flex: 1 1 calc(100% - 130px); }
+    .card > .rate, .card > .gateway-count { order: 1; }
+    .card > .gateway-actions { flex-basis: auto; }
+    .card > .gateway-details { order: 2; }
+    /* the device list: filter, sorting and grouping in one line */
+    #panel[data-view="devices"] #filterBtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #panel[data-view="devices"] .filters .select { flex: 1 1 0; padding-left: 8px; }
+    #panel[data-view="devices"] .filters #devGroup { flex-grow: 1.25; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 `;
@@ -1276,6 +1300,13 @@ class EnOceanEltakoPanel extends HTMLElement {
     }).observe($("cards"));
     $("mini").addEventListener("click", () => $("gatewaySection").scrollIntoView({ behavior: "smooth", block: "start" }));
     new ResizeObserver(() => this._fadeTabs()).observe($("view"));
+    new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width;
+      if (!width) return;
+      $("panel").classList.toggle("compact", width < 980);
+      $("panel").classList.toggle("slim", width < 740);
+    }).observe($("panel"));
+    new ResizeObserver(() => this._scrollHints()).observe($("installation"));
     $("view").addEventListener("keydown", (e) => {
       const tabs = [...$("view").querySelectorAll("button:not([hidden])")];
       const at = tabs.indexOf(e.target);
@@ -1950,6 +1981,26 @@ class EnOceanEltakoPanel extends HTMLElement {
     const end = tabs.scrollWidth - tabs.clientWidth;
     tabs.classList.toggle("fade-start", end > 1 && tabs.scrollLeft > 1);
     tabs.classList.toggle("fade-end", end > 1 && tabs.scrollLeft < end - 1);
+  }
+
+  _scrollHints(root = this.shadowRoot.getElementById("installation")) {
+    // a table wider than its place says so: the columns beyond the edge are easy to miss
+    for (const wrap of root?.querySelectorAll?.(".tablewrap") ?? []) {
+      wrap.dataset.hint = this._t.inst.scrollHint;
+      wrap.classList.remove("scrollx");
+      wrap.classList.toggle("scrollx", wrap.scrollWidth > wrap.clientWidth + 1);
+    }
+    const tabs = root?.querySelector?.(".itop .groups") ?? this.shadowRoot.querySelector("#instHead .groups");
+    if (!tabs) return;
+    const fade = () => {
+      const end = tabs.scrollWidth - tabs.clientWidth;
+      tabs.classList.toggle("fade-start", end > 1 && tabs.scrollLeft > 1);
+      tabs.classList.toggle("fade-end", end > 1 && tabs.scrollLeft < end - 1);
+    };
+    const chosen = tabs.querySelector('[aria-selected="true"]');
+    if (chosen && chosen.offsetLeft + chosen.offsetWidth - tabs.offsetLeft > tabs.scrollLeft + tabs.clientWidth) chosen.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    tabs.onscroll = fade;
+    fade();
   }
 
   _applyUrl() {
@@ -4191,6 +4242,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       }
     }
     container.innerHTML = html;
+    this._scrollHints(container);
     if (focus) {
       // a row and its details share the key: take the one that has the button
       [...container.querySelectorAll(`[${focus.attr}]`)]
