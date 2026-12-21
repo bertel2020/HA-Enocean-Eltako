@@ -186,7 +186,8 @@ async def test_taught_in_senders_are_read_only_when_asked_for() -> None:
     bus = FakeBus()
     bus.memory[1, 8] = _entry(0xFFB74481, 0, 51, 1)
     bus.memory[1, 127] = _entry(0x00112233, 5, 3, 6)  # the last row counts too
-    bus.memory[7, 8] = _entry(0x0000173B, 0, 0, 0)  # FSB14: configuration, not a sender
+    bus.memory[7, 7] = _entry(0x0000173B, 0, 0, 0)  # FSB14: before its senders, not one
+    bus.memory[7, 9] = _entry(0xFFB744DD, 0, 31, 1)  # PCT14 entry 2 (V2.1 in the field)
     bus.memory[7, 16] = _entry(0x00112233, 5, 2, 3)
 
     assert (await fam.read_bus(bus.request)).senders == {}
@@ -195,7 +196,7 @@ async def test_taught_in_senders_are_read_only_when_asked_for() -> None:
     inventory = await fam.read_bus(bus.request, with_senders=True)
     assert inventory.senders == {
         1: (fam.Sender(8, 0xFFB74481, 0, 51, 1), fam.Sender(127, 0x00112233, 5, 3, 6)),
-        7: (fam.Sender(16, 0x00112233, 5, 2, 3),),
+        7: (fam.Sender(9, 0xFFB744DD, 0, 31, 1), fam.Sender(16, 0x00112233, 5, 2, 3)),
     }
     assert not inventory.incomplete
     assert not bus.locked

@@ -13,6 +13,7 @@
 
 ### Behoben
 
+- Das Lesen über den FAM14 findet jetzt alle in einen **FSB14** eingelernten Sender: seine Liste beginnt in derselben Speicherzeile wie bei den anderen Aktoren, nicht acht Zeilen später. Bisher fehlten die ersten acht Einträge (oft alle).
 - Ein neu angelegtes Gerät darf seine eigene gesperrte Sender-ID zurückbekommen. Das Auslesen über
   den FAM14 behält die Sender, wenn eine Zeile davor unbeantwortet bleibt, und die Diagnose enthält
   nur noch die Speicherzeilen des eigenen Busses aus der letzten Auslesung.

@@ -108,17 +108,17 @@ _MODELS: dict[tuple[int, int | None], str] = {
 }
 
 
-# The memory row of the first taught-in sender, per type code. The header of a device (row 0)
-# names one too, but not reliably (FSB14: its configuration would be read as a sender), so it
-# is fixed here. Types that are not listed are not read: their memory layout is not known.
-# From public sources, none confirmed with hardware here; eltako14bus also reads rows 8-11 of an
-# FUD14 as senders (dumps show configuration there) and does not know the FSR14SSR.
+# The memory row of the first taught-in sender, per type code, fixed here rather than taken
+# from the header of a device (row 0). Types that are not listed are not read: their memory
+# layout is not known. From public sources; FSB14 (V2.1 and V3.2) checked against PCT14, whose
+# ID table entry n is row n + 7. eltako14bus also reads rows 8-11 of an FUD14 as senders (dumps
+# show configuration there) and does not know the FSR14SSR.
 _SENDER_ROWS: dict[int, int] = {
     0x01: 8,  # FSR14-1x, FSR14-4x
     0x02: 8,  # FSR14-2x
     0x04: 12,  # FUD14
     0x05: 8,  # FUD14/800W
-    0x06: 16,  # FSB14
+    0x06: 8,  # FSB14
     0x09: 8,  # F4SR14-LED
     0x0B: 8,  # FSR14M-2x
     0x0E: 8,  # FMZ14

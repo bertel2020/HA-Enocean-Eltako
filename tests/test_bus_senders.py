@@ -546,7 +546,7 @@ async def test_what_was_read_is_matched_kept_and_documented(
     )
     simulated.memory[1, 8] = bytes((0, 0, 0x17, 0x3B, 5, 3, 1, 0))
     # before the FSB14's first sender row: no sender, but kept for the diagnostics
-    simulated.memory[7, 12] = bytes((0, 0, 0x99, 0x01, 5, 3, 1, 0))
+    simulated.memory[7, 7] = bytes((0, 0, 0x99, 0x01, 5, 3, 1, 0))
     await client.send_json({"id": 5, **msg, "senders": True})
     assert (await client.receive_json())["success"]
     while (event := (await client.receive_json())["event"])["type"] != "done":
@@ -556,7 +556,7 @@ async def test_what_was_read_is_matched_kept_and_documented(
     assert four["senders_readable"] is True
     assert four["matches"][0]["taught"] is False
     memory = (await async_get_config_entry_diagnostics(hass, e_fam))["bus_memory"][bus_id]
-    assert memory["7"]["rows"] == {"12": "0000990105030100"}
+    assert memory["7"]["rows"] == {"7": "0000990105030100"}
     assert memory["1"]["rows"] == {"8": "0000173B05030100"}
 
     # a gateway commands this bus when a device of it answers with one of the bus's IDs

@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Reading through the FAM14 now finds all senders taught into an **FSB14**: its list starts in the same memory row as with the other actuators, not eight rows later. Before, the first eight entries (often all of them) were missing.
 - A device added again may take back its own blocked sender ID. Reading through the FAM14 keeps the
   senders when a row before them stays unanswered, and the diagnostics hold only the memory rows of
   the gateway's own bus from the last reading.
