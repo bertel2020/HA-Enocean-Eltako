@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 import pytest
 
 from custom_components.enocean_eltako.protocol import esp2
-from custom_components.enocean_eltako.protocol.bus import fam
+from custom_components.enocean_eltako.protocol.bus import fam, write
 from custom_components.enocean_eltako.protocol.bus.fam import (
     BusReadError,
     bus_locked,
@@ -303,6 +304,13 @@ async def test_writes_one_row_reads_it_back_and_unlocks() -> None:
     # the whole table first, then: look at the row, select, write at once, read back
     steps = [(f.org, f.sender & 0xFF) for f in bus.requests if f.org != esp2.BUS_LOCK]
     assert steps[2:122] == [(esp2.BUS_MEMORY, row) for row in range(8, 128)]
+    assert [f.org for f in bus.requests][-6:-1] == [
+        esp2.BUS_LOCK,
+        esp2.BUS_MEMORY,
+        esp2.BUS_SELECT,
+        esp2.BUS_WRITE,
+        esp2.BUS_MEMORY,
+    ]
     assert [org for org, _ in steps[122:]] == [
         esp2.BUS_MEMORY,
         esp2.BUS_SELECT,
@@ -561,3 +569,147 @@ async def test_a_failed_unlock_after_writing_is_reported() -> None:
         on_unlock_failed=lambda: failed.append(True),
     )
     assert result.status == "done" and failed == [True]
+
+
+async def test_a_lock_lost_while_reading_is_taken_again_before_each_row() -> None:
+    bus = _fsb_bus()
+
+    def change(frame, answer):
+        # another program unlocks: during the scan and after the first row
+        if _row(frame) == 60 or (_row(frame) == 9 and bus.writes):
+            bus.locked = False
+        return answer
+
+    [result] = await write_senders(_answering(bus, change), BASE_ID, SENDER, [BOTH])
+    assert result.status == "done"
+    assert bus.writes == [(7, 9, FIRST), (7, 10, SECOND)]
+    orgs = [f.org for f in bus.requests]
+    for i, org in enumerate(orgs):
+        if org == esp2.BUS_WRITE:
+            assert orgs[i - 3 : i] == [esp2.BUS_LOCK, esp2.BUS_MEMORY, esp2.BUS_SELECT]
+            assert bus.requests[i - 3].status == 0xFF
+
+
+async def test_nothing_is_written_when_the_lock_is_not_confirmed() -> None:
+    bus = _fsb_bus()
+    reading = False
+
+    def change(frame, answer):
+        nonlocal reading
+        reading = reading or _row(frame) is not None
+        if reading and frame.org == esp2.BUS_LOCK and frame.status == 0xFF:
+            return None
+        return answer
+
+    first, second = await write_senders(_answering(bus, change), BASE_ID, SENDER, [JOB, JOB])
+    assert (first.status, second.status) == ("write_failed", "not_run")
+    assert not _sent(bus, esp2.BUS_SELECT) and not _sent(bus, esp2.BUS_WRITE)
+    assert first.rows == {} and not bus.locked
+
+
+async def test_every_row_is_announced_right_before_it_is_sent() -> None:
+    bus = _fsb_bus()
+    seen: list[tuple[int, int, bytes, int, int]] = []
+    await write_senders(
+        bus.request,
+        BASE_ID,
+        SENDER,
+        [BOTH],
+        on_write=lambda address, row, data: seen.append(
+            (address, row, data, bus.requests[-1].org, len(bus.writes))
+        ),
+    )
+    assert seen == [(7, 9, FIRST, esp2.BUS_SELECT, 0), (7, 10, SECOND, esp2.BUS_SELECT, 1)]
+
+
+async def test_cancelled_after_a_write_the_row_was_announced() -> None:
+    bus = _fsb_bus()
+    seen: list[tuple[int, int, bytes]] = []
+
+    async def request(raw, match, timeout):
+        (frame,) = esp2.Esp2Decoder().feed(raw)
+        if bus.writes and _row(frame) == 9:
+            raise asyncio.CancelledError
+        return await bus.request(raw, match, timeout)
+
+    with pytest.raises(asyncio.CancelledError):
+        await write_senders(request, BASE_ID, SENDER, [JOB], on_write=lambda *row: seen.append(row))
+    assert seen == [(7, 9, FIRST)] and not bus.locked
+
+
+@pytest.mark.parametrize("stored", ["late", "never"])
+async def test_an_unanswered_write_is_read_back_after_a_pause(
+    monkeypatch: pytest.MonkeyPatch, stored: str
+) -> None:
+    monkeypatch.setattr(write, "SETTLE", 0.05)
+    bus = _fsb_bus()
+    bus.ignore_writes = True
+
+    def change(frame, answer):
+        if frame.org != esp2.BUS_WRITE:
+            return answer
+        if stored == "late":
+            asyncio.get_running_loop().call_later(0.01, bus.memory.update, {(7, 9): FIRST})
+        return None
+
+    [result] = await write_senders(_answering(bus, change), BASE_ID, SENDER, [JOB])
+    assert result.status == "write_failed"
+    if stored == "late":
+        assert result.written == ((9, FIRST),) and result.rows == {9: FIRST}
+    else:  # it may still arrive
+        assert result.written == () and result.rows is None
+
+
+async def test_an_acknowledged_row_that_reads_back_differently_is_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    bus = _fsb_bus()
+    bus.ignore_writes = True
+    with caplog.at_level(logging.WARNING):
+        await write_senders(bus.request, BASE_ID, SENDER, [JOB])
+    assert "may have gone into another device" in caplog.text
+    assert "address 7, row 9" in caplog.text and FIRST.hex() in caplog.text
+
+
+@pytest.mark.parametrize(("failing", "status"), [(20, "unreadable"), (10, "write_failed")])
+async def test_any_error_still_reports_what_was_written(failing: int, status: str) -> None:
+    bus = _fsb_bus()
+
+    async def request(raw, match, timeout):
+        (frame,) = esp2.Esp2Decoder().feed(raw)
+        if _row(frame) == failing and (failing == 20 or bus.writes):
+            raise RuntimeError("transport")
+        return await bus.request(raw, match, timeout)
+
+    first, second = await write_senders(request, BASE_ID, SENDER, [BOTH, JOB])
+    assert (first.status, second.status) == (status, "not_run")
+    assert first.written == (((9, FIRST),) if failing == 10 else ())
+    assert not bus.locked
+
+
+async def test_any_error_while_unlocking_is_reported() -> None:
+    bus = _fsb_bus()
+    failed: list[bool] = []
+
+    async def request(raw, match, timeout):
+        (frame,) = esp2.Esp2Decoder().feed(raw)
+        if frame.org == esp2.BUS_LOCK and frame.status == 0:
+            raise RuntimeError("transport")
+        return await bus.request(raw, match, timeout)
+
+    [result] = await write_senders(
+        request, BASE_ID, SENDER, [JOB], on_unlock_failed=lambda: failed.append(True)
+    )
+    assert result.status == "done" and failed == [True]
+
+
+async def test_two_devices_in_one_call() -> None:
+    bus = _fsb_bus()
+    bus.devices[9] = (2, 135, 0x08, bytes((0x04, 0x06, 0x52, 0x00)))  # FSB14 V5.2
+    other = Job(9, bytes.fromhex("04065200"), "rocker", 6, 0b10)
+    first, second = await write_senders(bus.request, BASE_ID, SENDER, [JOB, other])
+    assert (first.status, second.status) == ("done", "done")
+    assert (first.address, second.address) == (7, 9)
+    assert first.rows == {9: FIRST} and second.rows == {17: SECOND}
+    assert bus.writes == [(7, 9, FIRST), (9, 17, SECOND)]
+    assert [f.status for f in _sent(bus, esp2.BUS_SELECT)] == [7, 9]

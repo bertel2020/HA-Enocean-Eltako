@@ -9,6 +9,8 @@ never written. Whatever is in doubt is not written.
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -17,6 +19,7 @@ from .fam import (
     BASE_ID_ROW,
     FAM_ADDRESS,
     LAST_ADDRESS,
+    SETTLE,
     TIMEOUT,
     BusReadError,
     Request,
@@ -24,9 +27,15 @@ from .fam import (
     bus_locked,
     discover,
     memory_request,
+    relock,
     select_request,
     write_request,
 )
+
+_LOGGER = logging.getLogger(__name__)
+
+# (address, row, the eight bytes), called right before the row is sent
+OnWrite = Callable[[int, int, bytes], None]
 
 ROW_SIZE = 8
 _EMPTY = bytes(ROW_SIZE)
@@ -235,7 +244,9 @@ async def _write_row(request: Request, row: int, data: bytes) -> bool:
     return await request(write_request(row, data), match, TIMEOUT) is not None
 
 
-async def _run(request: Request, prepared: _Prepared, sender: int) -> JobResult:
+async def _run(
+    request: Request, prepared: _Prepared, sender: int, on_write: OnWrite | None
+) -> JobResult:
     job, layout = prepared.job, prepared.layout
     found, answered = await discover(request, job.address)
     if not answered:
@@ -266,16 +277,34 @@ async def _run(request: Request, prepared: _Prepared, sender: int) -> JobResult:
     status = "done"
     for mask, (row, data) in zip(masks, plan.writes, strict=True):
         try:
-            # once more right before writing: another program may have taken the row meanwhile
-            now = await _read_row(request, job.address, row)
             ok = False
-            if now == _EMPTY and await _select(request, job.address):
-                acknowledged = await _write_row(request, row, data)
+            now: bytes | None = _EMPTY
+            # the lock may be gone since it was taken: ask for it again, then look once more,
+            # another program may have taken the row meanwhile
+            if await relock(request):
                 now = await _read_row(request, job.address, row)
-                if now == data:
-                    written.append((row, data))
-                ok = acknowledged and now == data
-        except OSError:  # connection lost (TimeoutError too): keep what is known
+                if now == _EMPTY and await _select(request, job.address):
+                    if on_write is not None:
+                        on_write(job.address, row, data)
+                    acknowledged = await _write_row(request, row, data)
+                    if not acknowledged:  # the write may still be under way
+                        await asyncio.sleep(SETTLE)
+                    now = await _read_row(request, job.address, row)
+                    if now == data:
+                        written.append((row, data))
+                    elif acknowledged:
+                        _LOGGER.warning(
+                            "Bus write acknowledged, but address %s, row %s does not read back "
+                            "as %s; the row may have gone into another device",
+                            job.address,
+                            row,
+                            data.hex(),
+                        )
+                    elif now == _EMPTY:
+                        now = None  # it may still arrive: not known
+                    ok = acknowledged and now == data
+        except Exception:  # noqa: BLE001  # keep what is known; cancellation passes
+            _LOGGER.warning("Writing to address %s, row %s failed", job.address, row, exc_info=True)
             ok, now = False, None
         if now is None:
             known = False
@@ -297,13 +326,16 @@ async def write_senders(
     progress: Callable[[int, int], None] | None = None,
     should_stop: Callable[[], bool] = lambda: False,
     on_unlock_failed: Callable[[], None] | None = None,
+    on_write: OnWrite | None = None,
 ) -> list[JobResult]:
     """Teach `sender` into the actuators of the jobs, under the bus lock; one result per job.
 
     Raises ValueError before anything is sent for a job that cannot be written, BusReadError
     ("no_fam", "no_answer", "other_bus": the FAM14 has another base ID than `base_id`) before
     anything is written. progress(number of the job from 1, address) and should_stop() are called
-    between jobs. After a failed write or a lost connection the remaining jobs are not run."""
+    between jobs. on_write(address, row, data) is called right before each row is sent, so it is
+    known also when the action is cancelled. After a failed write or a lost connection the
+    remaining jobs are not run."""
     prepared = [_prepare(job, sender) for job in jobs]
     results: list[JobResult] = []
     async with bus_locked(request, on_unlock_failed):
@@ -317,8 +349,9 @@ async def write_senders(
             if progress is not None:
                 progress(index, item.job.address)
             try:
-                result = await _run(request, item, sender)
-            except OSError:  # before any write: the connection is gone
+                result = await _run(request, item, sender, on_write)
+            except Exception:  # noqa: BLE001  # before any write; earlier results must get out
+                _LOGGER.warning("Reading address %s failed", item.job.address, exc_info=True)
                 results.append(item.not_written("unreadable"))
                 break
             results.append(result)

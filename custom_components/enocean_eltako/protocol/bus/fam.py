@@ -303,14 +303,20 @@ async def _lock(request: Request) -> None:
     raise BusReadError("no_fam")
 
 
+async def relock(request: Request) -> bool:
+    """Send the lock request again inside a locked block; True when the FAM14 answered. The lock
+    can be lost unnoticed: another program unlocks, the FAM14 restarts, the gateway reconnects."""
+    return await ask(request, lock_request(), _is_fam) is not None
+
+
 async def unlock(request: Request) -> bool:
-    """Unlock the bus; True when the FAM14 confirmed it. Never raises for a lost connection."""
+    """Unlock the bus; True when the FAM14 confirmed it. Only cancellation is raised."""
     try:
         for _ in range(UNLOCK_ATTEMPTS):
             if await request(unlock_request(), _is_fam, TIMEOUT) is not None:
                 return True
             await asyncio.sleep(LOCK_PAUSE)
-    except (OSError, TimeoutError) as err:
+    except Exception as err:  # noqa: BLE001  # the caller must hear of it
         _LOGGER.warning("Bus could not be unlocked (%s); restart the FAM14 if needed", err)
         return False
     _LOGGER.warning("The FAM14 did not confirm the unlock; restart it if the LEDs stay green")
