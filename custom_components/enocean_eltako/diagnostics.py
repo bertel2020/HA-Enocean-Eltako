@@ -31,6 +31,18 @@ def _bus_memory(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
     }
 
 
+def _bus_writes(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
+    """What was written into actuator memory on the buses this gateway reaches."""
+    if (installation := hass.data.get(DATA_INSTALLATION)) is None:
+        return {}
+    return {
+        bus["id"]: entries
+        for bus in installation.data["buses"]
+        if entry_id in (installation.access(bus["id"]) or {})
+        and (entries := installation.bus_writes.entries(bus["id"]))
+    }
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
 ) -> dict[str, Any]:
@@ -85,5 +97,6 @@ async def async_get_config_entry_diagnostics(
         ],
         # what the last reading through a FAM14 of this gateway's bus found in the actuator memories
         "bus_memory": _bus_memory(hass, entry.entry_id),
+        "bus_writes": _bus_writes(hass, entry.entry_id),
         "telegrams": [e.as_dict() for e in runtime.hub.monitor.history(entry.entry_id, TELEGRAMS)],
     }

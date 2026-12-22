@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import logging
 import time
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from typing import Any
 
@@ -25,6 +27,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .bus_devices import ADDRESSES, BUS_TYPES, bus_type, is_bus_model
+from .bus_writes import BusWrites
 from .const import CONF_BASE_ID, CONF_BUS_GROUP, CONF_MODEL, DOMAIN
 from .installation_checks import cabinet_links, run_checks
 from .installation_data import (
@@ -60,6 +63,7 @@ from .installation_data import (
 from .notes import FIELDS, SAVE_DELAY, Notes, device_key
 from .protocol.bus.fam import FAM_ADDRESS, LAST_ADDRESS, Inventory
 from .protocol.bus.observe import Heard, answers, base_candidates
+from .protocol.bus.write import JobResult, layout_for
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
 
@@ -71,6 +75,8 @@ STORAGE_KEY = f"{DOMAIN}.installation"
 # the last reading through a FAM14 per bus: what was read, not what the user documents
 FAM14_STORAGE_KEY = f"{DOMAIN}.fam14"
 FEEDBACK_HEARD = 7 * 86400  # seconds: heard by radio within this, the confirmation arrives
+_LOGGER = logging.getLogger(__name__)
+
 DATA_INSTALLATION: HassKey[Installation] = HassKey(f"{DOMAIN}_installation")
 _LOCK: HassKey[asyncio.Lock] = HassKey(f"{DOMAIN}_installation_lock")
 # the catalog of the series 14 as the panel gets it
@@ -173,10 +179,12 @@ class Installation:
         self.fam14_read: dict[str, dict[str, Any]] = {}  # last reading per bus
         # bus ID -> address -> the memory rows of the last reading since the start
         self.fam14_memory: dict[str, dict[str, Any]] = {}
+        self.bus_writes = BusWrites(hass)
 
     async def async_load(self) -> None:
         self.data = normalize(await self._store.async_load())
         self.fam14_read = await self._fam14_store.async_load() or {}
+        await self.bus_writes.async_load()
 
     def _save(self) -> None:
         self._store.async_delay_save(lambda: self.data, SAVE_DELAY)
@@ -931,6 +939,46 @@ class Installation:
             ],
         }
         self._save_fam14()
+
+    def record_bus_write(self, bus_id: str, sender: int, results: Sequence[JobResult]) -> None:
+        """Log the result of a write, and bring the stored reading of the actuators up to date
+        where the write read their whole ID table. Does not raise."""
+        self.bus_writes.record(bus_id, sender, results)
+        try:
+            changed = False
+            for result in results:
+                if result.rows is not None:
+                    changed |= self._update_reading(bus_id, result.address, result.rows)
+            if changed:
+                self._save_fam14()
+        except Exception:  # noqa: BLE001  # the result of the write must still reach the user
+            _LOGGER.warning("The bus reading could not be updated", exc_info=True)
+
+    def _update_reading(self, bus_id: str, address: int, rows: Mapping[int, bytes]) -> bool:
+        """`rows`: every row of the actuator's ID table that is not empty."""
+        devices = self.fam14_read.get(bus_id, {}).get("devices", [])
+        device = next((d for d in devices if d["address"] == address), None)
+        if device is None:
+            return False
+        device["senders"] = [
+            {
+                "id": format_id(int.from_bytes(value[:4], "big")),
+                "key": value[4],
+                "function": value[5],
+                "channels": value[6],
+            }
+            for _, value in sorted(rows.items())
+            if any(value[:4])
+        ]
+        device["senders_complete"] = True
+        memory = self.fam14_memory.get(bus_id, {}).get(str(address))
+        layout = layout_for(bytes.fromhex(device["code"]), device["channels"])
+        if memory is not None and layout is not None:
+            # the rows before the ID table were not read again
+            kept = {r: v for r, v in memory["rows"].items() if int(r) < layout.scan_from}
+            kept.update((str(row), value.hex().upper()) for row, value in sorted(rows.items()))
+            memory["rows"], memory["complete"] = kept, True
+        return True
 
     # ---- reading the bus: only listening, never sending ---------------------------------------
 
