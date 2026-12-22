@@ -131,7 +131,7 @@ devices on the bus (address, number of channels, type, version).
 1. Connect the mini USB port of the FAM14 to Home Assistant and add the gateway **Eltako FAM14**.
    Close the PCT14: only one program can use the port.
 2. Document the bus with this gateway as one of its connections.
-3. Open **Installation → Documentation → Read the bus**, tick the confirmation and choose **Read from the
+3. Open **Installation → Cabinets → Bus → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
 
 **Taught-in senders.** With the second box ticked, Home Assistant also reads which senders are
@@ -469,23 +469,26 @@ sender **answered** or **no answer**. No answer does not prove that the sender i
 actuator, as an actuator may stay silent; a rocker that toggles is not tested. A dimmer gets its current brightness as a dim command through its central command; its rocker is not tested, as a press could change the brightness. Covers are not tested at all: every command moves them or interrupts a run. The test does not
 count in the command statistics.
 
-**Installation view:** the **Installation** tab gathers the documentation in one place, in four
-tabs: **Documentation**, **Buttons & senders**, **Sender IDs**, **Links** and **Log**. The tables are the same rows as in the
-printout.
+**Installation view:** the **Installation** tab gathers the documentation in one place, in six
+tabs: **Cabinets**, **Device list**, **Buttons & senders**, **Links**, **Sender IDs** and **Log**. The
+tables are the same rows as in the printout. The **⋮** menu beside the tabs reloads, prints, exports
+and imports.
 
-**Documentation** has, with a documented Eltako bus, one bar with the views
-**Cabinets**, **All devices**, **Addresses** and **Supplies** and **Read the bus**; with a bus and cabinets
-it opens with the cabinets. Above it the bus stands in one line (master, place, base ID, access from
-Home Assistant), below it the most serious finding of the checks with **Show** and **All checks**.
-**All devices** has a switch between four views.
-Every row names its **kind** as a tag
+With a documented Eltako bus and cabinets the Installation opens with **Cabinets**. Above the
+cabinets and the device list the bus stands in one line (master, place, base ID, access from Home
+Assistant) with the most serious finding of the checks and **Show**, and two menus: **Add** (**Document
+a bus device**, **Device not on the bus**, **Add cabinet**) and **Bus** (**Edit bus**, **Read the bus**,
+**All checks**, **Print cabinets / PDF**).
+Every row of the device list names its **kind** as a tag
 (Eltako bus, radio sensor, radio button, radio actuator, virtual, power supply); a click on it opens
 the view of that kind, and a device with sender IDs from the pool carries **Sender 1, 2**, which
 jumps to the Sender IDs tab.
 
-The views of the bar besides the list:
+**Cabinets** has a switch between three looks, **Layout**, **Addresses** and **Supplies** (a list
+to choose from on phones, where the search, the choice of cabinets, **Show state** and **Arrange**
+sit behind buttons):
 
-- **Cabinets** shows all cabinets at once as DIN rails to scale; each one can be hidden. Between two
+- **Layout** shows all cabinets at once as DIN rails to scale; the **Cabinets** menu hides each one. Between two
   cabinets a line says how the bus gets across (for instance an FBA14 bus coupler and the length).
   Two **FBA14** are coupled at the device: **Other end** and **Cable length** then hold for both, and a line joins the two in the cabinet view.
   The **search** marks devices by name, type, place, ID or address, listing hits in
@@ -494,12 +497,13 @@ The views of the bar besides the list:
   Editing happens in place: **Edit cabinet** at its heading (name, note, order, which is also the
   bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues**.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,
-  **Read the bus** (experimental) listens for answers and compares them with the documentation; with a
-  FAM14 gateway it can also [read the device list from it](#reading-the-bus-through-the-fam14).
 
-The four views under **All devices**:
+**Bus → Read the bus** (experimental) listens for answers and compares them with the documentation; with a
+FAM14 gateway it can also [read the device list from it](#reading-the-bus-through-the-fam14).
 
-- **All devices** has typed fields you edit in place: place (three fields: cabinet, row, slot),
+**Device list** has a switch between four views, **All**, **Bus**, **Radio** and **Virtual**:
+
+- **All** has typed fields you edit in place: place (three fields: cabinet, row, slot),
   circuit, fuse, installation date, revision (the date code, as it decides the learn function),
   supply (mains, battery type) and a note. The **Columns** menu shows them in groups (place and
   fuse, bus, upkeep); the table of all kinds shows only the columns every kind has, the others (bus address,
@@ -520,8 +524,7 @@ The four views under **All devices**:
   red after that, plus the strength and "via repeater only". The link shows what a button or
   sensor controls and what controls an actuator, each name a jump to the device. **Write down a
   device** adds an entry by hand (name, ID, kind, function): a button taught in directly or a
-  device of another system. It carries the tag **only written down**, also shows in **All
-  devices** and has place and supply like a device; Home Assistant creates nothing and teaches
+  device of another system. It carries the tag **only written down**, also shows in the list of **All** and has place and supply like a device; Home Assistant creates nothing and teaches
   nothing in.
 - **Virtual** shows what Home Assistant sends: pool number, sender ID, the entities a virtual
   device follows and the actuators it was taught into according to your notes. With a gateway of
@@ -534,7 +537,7 @@ of Home Assistant), **noted** (in the documentation) or **FAM14** (read from the
 **Read the bus**). Tiles filter by kind and **without a name**; the list is grouped by room or kind and
 searched by name, room, ID or actuator. A click on a row opens it as a dialog with the channels it
 switches and their function; a sender Home Assistant does not hold gets its name and room there. They
-are kept as the entry of this ID under **Documentation → Radio** (as made with **Document a device**);
+are kept as the entry of this ID under **Device list → Radio** (as made with **Document a device**);
 **Telegrams of this sender** filters the telegram list to it.
 
 **Sender IDs** is the table of the gateway senders: one row per sender (not per device; a device
@@ -576,7 +579,7 @@ imports. Print, the CSV and JSON exports and the notes import sit in the **⋮**
   reported). The power is what a device takes from the bus, not the switched load: what you wrote
   down, otherwise the value of Eltako's planning guide (edition 07/2014, the table of the maximum
   power need), marked with `*`. A type the guide does not list (newer devices such as the F3Z14D)
-  has no value, and the sum says how many devices have none. The **Documentation** table names a wrong bus address or
+  has no value, and the sum says how many devices have none. The **Device list** names a wrong bus address or
   watts value under the field instead of sending it. In the **Bus** view
   the fields of a device are changed right where they stand (bus address, feedback ID,
   **Part of**, power; saved as you type). The channels of one device count
@@ -600,7 +603,7 @@ last signal, whether any telegram came without a repeater) and the unknown sende
 "via repeater only" and the list of heard senders do not start empty after a restart.
 
 **Notes and further devices:** each device's details have a **Notes** field, each gateway's
-details a note field of its own, and under **Documentation → Radio** in the Installation tab the button
+details a note field of its own, and under **Device list → Radio** in the Installation tab the button
 **Write down a device** for entries by hand (name, ID, kind, function: buttons taught in directly,
 devices of other systems; bus address, feedback ID and watts when it sits on the Eltako bus; place
 and supply are edited in the table). Saved as you type, kept in a store of its
@@ -614,7 +617,7 @@ filled in. Fields, further devices, entered links and learn positions come along
 devices themselves. If a gateway has another base ID, the panel offers to import the one gateway of
 the file that found no match into the one set up here that got nothing.
 **Telegrams** opens that device's telegrams, the **+** of an unknown sender asks whether to **Set up as
-device** or **Only write down** (an entry tagged *only written down* under **Documentation → Radio** with the ID
+device** or **Only write down** (an entry tagged *only written down* under **Device list → Radio** with the ID
 filled in, for the documentation; Home Assistant creates nothing), and the arrow icon opens the device's page in Home Assistant.
 **Set up as device** leaves the sender for the next **Add device** of its gateway (ten minutes, once): that
 dialog goes straight to the kind, with the likeliest one preselected. **Only write down** opens the form of **Write down as device** with the ID and a guessed kind filled in. An entry without a name shows

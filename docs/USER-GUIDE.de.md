@@ -139,7 +139,7 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 1. Den Mini-USB-Port des FAM14 mit Home Assistant verbinden und das Gateway **Eltako FAM14**
    anlegen. Das PCT14 schließen: Den Port kann nur ein Programm nutzen.
 2. Den Bus mit diesem Gateway als einer seiner Verbindungen dokumentieren.
-3. **Anlage → Dokumentation → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
+3. **Anlage → Schränke → Bus → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
    wählen.
 
 **Eingelernte Sender.** Mit dem zweiten Häkchen liest Home Assistant auch, welche Sender in den
@@ -494,23 +494,26 @@ beweist nicht, dass der Aktor den Sender nicht kennt, denn ein Aktor kann stumm 
 umschaltender Wipptaster wird nicht getestet. Ein Dimmer bekommt seine aktuelle Helligkeit als Dimmbefehl über den Zentralbefehl; sein Wipptaster wird nicht getestet, denn ein Druck könnte die Helligkeit ändern. Rollläden werden gar nicht getestet: jeder Befehl bewegt sie oder unterbricht eine Fahrt. Der Test zählt nicht in der Befehlsstatistik.
 
 **Ansicht Anlage:** Der Reiter **Anlage** bündelt Dokumentation und Verwaltung an einer Stelle,
-in fünf Reitern: **Dokumentation**, **Taster & Sender**, **Sender-IDs**, **Verbindungen** und **Protokoll**. Die Tabellen
-sind dieselben Zeilen wie im Ausdruck.
+in sechs Reitern: **Schränke**, **Geräteliste**, **Taster & Sender**, **Verbindungen**, **Sender-IDs** und
+**Protokoll**. Die Tabellen sind dieselben Zeilen wie im Ausdruck. Das **⋮**-Menü neben den Reitern
+aktualisiert, druckt, exportiert und importiert.
 
-**Dokumentation** hat bei einem dokumentierten Eltako-Bus eine Leiste mit den
-Ansichten **Schränke**, **Alle Geräte**, **Adressen** und **Netzteile** sowie **Bus lesen**; mit Bus und
-Schränken öffnet sie mit den Schränken. Darüber steht der Bus in einer Zeile (Master, Einbauort,
-Base-ID, Zugang aus Home Assistant), darunter der schwerwiegendste Befund der Prüfungen mit
-**Ansehen** und **Alle Prüfungen**. **Alle Geräte** hat einen Umschalter zwischen vier Ansichten.
-Jede Zeile nennt ihre **Art** als
+Mit dokumentiertem Eltako-Bus und Schränken öffnet die Anlage mit **Schränke**. Über den Schränken
+und der Geräteliste steht der Bus in einer Zeile (Master, Einbauort, Base-ID, Zugang aus Home
+Assistant) mit dem schwerwiegendsten Befund der Prüfungen und **Ansehen**, dazu zwei Menüs:
+**Hinzufügen** (**Bus-Gerät dokumentieren**, **Gerät ohne Bus**, **Schrank anlegen**) und **Bus**
+(**Bus bearbeiten**, **Bus lesen**, **Alle Prüfungen**, **Schaltschrank drucken / PDF**).
+Jede Zeile der Geräteliste nennt ihre **Art** als
 Kennzeichen (Eltako-Bus, Funk Sensor, Funk Taster, Funk Aktor, Virtuell, Netzteil); ein Klick darauf
 öffnet die Ansicht dieser Art, und ein Gerät mit Sender-IDs aus dem Pool trägt **Sender 1, 2**, das
 in den Reiter Sender-IDs springt.
 
-Die Ansichten der Leiste neben der Liste:
+**Schränke** hat einen Umschalter zwischen drei Blicken, **Einbau**, **Adressen** und **Netzteile** (am
+Handy eine Auswahlliste; Suche, Schrankauswahl, **Zustand zeigen** und **Anordnen** liegen dort
+hinter Knöpfen):
 
-- **Schränke** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich
-  ausblenden. Zwischen zwei Schränken steht, wie der Bus hinüberkommt (etwa Busankoppler FBA14 und
+- **Einbau** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich im
+  Menü **Schränke** ausblenden. Zwischen zwei Schränken steht, wie der Bus hinüberkommt (etwa Busankoppler FBA14 und
   Länge). Zwei **FBA14** koppelst du am Gerät: **Gegenstück** und **Leitungslänge** gelten dann für
   beide Enden, und eine Linie verbindet die beiden in der Schrankansicht. Die **Suche** hebt Geräte nach Name, Typ, Ort, ID oder Adresse hervor, auch mit Treffern in
   ausgeblendeten Schränken; **Zustand zeigen** bringt den Zustand der Kanäle auf die Module, wobei
@@ -518,12 +521,13 @@ Die Ansichten der Leiste neben der Liste:
   Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,
   Reihenfolge) und **Ändern** bei **Bus weiter**.
 - **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
-  **Bus lesen** (experimentell) kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem
+
+**Bus → Bus lesen** (experimentell) kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem
   FAM14-Gateway kann es auch [die Geräteliste aus ihm lesen](#den-bus-über-den-fam14-lesen).
 
-Die vier Ansichten unter **Alle Geräte**:
+Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **Bus**, **Funk** und **Virtuell**:
 
-- **Alle Geräte** hat typisierte Felder, die du direkt bearbeitest: Ort (drei Felder: Schrank,
+- **Alle** hat typisierte Felder, die du direkt bearbeitest: Ort (drei Felder: Schrank,
   Reihe, Platz), Stromkreis, Sicherung, Einbaudatum, Revision (der Datumscode, denn er bestimmt die
   Lernfunktion), Versorgung (Netz, Batterietyp) und eine Notiz. Die Spalten zeigst du über das
   Menü **Spalten** in Gruppen (Ort und Sicherung, Bus, Wartung); die Tabelle aller Arten zeigt nur Spalten, die jede Art hat, die übrigen (Bus-Adresse, Versorgung, Revision, Gehört zu) erscheinen, sobald du oben eine Art wählst. Die Art-Chips und die
@@ -545,7 +549,7 @@ Die vier Ansichten unter **Alle Geräte**:
   Taster oder Sensor steuert und was einen Aktor steuert, jeder Name ein Sprung zum Gerät.
   **Gerät dokumentieren** legt einen Eintrag von Hand an (Name, ID, Art, Funktion): ein direkt
   eingelernter Taster oder ein Gerät eines anderen Systems. Er trägt das Kennzeichen **nur
-  dokumentiert**, steht auch in **Alle Geräte** und hat Ort und Versorgung wie ein Gerät; Home
+  dokumentiert**, steht auch unter **Alle** und hat Ort und Versorgung wie ein Gerät; Home
   Assistant legt nichts an und lernt nichts ein.
 - **Virtuell** zeigt, was Home Assistant sendet: Pool-Nummer, Sender-ID, die Entitäten, denen ein
   virtuelles Gerät folgt, und die Aktoren, in die es laut Notiz eingelernt ist. Bei einem Gateway
@@ -558,7 +562,7 @@ von Home Assistant), **notiert** (in der Dokumentation) oder **FAM14** (aus dem 
 gelesen, siehe **Bus lesen**). Kacheln filtern nach Art und **ohne Namen**; die Liste ist nach Raum oder
 Art gruppiert und nach Name, Raum, ID oder Aktor durchsuchbar. Ein Klick auf eine Zeile öffnet sie als
 Dialog mit den Kanälen, die sie schaltet, und deren Funktion; ein Sender, den Home Assistant nicht hält,
-bekommt dort Name und Raum. Sie stehen im Eintrag dieser ID unter **Dokumentation → Funk** (wie bei
+bekommt dort Name und Raum. Sie stehen im Eintrag dieser ID unter **Geräteliste → Funk** (wie bei
 **Gerät dokumentieren**); **Telegramme dieses Senders** filtert die Telegrammliste auf ihn.
 
 **Sender-IDs** ist die Tabelle der Gateway-Sender: eine Zeile je Sender (nicht je Gerät; ein Gerät
@@ -602,7 +606,7 @@ oder entfernt, Sender vergeben oder entfernt, Einlernen, Sendertests und Importe
   Adresse wird gemeldet). Die Leistung ist die Aufnahme am Bus, nicht die geschaltete Last: was du
   eingetragen hast, sonst der Wert der Eltako-Planungshilfe (Ausgabe 07/2014, Tabelle des maximalen
   Leistungsbedarfs), mit `*` markiert. Ein Typ, den die Planungshilfe nicht kennt (neuere Geräte
-  wie der F3Z14D), hat keinen Wert, und die Summe sagt, wie vielen er fehlt. Die Tabelle **Dokumentation** nennt
+  wie der F3Z14D), hat keinen Wert, und die Summe sagt, wie vielen er fehlt. Die **Geräteliste** nennt
   eine falsche Bus-Adresse oder Wattzahl unter dem Feld, statt sie zu senden. In der Ansicht
   **Bus** änderst du die Felder eines Geräts direkt dort, wo sie stehen (Bus-Adresse,
   Rückmelde-ID, **Gehört zu**, Leistung; gespeichert beim Tippen). Die Kanäle eines
@@ -630,7 +634,7 @@ einmal pro Minute geschrieben. **Gehört von**, „nur über Repeater“ und die
 Sender beginnen nach einem Neustart also nicht leer.
 
 **Notizen und weitere Geräte:** In den Details jedes Geräts gibt es ein Feld **Notizen**, in den
-Details jedes Gateways ein eigenes Notizfeld, und unter **Dokumentation → Funk** im Reiter
+Details jedes Gateways ein eigenes Notizfeld, und unter **Geräteliste → Funk** im Reiter
 Anlage den Knopf **Gerät dokumentieren** für Einträge von Hand (Name, ID, Art, Funktion: direkt
 eingelernte Taster, Geräte anderer Systeme; bei Geräten am Eltako-Bus auch Bus-Adresse,
 Rückmelde-ID und Watt; Ort und Versorgung bearbeitest du in der Tabelle). Gespeichert beim Tippen, in einem
@@ -646,7 +650,7 @@ eine Gateway der Datei ohne Treffer in das eine hier eingerichtete Gateway ohne 
 importieren.
 **Telegramme** öffnet die Telegramme dieses Geräts, das **+** eines unbekannten Senders fragt, ob du ihn
 **Als Gerät anlegen** oder **Nur dokumentieren** willst (ein Eintrag mit dem Kennzeichen *nur
-dokumentiert* unter **Dokumentation → Funk** mit ausgefüllter ID, für die Dokumentation; Home Assistant
+dokumentiert* unter **Geräteliste → Funk** mit ausgefüllter ID, für die Dokumentation; Home Assistant
 legt nichts an), und das Pfeil-Symbol öffnet die Geräteseite in Home Assistant.
 **Als Gerät anlegen** hält den Sender für das nächste **Gerät hinzufügen** seines Gateways bereit (zehn
 Minuten, einmal): Der Dialog geht dann direkt zur Art, die wahrscheinlichste ist vorgewählt. **Nur dokumentieren** öffnet das Formular von **Gerät dokumentieren** mit eingetragener ID und geratener Art. Ein

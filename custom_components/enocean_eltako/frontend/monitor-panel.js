@@ -427,6 +427,10 @@ const STYLE = `
   .panel[data-view="devices"] .tg-only, .panel[data-view="senders"] .tg-only, .panel[data-view="senders"] .list-only,
   .panel[data-view="takeover"] .tg-only, .panel[data-view="takeover"] .list-only,
   .panel[data-view="installation"] .tg-only, .panel[data-view="installation"] .list-only { display: none !important; }
+  /* the tabs head the installation: the bar with the view's name and reload button is only read out
+     (the reload moved into the menu beside the tabs) */
+  .panel[data-view="installation"] > .bar { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .panel[data-view="installation"] > .bar #refresh { display: none; }
   .panel:not([data-view="devices"]) .devices, .panel:not([data-isub="manage"]) .poolbox,
   .panel:not([data-view="takeover"]) .takeover, .panel:not([data-view="installation"]) .installation { display: none; }
   /* the pool at a glance: four tiles, one bar, a note when something waits, then the map */

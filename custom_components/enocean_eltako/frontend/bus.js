@@ -10,7 +10,7 @@ const VERSION = new URL(import.meta.url).search;
 const { esc, svg, ICON } = await import(`./shared.js${VERSION}`);
 const { SENDERS_STYLE, sendersView } = await import(`./senders.js${VERSION}`);
 
-const MAIN = ["cabinets", "list", "addresses", "supplies"]; // the views of the documentation
+const MAIN = ["cabinets", "addresses", "supplies"]; // the looks at the cabinets
 const LISTEN = [0, 30, 60, 120]; // seconds a reading of the bus may listen
 const ADDRESSES = 126;
 const RESERVE = 2 / 3; // the mark of the load bar: from here another supply is advised
@@ -108,7 +108,7 @@ const saveCols = (cols) => {
 // a resistor, for the terminating resistor 120 Ω
 const RESISTOR = `<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h4l2-5 3 10 3-10 3 10 3-10 2 5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 
-export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famFind: "", famOpen: {}, fam: null, famError: "" });
+export const busState = () => ({ id: "", sub: "list", list: loadList(), cols: loadCols(), drawer: null, history: [], error: "", legacyOpen: false, draft: null, dirty: false, saving: false, cabinet: "", hl: "", cab: "", hidden: loadHidden(), arrange: false, editors: {}, helpOpen: false, cabMenu: false, findOpen: false, find: "", live: loadLive(), optIn: false, listenOpen: false, seconds: 60, listening: null, left: 0, famOk: false, famSenders: false, famFind: "", famOpen: {}, fam: null, famError: "" });
 
 // the DIN rail drawn to scale in TE (one grid column is half a TE): in the panel and in the print
 export const RAIL_CSS = `
@@ -438,34 +438,47 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
     .installation .bve .seg { display: grid; grid-template-columns: 1fr 1fr; }
     .installation .bve .seg button { border: 0; box-shadow: 1px 0 var(--line), 0 1px var(--line); }
   }
-  .installation .bv-cabview { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-  .installation .bv-cabview > * { grid-column: 1 / -1; min-width: 0; }
-  .installation .bv-cabview > .bv-switches { grid-column: 1; }
-  .installation .bv-cabview > .bv-cabtools { grid-column: 2; grid-row: 2; justify-content: flex-end; }
-  .installation .bv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
-  .installation .bv-line p { margin: 0; flex: 1 1 360px; min-width: 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .installation .bv-cabview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .installation .bv-cabview > * { min-width: 0; }
+  .installation .bv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .installation .bv-line p { margin: 0; flex: 1 1 300px; min-width: 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .bv-line p > b { color: var(--text); font-weight: 500; font-size: calc(15px * var(--fs)); margin-right: 8px; }
-  .installation .bv-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-  .installation .bv-viewbar .seg button { min-height: 38px; padding: 0 18px; font-size: calc(14px * var(--fs)); }
-  .installation .bv-viewbar > .chip { margin-left: auto; }
-  .installation .bv-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; border-block: 1px solid var(--line); }
+  .installation .bv-menus { display: flex; gap: 6px; margin-left: auto; }
+  .installation .bv-menus summary { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .installation .bv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .installation .bv-tools .bv-viewseg button { min-height: 36px; padding: 0 14px; }
+  .installation .bv-tools .bv-viewsel { display: none; font: inherit; font-size: calc(13px * var(--fs)); min-height: 38px; padding: 0 8px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: inherit; min-width: 0; }
+  .installation .bv-tools .bv-find { flex: 1 1 220px; min-width: 0; }
+  .installation .bv-tools .bv-findbtn { display: none; }
+  .installation .bv-tools .bv-findbtn svg { width: 18px; height: 18px; }
+  .installation .bv-tools .bv-toggles { display: contents; }
+  .installation .bv-tools .bv-cabmenu { margin-left: auto; }
+  .installation .bv-tools .bv-cabmenu.bv-single, .installation .bv-onlyphone { display: none; }
+  .installation .bv-cabmenu .items { min-width: 240px; padding: 8px; gap: 6px; }
+  .installation .bv-cabmenu .items .chip { display: flex; justify-content: flex-start; }
+  .installation .bv-hint { display: flex; align-items: center; gap: 8px; padding: 2px 6px 2px 12px; border-radius: 10px; background: var(--warn-soft); font-size: calc(13px * var(--fs)); }
+  .installation .bv-hint.error { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
   .installation .bv-hint i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--warn); }
   .installation .bv-hint.error i { background: var(--bad); }
-  .installation .bv-hint p { margin: 0; flex: 1 1 240px; min-width: 0; }
+  .installation .bv-hint p { margin: 0; flex: 1 1 auto; min-width: 0; color: var(--text); }
   .installation .bv-hint b { font-weight: 500; }
   .installation .bv-tbtn[aria-pressed="true"] { background: var(--accent-soft); }
   .installation details.bv-help > summary { cursor: pointer; font-size: calc(13px * var(--fs)); color: var(--muted); padding: 2px 0; width: fit-content; }
   .installation details.bv-help > p { margin-top: 6px; }
-  @media (max-width: 560px) {
-    .installation .bv-line p { flex-basis: 100%; }
+  @media (max-width: 720px) {
+    .installation .bv-line p { flex: 1 1 0; }
     .installation .bv-line .bv-access, .installation .bv-line .bv-base { display: none; }
-    /* what changes the cabinets waits below them: the rails start higher */
-    .installation .bv-cabview { display: flex; flex-direction: column; }
-    .installation .bv-cabview > .bv-cabtools { order: 1; justify-content: flex-start; }
-    .installation .bv-line .bv-tbtn { padding: 4px 8px; }
-    .installation .bv-viewbar .seg { display: grid; grid-template-columns: repeat(4, auto); width: 100%; }
-    .installation .bv-viewbar .seg button { padding: 0 4px; }
-    .installation .bv-viewbar > .chip { margin-left: 0; width: 100%; justify-content: center; }
+    .installation .bv-line .bv-hint { order: 2; flex: 1 1 100%; }
+    .installation .bv-line .bv-hint p { flex: 1 1 0; }
+    .installation .bv-menulabel { display: none; }
+    .installation .bv-menus summary { min-width: 44px; justify-content: center; }
+    .installation .bv-tools .bv-viewseg, .installation .bv-tools .bv-toggles { display: none; }
+    .installation .bv-tools .bv-viewsel { display: block; flex: 1 1 0; min-height: 44px; }
+    .installation .bv-tools .bv-findbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
+    .installation .bv-tools .bv-find { display: none; order: 1; flex: 1 1 100%; }
+    .installation .bv-tools .bv-find.open { display: block; }
+    .installation .bv-tools .bv-cabmenu, .installation .bv-tools .bv-cabmenu.bv-single { display: block; margin-left: 0; }
+    .installation .bv-onlyphone { display: grid; gap: 6px; }
   }
   /* the cable between two coupled FBA14, beside and between the rails; isolated, so that it stays
      below the bars that stick to the top */
@@ -476,7 +489,7 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
   .installation .bv-pair { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; padding: 10px 12px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
   .installation .bv-pair p { grid-column: 1 / -1; margin: 0; }
   @media (max-width: 560px) { .installation .bv-pair { grid-template-columns: minmax(0, 1fr); } }
-  .installation .bv-find input { width: 100%; max-width: 420px; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); min-height: 38px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
+  .installation .bv-find input { width: 100%; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); min-height: 38px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
   .installation .bv-find input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
   .installation .bv-hits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .bv-hits:not(.idle) { margin-top: 8px; }
@@ -670,21 +683,51 @@ export const busView = {
       return `<div class="gwempty"><p>${esc(B.noBus)}</p><button class="chip" data-bv-act="bus-new">${esc(B.addBus)}</button></div>${this._bvDrawer(v)}`;
     }
     const body = { list: () => this._bvList(v), addresses: () => this._bvAddresses(v), supplies: () => this._bvSupplies(v), checks: () => this._bvChecksView(v), cabinets: () => this._bvCabinets(v), read: () => this._bvRead(v) }[state.sub]();
-    return `${body}${this._bvDrawer(v)}`;
+    // the cabinets have the switch of their looks in their own tool row
+    const tools = ["list", "cabinets"].includes(state.sub) ? "" : `<div class="bv-tools">${this._bvViewSwitch(state.sub)}</div>`;
+    return `${tools}${body}${this._bvDrawer(v)}`;
   },
 
-  // what stands above every view of the documentation once there is a bus: the bus in one line,
-  // the views, and what the checks found
-  _bvFrame(v, main) {
+  // the cabinets and their other looks: addresses and power supplies; a select on phones
+  _bvViewSwitch(main) {
+    const B = this._t.inst.busv;
+    const seg = MAIN.map((m) => `<button data-in-main="${m}" aria-pressed="${main === m}">${esc(B.main[m])}</button>`).join("");
+    const other = MAIN.includes(main) ? "" : `<option value="" selected disabled>${esc(B.subs[main] ?? "")}</option>`;
+    const options = MAIN.map((m) => `<option value="${m}"${main === m ? " selected" : ""}>${esc(B.main[m])}</option>`).join("");
+    return `<div class="seg bv-viewseg" role="group" aria-label="${esc(B.views)}">${seg}</div><select class="bv-viewsel" data-bv-viewsel aria-label="${esc(B.views)}">${other}${options}</select>`;
+  },
+
+  // what stands above the cabinets and the list of devices once there is a bus: the bus in one
+  // line, what the checks found, and the menus to add and to work on the bus
+  _bvFrame(v) {
     const B = this._t.inst.busv;
     const state = this._in.bus;
     if (!state.id) state.id = v.bus.id;
     const chips = v.buses.length > 1 ? `<div class="bv-bar"><span class="isub">${esc(B.bus)}:</span>${v.buses.map((b) => `<button class="chip" data-bv-bus="${esc(b.id)}" aria-pressed="${b.id === v.bus.id}">${esc(this._bvBusName(v, b))}</button>`).join("")}</div>` : "";
-    const found = v.checks.items.filter((i) => i.level !== "info").sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
-    const seg = MAIN.map((m) => `<button data-in-main="${m}" aria-pressed="${main === m}">${esc(B.main[m])}</button>`).join("");
-    const checks = `<button class="bv-tbtn" data-bv-sub="checks" aria-pressed="${main === "checks"}">${esc(found.length ? B.allChecks(found.length) : B.subs.checks)}</button>`;
-    const hint = found.length ? `<div class="bv-hint ${found[0].level}"><i aria-hidden="true"></i><p><span class="sr-only">${esc(B.levels[found[0].level])}: </span><b>${esc(this._bvFindingTitle(found[0]))}</b></p>${this._bvFindingJump(v, found[0])}${checks}</div>` : "";
-    return `${chips}${this._bvLine(v, found.length ? "" : checks)}<div class="bv-viewbar"><div class="seg" role="group" aria-label="${esc(B.views)}">${seg}</div><button class="chip" data-in-main="read" aria-pressed="${main === "read"}">${esc(B.readBus)}</button></div>${hint}`;
+    return `${chips}${this._bvLine(v)}`;
+  },
+
+  _bvFound(v) {
+    return v.checks.items.filter((i) => i.level !== "info").sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+  },
+
+  _bvHint(v) {
+    const B = this._t.inst.busv;
+    const found = this._bvFound(v);
+    if (!found.length) return "";
+    // where the first finding has nowhere to lead, the list of all checks does
+    const jump = this._bvFindingJump(v, found[0]) || `<button class="bv-tbtn" data-bv-sub="checks">${esc(B.allChecks(found.length))}</button>`;
+    return `<div class="bv-hint ${found[0].level}"><i aria-hidden="true"></i><p><span class="sr-only">${esc(B.levels[found[0].level])}: </span><b>${esc(this._bvFindingTitle(found[0]))}</b></p>${jump}</div>`;
+  },
+
+  _bvMenus(v) {
+    const B = this._t.inst.busv;
+    const found = this._bvFound(v).length;
+    const item = (attrs, label) => `<button ${attrs}>${esc(label)}</button>`;
+    const menu = (cls, label, head, items) => `<details class="imenu ${cls}"><summary class="chip" title="${esc(label)}" aria-label="${esc(label)}">${head}</summary><div class="items">${items}</div></details>`;
+    const add = item('data-bv-act="module-new"', B.addModule) + item('data-bv-act="foreign-new"', B.addForeign) + item('data-bv-act="cabinet-new"', B.addCabinet);
+    const bus = item(`data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}"`, B.editBus) + item('data-in-main="read"', B.readBus) + item('data-bv-sub="checks"', found ? B.allChecks(found) : B.subs.checks) + item('data-bv-act="print"', B.print);
+    return `<span class="bv-menus">${menu("bv-addmenu", B.addMenu, `<span aria-hidden="true">+</span><span class="bv-menulabel">${esc(B.addMenu)}</span>`, add)}${menu("bv-busmenu", B.busMenu, `${esc(B.busMenu)} <span aria-hidden="true">▾</span>`, bus)}</span>`;
   },
 
   _bvFindingTitle(item) {
@@ -709,7 +752,7 @@ export const busView = {
     return gw ? B.busOver(gw) : B.bus;
   },
 
-  _bvLine(v, extra) {
+  _bvLine(v) {
     // the bus in one line: its master and where it sits, the base ID, how Home Assistant reaches it
     const B = this._t.inst.busv;
     const master = v.byId.get(v.bus.master ?? "");
@@ -719,7 +762,7 @@ export const busView = {
       : `<span class="tag bad">${esc(B.noMaster)}</span>`;
     const access = v.bus.access.map((a) => `${v.gws.get(a.entry_id)?.title ?? B.gatewayGone} (${a.via === "wired" ? B.wired : B.radio})`).join(", ");
     const path = v.bus.access.some((a) => a.via === "wired") ? B.wiredPath : B.radioPath;
-    return `<div class="bv-line"><p><b>${esc(this._bvBusName(v, v.bus))}</b> ${who} <span class="bv-base">· ${esc(B.baseId)} <span class="mono">${esc(v.bus.base_id || "–")}</span></span> <span class="bv-access" title="${esc(path)}">· ${esc(access || B.noAccess)}</span></p>${extra}<button class="bv-tbtn" data-bv-act="module-new">${esc(B.addModule)}</button><button class="bv-tbtn" data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}">${esc(B.editBus)}</button><button class="bv-tbtn" data-bv-act="print">${esc(B.print)}</button></div>`;
+    return `<div class="bv-line"><p><b>${esc(this._bvBusName(v, v.bus))}</b> ${who} <span class="bv-base">· ${esc(B.baseId)} <span class="mono">${esc(v.bus.base_id || "–")}</span></span> <span class="bv-access" title="${esc(path)}">· ${esc(access || B.noAccess)}</span></p>${this._bvHint(v)}${this._bvMenus(v)}</div>`;
   },
 
   // ---- list: module, then its channels ----------------------------------------------------------
@@ -1046,7 +1089,7 @@ export const busView = {
     // on paper only what is written down; on screen the line is the button that changes it
     const next = print ? `${row.next?.kind ? `<div class="bvr-foot">↳ ${esc(goes)}</div>` : ""}${ways}` : `${ways}${asked ? `<button class="bvr-foot" data-bve-open="link|${esc(row.id)}">↳ ${esc(goes)} <b>${esc(B.change)}</b></button>` : ""}${this._bvEditor(v, `link|${row.id}`)}`;
     const cab = v.rows.get(row.id)?.cab;
-    const devices = print || !cab ? "" : ` <button class="tag" data-in-rowdevices="${esc(`${cab.name} · ${row.name}`)}" title="${esc(this._t.inst.rowDevicesHint)}">→ ${esc(this._t.inst.views.all)}</button>`;
+    const devices = print || !cab ? "" : ` <button class="tag" data-in-rowdevices="${esc(`${cab.name} · ${row.name}`)}" title="${esc(this._t.inst.rowDevicesHint)}">→ ${esc(this._t.inst.tabNames.devices)}</button>`;
     return `<div class="bvr-row${this._in.bus.hl === row.id ? " hl" : ""}" data-bv-rail="${esc(row.id)}"><div class="bvr-label"><b>${esc(row.name)}</b><span class="isub">${esc(B.rowUse2(fmtNum(used), row.te, mods.length - foreign, foreign))}</span>${devices}${print ? "" : `<button class="bv-tbtn" data-bve-open="row|${esc(row.id)}" aria-label="${esc(`${row.name}: ${B.editRow}`)}">${esc(B.edit)}</button>`}</div>${print ? "" : this._bvEditor(v, `row|${row.id}`)}<div class="bvr-wrap"><div class="bvr-rail${edit ? " edit" : ""}" style="--cols:${cols}"><div class="bvr-bg"></div>${items.join("")}</div></div>${next}</div>`;
   },
 
@@ -1097,11 +1140,22 @@ export const busView = {
     const all = cabinets.map((c) => card(c) + links.filter((l) => l.from_cabinet === c.id).map(passage).join("")).join("");
     const legend = state.live ? `<div class="bvr-legend bv-livelegend"><div><b>${esc(B.states)}</b>${LIVE.map((s) => `<span><i class="bvr-led" data-state="${s}">1</i>${esc(B.live[s])}</span>`).join("")}<span><i class="bvr-led">1</i>${esc(B.linkedNoState)}</span><span data-bv-livesum></span></div></div>` : "";
     const foot = cabinets.some(shown) ? `${legend}${this._bvLegend()}${sections}` : "";
-    const find = `<div class="bv-find">${cabinets.length ? `<input type="search" data-bv-find placeholder="${esc(B.find)}" aria-label="${esc(B.find)}" autocomplete="off"><div class="bv-hits idle" data-bv-hits><span role="status" data-bv-count></span><span class="bv-hitlist" data-bv-list></span></div>` : ""}</div>`;
-    const tools = cabinets.some(shown) ? `<button class="chip" data-bv-act="live" aria-pressed="${state.live}">${esc(B.showState)}</button><button class="chip" data-bv-act="arrange" aria-pressed="${Boolean(state.arrange)}">${esc(state.arrange ? B.arrangeDone : B.arrange)}</button><button class="chip" data-bv-act="foreign-new">${esc(B.addForeign)}</button>` : "";
-    // the explanation of places and air waits to be asked for; what the arrows do shows while they do it
-    const help = state.arrange ? `<p class="bv-note">${esc(B.arrangeHint)}</p>` : `<details class="bv-help"${state.helpOpen ? " open" : ""}><summary>${esc(B.help)}</summary><p class="bv-note">${esc(B.cabinetsHint)}</p></details>`;
-    return `<div class="bv-cabview${state.live ? " bv-live" : ""}">${find}<div class="bv-bar bv-switches">${switches}${showAll}</div><div class="bv-bar bv-cabtools">${tools}<button class="chip" data-bv-act="cabinet-new">${esc(B.addCabinet)}</button></div>${help}${tray}${all ? all + foot : `<div class="none">${esc(B.noCabinets)}</div>`}</div>`;
+    const any = cabinets.some(shown);
+    const open = Boolean(state.findOpen || state.find);
+    const find = cabinets.length ? `<button class="chip bv-findbtn" data-bv-act="find-toggle" aria-expanded="${open}" title="${esc(B.findToggle)}" aria-label="${esc(B.findToggle)}">${svg(ICON.search)}</button><div class="bv-find${open ? " open" : ""}"><input type="search" data-bv-find placeholder="${esc(B.find)}" aria-label="${esc(B.find)}" autocomplete="off"></div>` : "";
+    const toggles = any ? `<button class="chip" data-bv-act="live" aria-pressed="${state.live}">${esc(B.showState)}</button><button class="chip" data-bv-act="arrange" aria-pressed="${Boolean(state.arrange)}">${esc(state.arrange ? B.arrangeDone : B.arrange)}</button>` : "";
+    // one menu chooses the cabinets; on phones it also holds the two switches of the row
+    const shownCount = cabinets.filter(shown).length;
+    const menuLabel = several ? (shownCount === cabinets.length ? B.cabsAll : B.cabsSome(shownCount, cabinets.length)) : B.viewMenu;
+    // a hidden cabinet with unsaved input marks the closed menu too
+    const hiddenUnsaved = cabinets.some((c) => !shown(c) && this._bvUnsaved(c.id)) ? ` <span title="${esc(B.unsaved)}">•<span class="sr-only"> ${esc(B.unsaved)}</span></span>` : "";
+    const phoneOnly = toggles ? `<div class="bv-onlyphone">${toggles}</div>` : "";
+    const cabMenu = several || toggles ? `<details class="imenu bv-cabmenu${several ? "" : " bv-single"}"${state.cabMenu ? " open" : ""}><summary class="chip">${esc(menuLabel)}${hiddenUnsaved} <span aria-hidden="true">▾</span></summary><div class="items">${switches}${showAll}${phoneOnly}</div></details>` : "";
+    const hits = cabinets.length ? `<div class="bv-hits idle" data-bv-hits><span role="status" data-bv-count></span><span class="bv-hitlist" data-bv-list></span></div>` : "";
+    // the explanation of places and air waits below the cabinets; what the arrows do shows while they do it
+    const arrangeNote = state.arrange ? `<p class="bv-note">${esc(B.arrangeHint)}</p>` : "";
+    const help = state.arrange ? "" : `<details class="bv-help"${state.helpOpen ? " open" : ""}><summary>${esc(B.help)}</summary><p class="bv-note">${esc(B.cabinetsHint)}</p></details>`;
+    return `<div class="bv-cabview${state.live ? " bv-live" : ""}"><div class="bv-tools">${this._bvViewSwitch("cabinets")}${find}${toggles ? `<span class="bv-toggles">${toggles}</span>` : ""}${cabMenu}</div>${hits}${arrangeNote}${tray}${all ? all + foot : `<div class="none">${esc(B.noCabinets)}</div>`}${help}</div>`;
   },
 
   // ---- the printout: rails, channel list, open checks, label strips ----------------------------
@@ -1794,6 +1848,8 @@ export const busView = {
       if (legacy) state.legacyOpen = !legacy.parentElement.open;
       const help = e.target.closest("details.bv-help > summary");
       if (help) state.helpOpen = !help.parentElement.open;
+      const cabs = e.target.closest("details.bv-cabmenu > summary");
+      if (cabs) state.cabMenu = !cabs.parentElement.open;
       const listen = e.target.closest("details.bv-listen > summary");
       if (listen) state.listenOpen = !listen.parentElement.open;
       return false;
@@ -1869,7 +1925,10 @@ export const busView = {
     else if (d.bvMove) {
       const [id, dir] = d.bvMove.split("|");
       this._bvMove(id, Number(dir));
-    } else if (d.bvCabshow) this._bvShowCabinet(d.bvCabshow);
+    } else if (d.bvCabshow) {
+      state.cabMenu = Boolean(el.closest("details.bv-cabmenu"));
+      this._bvShowCabinet(d.bvCabshow);
+    }
     else if (d.bveOpen) this._bvEdit(d.bveOpen);
     else if (d.bveDo) this._bvEditDo(el.closest("[data-bve]").dataset.bve, d.bveDo);
     else if ("bveKind" in d) {
@@ -2108,8 +2167,15 @@ export const busView = {
       Object.assign(state, { arrange: !state.arrange, error: "" });
       this._renderInstallation();
     } else if (act === "foreign-new") this._bvNewForeign(v);
-    else if (act === "cabinet-new") this._bvNewCabinet(v);
-    else if (act === "live") {
+    else if (act === "cabinet-new") {
+      // the new cabinet shows in the cabinets, wherever it was added from
+      this._bvSub("cabinets").then(() => this._bvNewCabinet(this._bv()));
+    } else if (act === "find-toggle") {
+      state.findOpen = !(state.findOpen || state.find);
+      if (!state.findOpen) state.find = "";
+      this._renderInstallation();
+      if (state.findOpen) this._bvFocus("[data-bv-find]");
+    } else if (act === "live") {
       state.live = !state.live;
       saveLive(state.live);
       this._renderInstallation();
@@ -2121,6 +2187,11 @@ export const busView = {
   },
 
   _busInput(e) {
+    const view = e.target.closest?.("select[data-bv-viewsel]");
+    if (view) {
+      if (e.type === "change" && view.value) this._bvSub(view.value);
+      return true;
+    }
     const editor = e.target.closest?.("[data-bve]");
     if (editor) {
       this._bvKeep(editor);

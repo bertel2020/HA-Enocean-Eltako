@@ -44,16 +44,14 @@ async function check(query, run) {
       // the sender ID pools: Installation > Senders > Gateway senders, above the table
       root.querySelector('#view [data-view="installation"]').click();
       await settle();
-      root.querySelectorAll("#installation .groups .itab")[1].click();
-      await settle();
       root.querySelector('#installation [data-in-tab="gwsenders"]').click();
       await settle();
     } else {
       root.querySelector(`#view [data-view="${name}"]`).click();
       await settle();
       if (name === "installation") {
-        // the documentation opens with the cabinets: the checks of the device tables start at the list
-        root.querySelector('#installation [data-in-main="list"]')?.click();
+        // the installation opens with the cabinets: the checks of the device tables start at the list
+        root.querySelector('#installation [data-in-tab="devices"]')?.click();
         await settle();
       }
     }
@@ -119,9 +117,28 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#view [data-view="installation"]').click();
     await settle();
     expect("with a bus and cabinets the documentation opens with them", root.querySelector('#installation [data-in-main="cabinets"]')?.getAttribute("aria-pressed") === "true" && root.querySelectorAll("#installation .bv-cab").length === 2, true);
-    expect("one view bar and the first finding above the cabinets", root.querySelectorAll("#installation [data-in-main]").length === 5 && !!root.querySelector("#installation .bv-hint.error [data-bv-go]") && !root.querySelector("#installation .fbar"), true);
+    expect("one switch for the looks at the cabinets and the first finding above them", root.querySelectorAll("#installation .bv-viewseg button").length === 3 && root.querySelectorAll("#installation .bv-viewsel option").length === 3 && !!root.querySelector("#installation .bv-hint.error [data-bv-go]") && !root.querySelector("#installation .fbar"), true);
+    expect("adding and working on the bus sit in two menus", [...root.querySelectorAll("#installation .bv-addmenu [data-bv-act]")].map((b) => b.dataset.bvAct).join() === "module-new,foreign-new,cabinet-new" && ["bus-edit", "print"].every((a) => root.querySelector(`#installation .bv-busmenu [data-bv-act="${a}"]`)) && !!root.querySelector('#installation .bv-busmenu [data-in-main="read"]') && !!root.querySelector('#installation .bv-busmenu [data-bv-sub="checks"]'), true);
+    expect("six tabs, the cabinets first", [...root.querySelectorAll("#installation .groups .itab")].map((b) => b.dataset.inTab).join(), "cabinets,devices,senders,links,gwsenders,log");
+    expect("the reload moved into the menu beside the tabs", !!root.querySelector('#instHead [data-in-act="refresh"]'), true);
+    // the menu of the cabinets stays open while cabinets are switched; an outside click closes it
+    const cabMenu = () => root.querySelector("#installation details.bv-cabmenu");
+    cabMenu().querySelector("summary").click();
+    await settle();
+    cabMenu().querySelector('[data-bv-cabshow="c2"]').click();
+    await settle();
+    expect("a cabinet is hidden from the menu, which stays open", cabMenu().open && !!root.querySelector('#installation [data-bv-folded="c2"]'), true);
+    cabMenu().querySelector('[data-bv-cabshow="*"]').click();
+    await settle();
+    root.querySelector("#installation .bv-line p").click();
+    expect("an outside click closes the menu", cabMenu().open, false);
+    root.querySelector('#installation [data-bv-act="find-toggle"]').click();
+    await settle();
+    expect("the search opens by its button (phones)", !!root.querySelector("#installation .bv-find.open"), true);
+    root.querySelector('#installation [data-bv-act="find-toggle"]').click();
+    await settle();
     await view("installation");
-    expect("five tabs: devices, buttons and senders, sender IDs, links, log", root.querySelectorAll("#installation .groups .itab").length, 5);
+    expect("the device list is a tab of its own", root.querySelector('#installation [data-in-tab="devices"]').getAttribute("aria-selected"), "true");
     expect("the devices table names its device count", !!root.querySelector("#installation section.gw .gwhead .isub:last-child"), true);
     expect("the list of all devices has the views only, no second row of kinds", root.querySelectorAll("#installation .fbar .seg button").length === 4 && root.querySelectorAll("#installation .fbar [data-in-art]").length === 0, true);
     const artCount = (k) => Number(root.querySelector(`#installation .fbar [data-in-art="${k}"] b`)?.textContent);
@@ -146,7 +163,10 @@ for (const lang of ["en", "de"]) {
     expect("ArrowRight moves to the next installation tab", tabNow() !== firstTab && root.activeElement?.dataset.inTab === tabNow(), true);
     root.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, composed: true }));
     await settle();
-    expect("Home goes back to the first tab", tabNow(), firstTab);
+    expect("Home goes to the first tab, the cabinets", tabNow() === "cabinets" && !!root.querySelector("#installation .bv-cabview"), true);
+    root.querySelector('#installation [data-in-tab="devices"]').click();
+    await settle();
+    expect("and the device list comes back as it was", tabNow() === firstTab && !!root.querySelector("#installation .fbar"), true);
     const busTag = root.querySelector('#installation .itable [data-in-busgo^="channel|m_fsr"]');
     expect("a bus device's kind tag leads to its channel in the bus tab", !!busTag, true);
     busTag.click();
@@ -247,8 +267,7 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-miss="loc"]').click();
     await settle();
     // the tabs: sender IDs, links, log
-    const groupChips = () => [...root.querySelectorAll("#installation .groups .itab")];
-    groupChips()[2].click();
+    root.querySelector('#installation [data-in-tab="gwsenders"]').click();
     await settle();
     expect("the sender ID pool sits above the table", root.querySelector("#poolBox").getBoundingClientRect !== undefined && root.querySelector("#poolBox").compareDocumentPosition(root.querySelector("#instBody")) & Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING);
     expect("gateway senders show 0 to 127 folded", root.querySelectorAll("#installation .itable tbody tr").length > 5, true);
@@ -268,7 +287,7 @@ for (const lang of ["en", "de"]) {
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect("the bus address is sent", fake.sent.some((m) => m.type === "enocean_eltako/set_fields" && JSON.stringify(m.items) === '[{"device":"sub1","values":{"bus_address":"3"}}]'), true);
     expect("the other row follows", addr[1].value, "3");
-    groupChips()[0].click();
+    root.querySelector('#installation [data-in-tab="devices"]').click();
     await settle();
     root.querySelector('#installation [data-in-view="funk"]').click();
     await settle();
@@ -315,13 +334,13 @@ for (const lang of ["en", "de"]) {
     // the bus by its master: who is master, how Home Assistant reaches it, modules with their channels
     const busText = () => root.querySelector("#instBody").textContent;
     expect("the bus line names the master and the radio gateway as access", !!root.querySelector("#installation .bv-line [data-bv-go='module|m_fam']") && root.querySelector("#installation .bv-line").textContent.includes("FAM-USB Keller"), true);
-    // a way into a list is remembered: from the cabinets "List" comes back to it
-    root.querySelector('#installation [data-in-main="cabinets"]').click();
+    // a way into a list is remembered: from the cabinets the list tab comes back to it
+    root.querySelector('#installation [data-in-tab="cabinets"]').click();
     await settle();
-    root.querySelector('#installation [data-in-main="list"]').click();
+    root.querySelector('#installation [data-in-tab="devices"]').click();
     await settle();
     expect("List comes back to the list shown last", root.querySelector('#installation [data-in-view="bus"]').getAttribute("aria-pressed"), "true");
-    expect("the bus list stands under List, filtered to the bus", root.querySelector('#installation [data-in-main="list"]').getAttribute("aria-pressed") === "true" && root.querySelector('#installation [data-in-view="bus"]').getAttribute("aria-pressed") === "true", true);
+    expect("the bus list stands under List, filtered to the bus", root.querySelector('#installation [data-in-tab="devices"]').getAttribute("aria-selected") === "true" && root.querySelector('#installation [data-in-view="bus"]').getAttribute("aria-pressed") === "true", true);
     expect("one row per module of the bus", root.querySelectorAll("#installation table.bv-list tr.bv-mod").length, 12);
     expect("the bus list ends every row in the menu column", [...root.querySelectorAll("#installation table.bv-list tbody tr")].every((r) => r.lastElementChild.matches("td.rmenu")), true);
     expect("the channels below their module", root.querySelectorAll("#installation table.bv-list tr.bv-ch").length, 12);
@@ -408,6 +427,8 @@ for (const lang of ["en", "de"]) {
     root.querySelector("#installation [data-bv-act=\"close\"]")?.click();
     await settle();
     expect("the drawer closes", drawer(), null);
+    root.querySelector('#installation [data-in-tab="cabinets"]').click();
+    await settle();
     root.querySelector('#installation [data-in-main="addresses"]').click();
     await settle();
     expect("the address plan has 126 cells, the used ones open their channel", root.querySelectorAll("#installation .bv-cell").length === 126 && root.querySelectorAll("#installation button.bv-cell[data-bv-go]").length > 5, true);
@@ -447,8 +468,8 @@ for (const lang of ["en", "de"]) {
     const storedNote = q('[data-bve="cab|c1"] [data-bve-f="note"]').value;
     type("cab|c1", "note", "left of the door");
     expect("typing shows that it is not saved", q('[data-bve="cab|c1"] [data-bve-unsaved]').hidden === false && q('[data-bv-mark="c1"]').hidden === false, true);
-    await press('[data-in-main="list"]');
-    await press('[data-in-main="cabinets"]');
+    await press('[data-in-tab="devices"]');
+    await press('[data-in-tab="cabinets"]');
     expect("typed values survive a way elsewhere", q('[data-bve="cab|c1"] [data-bve-f="note"]').value, "left of the door");
     await press('[data-bve="cab|c1"] [data-bve-do="cancel"]');
     expect("cancel closes the editor", q('[data-bve="cab|c1"]'), null);
@@ -518,7 +539,7 @@ for (const lang of ["en", "de"]) {
     await press("[data-bv-hits] [data-bv-act=\"find-list\"]");
     expect("and the search goes on in the bus list", root.querySelectorAll("#installation table.bv-list tr.bv-mod").length > 0, true);
     panel._in.q = "";
-    await press("[data-in-main=\"cabinets\"]");
+    await press("[data-in-tab=\"cabinets\"]");
     q("[data-bv-find]").value = "";
     q("[data-bv-find]").dispatchEvent(new Event("input", { bubbles: true }));
     await settle();
@@ -615,7 +636,7 @@ for (const lang of ["en", "de"]) {
     root.querySelector("#installation [data-in-supply-add]").click();
     await settle();
     expect("a supply is added", root.querySelectorAll('#installation [data-in-sfield="name"]').length, 3);
-    groupChips()[0].click();
+    root.querySelector('#installation [data-in-tab="devices"]').click();
     await settle();
     root.querySelector('#installation [data-in-tab="links"]').click();
     await settle();

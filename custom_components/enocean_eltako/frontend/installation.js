@@ -12,7 +12,9 @@ const { SENDLIST_STYLE, sendlistView } = await import(`./sendlist.js${VERSION}`)
 // the typed fields of a device, in table order; installed is a date
 export const INSTALLATION_FIELDS = ["location", "group", "circuit", "bus_address", "feedback_id", "bus_power", "fuse", "installed", "revision", "power", "note"];
 // the tabs: the devices (with a switch between the views), the sender IDs, the links, the log
-const TABS = ["devices", "senders", "gwsenders", "links", "log"];
+// the tabs of the installation in their order; "cabinets" and "devices" are two looks at the state
+// tab "devices": the cabinets (with addresses, supplies ...) and the list of devices
+const TABS = ["cabinets", "devices", "senders", "links", "gwsenders", "log"];
 // the views of the devices tab, and the kinds of device each one shows
 const VIEWS = ["all", "bus", "funk", "virt"];
 const VIEW_KINDS = { all: null, bus: ["bus", "psu"], funk: ["sensor", "taster", "aktor"], virt: ["virt"] };
@@ -642,13 +644,16 @@ export const installation = {
       this._replace(el, `<div class="ibody"><div class="none">${esc(state.error ? t.inst.failed : t.loading)}</div></div>`);
       return;
     }
+    this._instFirstView();
     const tab = (name, label, selected, badge = 0) => `<button class="itab" role="tab" data-in-tab="${name}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}">${esc(label)}${badge ? ` <b class="tabwarn" title="${esc(t.inst.sid.blocked)}">${badge}</b>` : ""}</button>`;
     // blocked sender IDs wait for a release: the tab says so from anywhere
     const blocked = gateways(state.doc).reduce((n, gw) => n + docTables(gw, t, (p) => this._profile(p)).senders.filter((r) => r.blocked).length, 0);
-    const groups = TABS.map((name) => tab(name, t.inst.tabNames[name], state.tab === name, name === "gwsenders" ? blocked : 0)).join("");
+    const current = this._instCurrentTab();
+    // a server without the documented bus has no cabinets to show
+    const groups = TABS.filter((name) => name !== "cabinets" || state.doc.installation).map((name) => tab(name, t.inst.tabNames[name], current === name, name === "gwsenders" ? blocked : 0)).join("");
     const subtabs = "";
     const item = (act, icon, label) => `<button data-in-act="${act}">${icon ? svg(icon) : ""}${esc(label)}</button>`;
-    const tools = `<details class="imenu"><summary class="iconbtn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${item("print", ICON.print, t.inst.print)}${item("csv", ICON.download, t.inst.csvDevices)}${item("csv-tables", ICON.download, t.inst.links.tablesCsv)}${item("csv-links", ICON.download, t.inst.links.csvShort)}${item("json", ICON.download, "JSON")}<hr>${item("import", ICON.upload, t.inst.import)}</div></details>`;
+    const tools = `<details class="imenu"><summary class="iconbtn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${item("refresh", ICON.refresh, t.refresh)}${item("print", ICON.print, t.inst.print)}${item("csv", ICON.download, t.inst.csvDevices)}${item("csv-tables", ICON.download, t.inst.links.tablesCsv)}${item("csv-links", ICON.download, t.inst.links.csvShort)}${item("json", ICON.download, "JSON")}<hr>${item("import", ICON.upload, t.inst.import)}</div></details>`;
     const body = { devices: () => this._instDevicesTab(), senders: () => this._slTab(), gwsenders: () => this._instSenders(), links: () => this._instLinks(), log: () => this._instLog() }[state.tab]();
     this._setManage();
     const back = state.back ? `<button class="chip text" data-in-back>← ${esc(t.inst.back)}</button>` : "";
@@ -664,6 +669,34 @@ export const installation = {
         setTimeout(() => row.classList.remove("hl"), 2000);
       }
     }
+  },
+
+  _instFirstView() {
+    // the first look: the cabinets where there are some, else all devices
+    const state = this._in;
+    if (state.view || !state.doc) return;
+    const cabinets = state.doc.installation?.buses?.length && state.doc.installation.cabinets?.length;
+    state.view = cabinets ? "bus" : "all";
+    if (cabinets) state.bus.sub = "cabinets";
+  },
+
+  _instCurrentTab() {
+    const state = this._in;
+    if (state.tab !== "devices") return state.tab;
+    return state.view === "bus" && state.bus.sub !== "list" ? "cabinets" : "devices";
+  },
+
+  _instSetTab(name) {
+    const state = this._in;
+    if (name === "cabinets") {
+      Object.assign(state, { tab: "devices", view: "bus" });
+      Object.assign(state.bus, { sub: "cabinets", drawer: null, history: [] });
+    } else if (name === "devices") {
+      // the list as last filtered
+      this._instList(state.listView);
+    } else state.tab = name;
+    this._renderInstallation();
+    if (this._managing()) this._loadPools();
   },
 
   // ---- the tables of the sender and bus groups, from the same rows as the printout ------------------
@@ -1064,12 +1097,6 @@ export const installation = {
     const all = gateways(state.doc).flatMap((gw) => [...gw.devices, ...this._instExtras(gw)]);
     // each view counts the rows of the devices table it stands for, as the kind chips do
     const count = (view) => all.filter((d) => !VIEW_KINDS[view] || VIEW_KINDS[view].includes(kindOf(d))).length;
-    // the first look: the cabinets where there are some, else all devices
-    if (!state.view) {
-      const cabinets = state.doc.installation?.buses?.length && state.doc.installation.cabinets?.length;
-      Object.assign(state, { view: cabinets ? "bus" : "all" });
-      if (cabinets) state.bus.sub = "cabinets";
-    }
     const seg = VIEWS.map((v) => `<button data-in-view="${v}" aria-pressed="${state.view === v}">${esc(t.views[v])}<span class="isub">${count(v)}</span></button>`).join("");
     this._artChips = "";
     const body = { all: () => this._instDevices(), virt: () => this._instVirt(), bus: () => this._instBus(), funk: () => this._instFunk() }[state.view]();
@@ -1079,7 +1106,7 @@ export const installation = {
     const v = this._bv();
     const main = state.view !== "bus" || state.bus.sub === "list" ? "list" : state.bus.sub;
     // outside the bus view its drawer is drawn here: the bus line opens it from every view
-    return `${this._bvFrame(v, main)}${main === "list" ? filter : ""}${body}${state.view === "bus" ? "" : this._bvDrawer(v)}`;
+    return `${this._bvFrame(v)}${main === "list" ? filter : ""}${body}${state.view === "bus" ? "" : this._bvDrawer(v)}`;
   },
 
   _instPlace(gw, d) {
@@ -1228,7 +1255,7 @@ export const installation = {
     const sizes = [25, 50, 100].map((n) => `<option${state.devPs === n ? " selected" : ""}>${n}</option>`).join("");
     const from = found.length ? pg * state.devPs + 1 : 0;
     const pager = found.length > 25 || state.devPs !== 25 ? `<div class="spager"><span>${esc(I.sid.range(from, from + devices.length - (found.length ? 1 : 0), found.length))}</span><div><label>${esc(I.sid.perPage)} <select data-in-devps aria-label="${esc(I.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-devpg="all|-1"${pg === 0 ? " disabled" : ""} aria-label="${esc(I.sid.prev)}">‹</button><span>${esc(I.sid.page(pg + 1, pages))}</span><button class="chip" data-in-devpg="all|1"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(I.sid.next2)}">›</button></div></div>` : "";
-    const sections = [`<section class="gw"><header class="gwhead"><h3>${esc(I.views.all)}</h3><span class="isub">${esc(I.deviceCount(found.length))}</span></header><div class="tablewrap"><table class="itable"><thead><tr><th></th>${th("name", I.device)}${showArea ? th("area", I.area) : ""}${head}<th class="rmenu"></th></tr></thead><tbody>${rows || `<tr><td colspan="${span}" class="none">${esc(I.noDevices)}</td></tr>`}</tbody></table></div>${pager}</section>`];
+    const sections = [`<section class="gw"><header class="gwhead"><h3>${esc(I.tabNames.devices)}</h3><span class="isub">${esc(I.deviceCount(found.length))}</span></header><div class="tablewrap"><table class="itable"><thead><tr><th></th>${th("name", I.device)}${showArea ? th("area", I.area) : ""}${head}<th class="rmenu"></th></tr></thead><tbody>${rows || `<tr><td colspan="${span}" class="none">${esc(I.noDevices)}</td></tr>`}</tbody></table></div>${pager}</section>`];
     // nothing to list at all (not just nothing that matches): say why and offer the next step
     if (!gateways(state.doc).some((gw) => gw.devices.length || psus(gw).length)) {
       sections[0] = this._gateways.length
@@ -1556,8 +1583,7 @@ export const installation = {
     if (to === undefined) return false;
     e.preventDefault();
     const name = tabs[(to + tabs.length) % tabs.length].dataset.inTab;
-    this._in.tab = name;
-    this._renderInstallation();
+    this._instSetTab(name);
     this.shadowRoot.querySelector(`#installation [data-in-tab="${name}"]`)?.focus();
     return true;
   },
@@ -1570,18 +1596,22 @@ export const installation = {
 
   _installationClick(e) {
     const state = this._in;
+    for (const menu of this.shadowRoot.querySelectorAll("#installation details.imenu[open]")) {
+      // the menu of the cabinets stays open while they are switched
+      if (!menu.contains(e.target) || (e.target.closest(".items button") && !menu.classList.contains("bv-cabmenu"))) menu.removeAttribute("open");
+    }
+    if (!e.target.closest("details.bv-cabmenu") || e.target.closest(".bv-onlyphone")) state.bus.cabMenu = false;
     // every way out of an open drawer asks first when it holds unsaved input; the guard clears
     // the flag on "discard", so the click is then handled again as usual
-    if (state.bus.dirty && state.bus.drawer && e.target.closest("[data-in-goto], [data-in-snd], [data-in-back], [data-in-busgo], [data-bv-bus], [data-in-main], [data-in-view]")) {
+    if (state.bus.dirty && state.bus.drawer && e.target.closest("[data-in-goto], [data-in-snd], [data-in-back], [data-in-busgo], [data-bv-bus], [data-in-main], [data-in-view], [data-in-tab]")) {
       this._bvGuard().then((go) => go && this._installationClick(e));
       return;
     }
     const main = e.target.closest("[data-in-main]");
     if (main) {
-      const name = main.dataset.inMain;
-      // the list is the devices as last filtered; every other view is one of the bus
-      Object.assign(state, { tab: "devices", view: name === "list" ? state.listView : "bus" });
-      Object.assign(state.bus, { sub: name === "list" ? (state.view === "bus" ? "list" : state.bus.sub) : name, drawer: null, history: [], dirty: false });
+      // one of the looks at the cabinets, or reading the bus
+      Object.assign(state, { tab: "devices", view: "bus" });
+      Object.assign(state.bus, { sub: main.dataset.inMain, drawer: null, history: [], dirty: false });
       this._renderInstallation();
       return;
     }
@@ -1690,9 +1720,7 @@ export const installation = {
     }
     const tab = e.target.closest("[data-in-tab]");
     if (tab) {
-      state.tab = tab.dataset.inTab;
-      this._renderInstallation();
-      if (this._managing()) this._loadPools();
+      this._instSetTab(tab.dataset.inTab);
       return;
     }
     const view = e.target.closest("[data-in-view]");
@@ -1924,8 +1952,8 @@ export const installation = {
     }
     const act = e.target.closest("[data-in-act]")?.dataset.inAct;
     if (!act) return;
-    this.shadowRoot.querySelector("#installation details.imenu")?.removeAttribute("open");
-    if (act === "print") this._documentation("print");
+    if (act === "refresh") this.shadowRoot.getElementById("refresh").click();
+    else if (act === "print") this._documentation("print");
     else if (act === "copy-id") navigator.clipboard?.writeText(e.target.closest("[data-in-act]").dataset.id.replace(/(..)(?=.)/g, "$1-")).catch(() => {});
     else if (act === "log-csv") {
       const L = this._t.inst.log;
