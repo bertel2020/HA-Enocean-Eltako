@@ -539,6 +539,15 @@ for (const lang of ["en", "de"]) {
     expect("a row is not offered the coupler as a way: that is said at the device", q('[data-bve="link|r1"] [data-bve-kind="fba14"]'), null);
     await press('[data-bve="link|r1"] [data-bve-kind="cable"]');
     fixSelects();
+    const replaces = () => !!q('[data-bve="link|r1"] .bve-hint[role="alert"]');
+    type("link|r1", "from", "r2");
+    await settle();
+    fixSelects();
+    expect("moved onto a row that leads on, the dialog says that is replaced", replaces(), true);
+    type("link|r1", "from", "r1");
+    await settle();
+    fixSelects();
+    expect("and says nothing for its own row", replaces(), false);
     type("link|r1", "length", "20");
     await press('[data-bve="link|r1"] [data-bve-do="save"]');
     const linked = cabinetSaves().pop();

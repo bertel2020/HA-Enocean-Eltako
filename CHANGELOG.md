@@ -14,6 +14,7 @@
   - Type (BBV14 45 cm, BBV14 100 cm, bus cable, none), "from" and "to" (cabinet, row, device) and
     the length; reached from the cable, the row end and the dialog of the last device
   - A bus cable without FBA14 now names the row it leads to
+  - Moving a connection to a row that has one already warns that it will be replaced
   - The cable leaves the FBA14 downwards; a half-width blind connector sits on its free side
 - **A note per sender**
   - The dialog under **Buttons & senders** takes a note, e.g. where it is mounted; it shows below

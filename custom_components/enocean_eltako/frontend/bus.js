@@ -2922,7 +2922,13 @@ export const busView = {
     const paired = cable && x.fromM && x.toM;
     const hint = bbv ? (below ? B.conn.hintBbv : B.conn.hintNoBelow) : cable ? (paired ? B.conn.hintCable : B.conn.hintCoupler) : "";
     const warn = (bbv && !below) || (cable && !paired);
-    return `<span class="bve-field">${esc(B.conn.type)}<span class="seg" role="group" aria-label="${esc(B.conn.type)}">${kinds}</span></span>${ends}${hint ? `<p class="bve-hint${warn ? " warn" : ""}">${esc(hint)}</p>` : ""}`;
+    // moved onto a row that leads on already: saving would drop that without a word
+    const old = x.from === open.was.from ? null : this._bv().rows.get(x.from)?.row.next;
+    const lost = old?.kind && (paired ? ["cable", "fba14"].includes(old.kind) : !(open.was.coupled && !x.kind));
+    const oldKind = lost && (old.kind !== "bbv14" ? old.kind : old.length_m === 1 ? "bbv100" : old.length_m === 0.45 ? "bbv45" : "bbv14");
+    const oldTo = lost && (old.to || (old.kind === "bbv14" ? below : ""));
+    const replaces = lost ? `<p class="bve-hint warn" role="alert">${esc(B.conn.replaces(B.conn.kinds[oldKind], oldTo ? name(oldTo) : ""))}</p>` : "";
+    return `<span class="bve-field">${esc(B.conn.type)}<span class="seg" role="group" aria-label="${esc(B.conn.type)}">${kinds}</span></span>${ends}${hint ? `<p class="bve-hint${warn ? " warn" : ""}">${esc(hint)}</p>` : ""}${replaces}`;
   },
 
   // what was chosen is written where it belongs: two couplers name each other, anything else is the row's

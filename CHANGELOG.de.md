@@ -14,6 +14,8 @@
   - Typ (BBV14 45 cm, BBV14 100 cm, Busleitung, keine), „Von“ und „Nach“ (Schrank, Reihe, Gerät)
     und die Länge; erreichbar über die Leitung, das Reihenende und den Dialog des letzten Geräts
   - Eine Busleitung ohne FBA14 nennt jetzt die Reihe, zu der sie führt
+  - Wird eine Verbindung auf eine Reihe verschoben, die schon eine hat, warnt der Dialog, dass sie
+    ersetzt wird
   - Die Leitung geht an den FBA14 unten ab; an der freien Seite sitzt ein halber Blindverbinder
 - **Notiz je Sender**
   - Im Dialog unter **Taster & Sender** lässt sich eine Notiz eintragen, etwa der Einbauort; sie
