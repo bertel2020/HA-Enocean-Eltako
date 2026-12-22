@@ -59,7 +59,7 @@ export const SETTINGS_STYLE = `
   .panel[data-view="settings"] > .bar { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .panel[data-view="settings"] > .bar #refresh { display: none; }
   .panel:not([data-view="settings"]) .settings { display: none; }
-  .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 980px; margin: 0 auto; }
+  .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
   .panel:not([data-view="settings"]) .settings { display: none; }
   .settabs { display: flex; flex-direction: column; gap: 2px; }
   .sethead { display: block; margin: 10px 8px 2px; font-size: calc(12px * var(--fs)); color: var(--muted); }
@@ -68,18 +68,30 @@ export const SETTINGS_STYLE = `
   .settabs button:hover, .intout:hover { color: var(--text); background: var(--accent-soft); }
   .settabs button[aria-selected="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
   .intout svg { width: 16px; height: 16px; }
-  .setchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .setchips { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; margin-bottom: 8px; padding: 3px; border-radius: 10px; background: var(--neutral-soft); }
+  .setmeta { margin: 0 4px 8px; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 12px; align-items: start; margin-bottom: 12px; }
+  .setgrid .setbox { margin: 0; }
   .setbox { margin-bottom: 12px; padding: 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
   .setbox h3 { margin: 0; padding: 8px 16px 4px; font-size: calc(14px * var(--fs)); font-weight: 500; color: var(--muted); }
-  .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; padding: 5px 16px; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; padding: 8px 16px; }
+  .setrow + .setrow { border-top: 1px solid var(--line-2); }
   .setname { flex: 1 1 220px; min-width: 0; }
   .setname b { display: block; font-weight: 500; }
   .setrow small, .setlink small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
-  .setrow input[type="number"] { width: 84px; min-height: 36px; box-sizing: border-box; margin-right: 6px; padding: 6px 8px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; }
+  .setrow input[type="number"] { width: 90px; min-height: 36px; box-sizing: border-box; text-align: right; padding: 6px 8px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; }
   .setrow input[aria-invalid="true"] { border-color: var(--bad); }
   .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--input-line); border-radius: 18px; overflow: hidden; }
   .settings .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 0 auto; min-height: 36px; padding: 0 12px; font-size: calc(13px * var(--fs)); }
   .settings .seg button[aria-checked="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
+  .setnum { display: flex; align-items: center; gap: 8px; }
+  .setunit { min-width: 40px; color: var(--muted); }
+  /* the choices of this page: a track with the chosen one raised */
+  .settings .seg { display: flex; flex: 0 1 300px; gap: 2px; padding: 3px; border: 0; border-radius: 10px; background: var(--neutral-soft); }
+  .settings .seg button, .settings .setchips button.chip { min-height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--muted); }
+  .settings .seg button { flex: 1 1 auto; }
+  .settings .seg button[aria-checked="true"], .settings .setchips button.chip[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow-c); font-weight: 500; }
+  :host([dark]) .settings .seg button[aria-checked="true"], :host([dark]) .settings .setchips button.chip[aria-pressed="true"] { background: var(--input-line); }
   .seg .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--input-line); }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 30%); transition: left .15s; }
@@ -89,11 +101,12 @@ export const SETTINGS_STYLE = `
   .settings .setlink + .setlink:not(.supbtn) { border-top: 1px solid var(--line); }
   .settings button.setlink { width: calc(100% - 32px); border-top: 1px solid var(--line); }
   .helpnote { display: block; padding: 0 16px 6px; font-size: calc(13px * var(--fs)); color: var(--muted); }
-  .supbtns { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 16px 8px; }
+  .supbtns { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 8px; }
   .settings .supbtns .supbtn { margin: 0; padding: 4px 16px; gap: 8px; border: 1px solid var(--input-line); border-radius: 10px; white-space: nowrap; }
   .setlink:hover, .setlink:focus-visible { background: var(--accent-soft); }
   .setlink .lineico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .setfoot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+  .setsave { padding: 0; }
+  .settings .chip.primary[aria-disabled="true"], .settings .chip.primary[aria-disabled="true"]:hover { background: var(--neutral-soft); border-color: transparent; color: var(--muted); cursor: default; }
   .setfoot small { flex: 1 1 200px; }
   .setstatus { display: block; padding: 0 16px; font-size: calc(13px * var(--fs)); color: var(--ok); }
   .setstatus:not(:empty) { padding-block: 4px; }
@@ -129,6 +142,13 @@ const seg = (attrs, choices, chosen, data) => `<span class="seg" role="radiogrou
 
 const external = (href, text, icon, look = "") => `<a class="setlink ${look}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${line(icon)}<span>${esc(text)}</span></a>`;
 
+// what a switch or a segmented choice of the gateway's form says; a number field is read as typed
+const formValue = (control) => {
+  if (control.getAttribute("role") === "switch") return control.getAttribute("aria-checked") === "true";
+  if (control.getAttribute("role") === "radiogroup") return control.querySelector('[aria-checked="true"]')?.dataset.value;
+  return control.value;
+};
+
 export const settingsState = () => ({ tab: "general", gateway: "", about: null });
 
 export const settingsView = {
@@ -143,6 +163,7 @@ export const settingsView = {
     pane.setAttribute("aria-labelledby", `setTab-${state.tab}`);
     const html = { general: () => this._setGeneralHtml(), gateways: () => this._setGatewaysHtml(), about: () => this._setAboutHtml() }[state.tab]();
     this._replace(pane, html);
+    this._markDirty();
   },
 
   _setGeneralHtml() {
@@ -156,7 +177,7 @@ export const settingsView = {
       choice("size", Object.keys(SIZES).map((name) => [name, look.sizes[name]]));
     const view = field("setReset", t.reset, t.resetHint, `<button type="button" class="chip" data-set-reset aria-describedby="setResetHint">${esc(t.resetAction)}</button>`) +
       `<span class="setstatus" id="setResetStatus" role="status"></span>`;
-    return box(look.title, appearance) + box(t.view, view);
+    return `<div class="setgrid">${box(look.title, appearance)}${box(t.view, view)}</div>`;
   },
 
   _setAboutHtml() {
@@ -194,25 +215,48 @@ export const settingsView = {
       ? `<div class="setchips" role="group" aria-label="${esc(t.tabs.gateways)}">${this._gateways.map((g) => `<button type="button" class="chip" data-set-gw="${esc(g.entry_id)}" aria-pressed="${g === gw}">${esc(g.title)}</button>`).join("")}</div>`
       : "";
     const toggle = (key, id) => `<button type="button" class="switch" role="switch" aria-checked="${!!s[key]}" data-set="${key}" ${described(id)}></button>`;
-    const number = (key, id, unit) => `<span><input type="number" inputmode="numeric" min="${NUMBERS[key][0]}" max="${NUMBERS[key][1]}" step="1" value="${esc(s[key])}" data-set="${key}" ${described(id)}>${esc(unit)}</span>`;
+    const number = (key, id, unit) => `<span class="setnum"><input type="number" inputmode="numeric" min="${NUMBERS[key][0]}" max="${NUMBERS[key][1]}" step="1" value="${esc(s[key])}" data-set="${key}" ${described(id)}><span class="setunit">${esc(unit)}</span></span>`;
     const pick = (key, id, values, labels) => seg(`data-set="${key}" ${described(id)}`, values.map((v) => [v, labels[v]]), s[key], "");
-    const shown = [
-      ["discovery", () => field("setDiscovery", t.discovery, t.discoveryHint, toggle("discovery", "setDiscovery"))],
-      ["forget_unknown_days", () => field("setForget", t.forget, t.forgetHint, number("forget_unknown_days", "setForget", t.days))],
-      ["message_delay", () => field("setDelay", t.delay, t.delayHint, number("message_delay", "setDelay", "ms"))],
-      ["mode", () => field("setMode", t.mode, t.modeHint, pick("mode", "setMode", MODE_VALUES, t.modes))],
-      ["proxy_replay", () => field("setReplay", t.replay, t.replayHint, toggle("proxy_replay", "setReplay"))],
-      ["repeater", () => field("setRepeater", t.repeater, t.repeaterHint, pick("repeater", "setRepeater", REPEATER_VALUES, t.repeaters))],
-      ["entity_prefix", () => field("setPrefix", t.prefix, t.prefixHint, toggle("entity_prefix", "setPrefix"))],
+    const sections = [
+      ["reception", [
+        ["discovery", () => field("setDiscovery", t.discovery, t.discoveryHint, toggle("discovery", "setDiscovery"))],
+        ["forget_unknown_days", () => field("setForget", t.forget, t.forgetHint, number("forget_unknown_days", "setForget", t.days))],
+        ["proxy_replay", () => field("setReplay", t.replay, t.replayHint, toggle("proxy_replay", "setReplay"))],
+      ]],
+      ["sending", [
+        ["message_delay", () => field("setDelay", t.delay, t.delayHint, number("message_delay", "setDelay", "ms"))],
+        ["repeater", () => field("setRepeater", t.repeater, t.repeaterHint, pick("repeater", "setRepeater", REPEATER_VALUES, t.repeaters))],
+      ]],
+      ["bus", [["mode", () => field("setMode", t.mode, t.modeHint, pick("mode", "setMode", MODE_VALUES, t.modes))]]],
+      ["naming", [["entity_prefix", () => field("setPrefix", t.prefix, t.prefixHint, toggle("entity_prefix", "setPrefix"))]]],
     ];
     // which settings this gateway has is the server's to say: the same as in the options flow
-    const fields = shown.filter(([key]) => key in s).map(([, html]) => html()).join("");
+    const boxes = sections.map(([name, shown]) => {
+      const fields = shown.filter(([key]) => key in s).map(([, html]) => html()).join("");
+      return fields ? box(t.sections[name], fields) : "";
+    }).join("");
     const kind = [
       "mode" in s ? t.bus : t.radio,
       "proxy_replay" in s ? "TCP" : t.serial,
       ..."repeater" in s ? ["ESP3"] : [],
-    ].join(", ");
-    return `${chips}<form data-set-form="${esc(gw.entry_id)}" novalidate>${box(`${t.gateway} · ${gw.title} · ${kind}`, `${fields}<div class="setrow setfoot"><small>${esc(t.reconnects)}</small><button type="submit" class="chip primary">${esc(t.save)}</button></div><span class="setstatus" id="setStatus" role="status"></span>`)}</form>`;
+    ].join(" · ");
+    // with several gateways the chosen chip names it
+    const meta = this._gateways.length > 1 ? kind : `${gw.title} · ${kind}`;
+    const save = `<div class="setbox setsave"><div class="setrow"><small>${esc(t.reconnects)}</small><button type="submit" class="chip primary" aria-disabled="true">${esc(t.save)}</button></div><span class="setstatus" id="setStatus" role="status"></span></div>`;
+    return `${chips}<p class="setmeta">${esc(meta)}</p><form data-set-form="${esc(gw.entry_id)}" novalidate><div class="setgrid">${boxes}</div>${save}</form>`;
+  },
+
+  // Save is grey while the form says what the gateway already has
+  _markDirty() {
+    const form = this.shadowRoot.querySelector("#setPane form[data-set-form]");
+    const gw = form && this._gateways.find((g) => g.entry_id === form.dataset.setForm);
+    if (!gw) return;
+    const changed = [...form.querySelectorAll("[data-set]")].some((control) => {
+      const value = formValue(control);
+      const key = control.dataset.set;
+      return control.matches("input") ? control.value.trim() !== String(gw.settings[key]) : value !== gw.settings[key];
+    });
+    form.querySelector('button[type="submit"]').setAttribute("aria-disabled", String(!changed));
   },
 
   _setStatus(text, bad = false, id = "setStatus") {
@@ -280,12 +324,14 @@ export const settingsView = {
         other.setAttribute("aria-checked", String(other === radio));
         other.tabIndex = other === radio ? 0 : -1;
       }
+      this._markDirty();
       this._setStatus("");
       return;
     }
     const toggle = e.target.closest('[role="switch"]');
     if (toggle) {
       toggle.setAttribute("aria-checked", String(toggle.getAttribute("aria-checked") !== "true"));
+      this._markDirty();
       this._setStatus("");
       return;
     }
@@ -319,10 +365,9 @@ export const settingsView = {
     const values = {};
     for (const control of form.querySelectorAll("[data-set]")) {
       const key = control.dataset.set;
-      if (control.getAttribute("role") === "switch") values[key] = control.getAttribute("aria-checked") === "true";
-      else if (control.getAttribute("role") === "radiogroup") {
-        const chosen = control.querySelector('[aria-checked="true"]');
-        if (chosen) values[key] = chosen.dataset.value;
+      if (control.getAttribute("role")) {
+        const value = formValue(control);
+        if (value !== undefined) values[key] = value;
       } else {
         const [min, max] = NUMBERS[key];
         const value = control.value.trim() === "" ? NaN : Number(control.value);

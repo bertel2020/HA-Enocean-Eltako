@@ -1191,11 +1191,13 @@ for (const lang of ["en", "de"]) {
     expect("the second tab is in the address", at(), "settings/gateways");
     const fields = () => [...root.querySelectorAll("#settings form [data-set]")].map((el) => el.dataset.set).join();
     expect("a chip per gateway", root.querySelectorAll("#settings [data-set-gw]").length, 2);
-    expect("the settings this gateway has", fields(), "discovery,forget_unknown_days,message_delay,proxy_replay,entity_prefix");
+    expect("the settings this gateway has", fields(), "discovery,forget_unknown_days,proxy_replay,message_delay,entity_prefix");
     await click('[data-set-gw="gw2"]');
-    expect("and those of the other", fields(), "discovery,forget_unknown_days,message_delay,mode,repeater,entity_prefix");
+    expect("and those of the other", fields(), "discovery,forget_unknown_days,message_delay,repeater,mode,entity_prefix");
     text();
     const saved = () => fake.sent.filter((m) => m.type === "enocean_eltako/gateway_settings");
+    const grey = () => q('button[type="submit"]').getAttribute("aria-disabled");
+    expect("Save is grey before a change", grey(), "true");
     await click('button[type="submit"]');
     expect("nothing changed, nothing sent", saved().length, 0);
     q('[data-set="message_delay"]').value = "1001";
@@ -1204,10 +1206,11 @@ for (const lang of ["en", "de"]) {
     q('[data-set="message_delay"]').value = "25";
     await click('[data-set="discovery"]');
     await click('[data-set="repeater"] [data-value="2"]');
+    expect("and no longer after one", grey(), "false");
     await panel._refreshStatus();
     expect("a status update keeps what is typed", q('[data-set="message_delay"]').value, "25");
     await click('button[type="submit"]');
-    expect("Save sends the form of this gateway", JSON.stringify([saved()[0]?.entry_id, saved()[0]?.settings]), JSON.stringify(["gw2", { discovery: true, forget_unknown_days: 0, message_delay: 25, mode: "on_demand", repeater: "2", entity_prefix: true }]));
+    expect("Save sends the form of this gateway", JSON.stringify([saved()[0]?.entry_id, saved()[0]?.settings]), JSON.stringify(["gw2", { discovery: true, forget_unknown_days: 0, message_delay: 25, repeater: "2", mode: "on_demand", entity_prefix: true }]));
     expect("and says so", q("#setStatus").textContent.length > 0 && !q("#setStatus").classList.contains("bad"), true);
     history.replaceState(null, "", "/enocean-eltako?view=settings&tab=general"); // what Back would restore
     window.dispatchEvent(new Event("popstate"));

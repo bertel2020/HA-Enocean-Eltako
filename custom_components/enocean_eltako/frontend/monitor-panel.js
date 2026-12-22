@@ -1678,7 +1678,11 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._searchLabel();
     $("settings").addEventListener("click", (e) => this._settingsClick(e));
     $("settings").addEventListener("keydown", (e) => this._settingsKey(e));
-    $("settings").addEventListener("input", (e) => e.target.matches?.("[data-set]") && this._setStatus(""));
+    $("settings").addEventListener("input", (e) => {
+      if (!e.target.matches?.("[data-set]")) return;
+      this._setStatus("");
+      this._markDirty();
+    });
     $("settings").addEventListener("submit", (e) => {
       e.preventDefault();
       this._saveSettings(e.target);

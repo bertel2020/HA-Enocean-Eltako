@@ -18,7 +18,7 @@
     leads to **General**, **Gateways**, **Help and info** and the integration
   - **General**: appearance, and **Reset view** for the columns, grouping and filters the browser keeps
   - **Gateways**: discovery, pause between telegrams, bus connection, Device Proxy replay, repeater
-    and entity ID prefix, as under **Configure**
+    and entity ID prefix, as under **Configure**, grouped into reception, sending, bus and naming
   - **Forget unknown senders after** moved there from the devices' ⋮ menu
   - **Help and info**: version, user guide, what's new, reporting a bug or idea, downloading the
     diagnostics and ways to support the project

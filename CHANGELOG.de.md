@@ -19,7 +19,8 @@
   - **Allgemein**: Darstellung und **Ansicht zurücksetzen** für Spalten, Gruppierung und Filter, die
     sich der Browser merkt
   - **Gateways**: Discovery, Pause zwischen Telegrammen, Bus-Verbindung, Nachlieferung über den
-    Device Proxy, Repeater und Präfix der Entitäts-IDs, wie unter **Konfigurieren**
+    Device Proxy, Repeater und Präfix der Entitäts-IDs, wie unter **Konfigurieren**, gruppiert nach
+    Empfang, Senden, Bus und Benennung
   - **Unbekannte Sender vergessen nach** ist aus dem ⋮-Menü der Geräte dorthin gezogen
   - **Hilfe und Info**: Version, Anleitung, Was ist neu, Fehler oder Idee melden, Diagnose-Paket
     laden und Wege, das Projekt zu unterstützen
