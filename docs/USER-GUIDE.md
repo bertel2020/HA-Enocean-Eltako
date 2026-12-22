@@ -211,16 +211,13 @@ Add a device under the gateway with **Add device** in one of six ways:
 Even simpler: every sender the gateway hears that is not set up yet is listed under
 **Add device → Discovered devices** of that gateway (a card under **Settings → Devices
 & services → Discovered** tells how many there are, and points here). Picking one suggests the kind and fills in the ID. Senders that are not yours
-(a neighbour's, for example) can be hidden there with **Hide this sender**; the chip **Ignored** in the
-panel's device list lists them again (⋮ menu → **Bring back**). The list keeps the newest 100 senders and
+(a neighbour's, for example) can be hidden there with **Hide this sender**; the chip **Ignored** in the panel's device list (menu **Parked**) lists them again (⋮ menu → **Bring back**). The list keeps the newest 100 senders and
 starts empty after a restart; parked senders are remembered.
 
 In the panel's device list you sort unknown senders yourself with the ⋮ menu of a row, nothing is
 parked on its own: **Park as button** (a wall switch taught straight into actuators), **Park as
 unused** (known, part of your installation, not used in Home Assistant right now) or **Ignore**
-(cannot be placed, or not yours). Only the group **New** asks for attention; the others have a chip
-of their own in the status row. **Bring back** lists a sender as new again, and the **+** to set it
-up as a device stays available.
+(cannot be placed, or not yours). Only the group **New** asks for attention; the others are found in the menu **Parked** of the status row. **Bring back** lists a sender as new again, and the **Set up** button to add it as a device stays available. The kinds of parked senders are chosen in the menu **Parked** at the end of the status row.
 
 Once a bus with its master and base ID is written down in the installation, unknown senders in its
 radio ID range (base + 1 to base + 126, the confirmations of its actuator channels) are marked
@@ -446,24 +443,23 @@ format); "x s ago" counts on the server's clock, so a browser clock that is off 
 matter. Success messages disappear after 4 s, errors stay until closed; screen readers hear a
 lost connection and every message.
 
-The panel opens with the view you used last. A link like
+The panel opens with the view you used last, and the first time with **Devices**. A link like
 `/enocean-eltako?view=devices&sender=05-10-A2-B3` (optionally `&gateway=<entry ID>`) opens a
 view with that filter, for example from a dashboard.
 
 ### Devices view
 
-The **Devices** switch shows one line per device instead of the telegram list: name with ID and
+The **Devices** view is the first one. Above it each gateway stands in one line (connection, telegrams per minute, last telegram, devices, free sender IDs); **Details** shows the rest, and a gateway that has lost its connection turns red and opens by itself. The list shows one line per device: name with ID and
 EEP, the type with the area below it, the latest values, and when it was last heard with the
 signal strength and a note for weak reception (below -85 dBm), which a repeater or a better
-gateway position helps. The arrow opens the details: type, labels, entities, telegrams in the
-list and per minute, and a curve of the signal of the last telegrams. Your devices
+gateway position helps. The arrow opens the details. They start with four answers: state, last heard, signal (good, fair or weak) and confirmed commands, followed by the buttons (open in Home Assistant, telegrams, teach in, links). Below are the latest values, the sender IDs with **Test all**, the settings with **Edit** (the device page in Home Assistant) and the note; **Entities** and **Technical** (model, EEP, area, labels, gateway, device ID, reception, last telegrams) are folded. Your devices
 without a telegram in the monitor's buffer are listed too (**not heard**, with **silent** for a
 device whose usual interval has passed three times). For an unknown sender the list adds the
 telegram type and what its telegrams tell: a teach-in profile or the profiles that could fit.
 With several gateways, a device's details list **Heard by**: each gateway with its last signal
 and telegram count, the strongest one tagged **best**; a device that no gateway hears directly
 (3 or more telegrams, all repeated) is tagged **via repeater only**.
-For a switching actuator or dimmer whose state is known, **Test senders** in the details sends that state
+For a switching actuator or dimmer whose state is known, **Test all** in the details sends that state
 through each of its senders in turn (so nothing changes, at background priority) and tags each
 sender **answered** or **no answer**. No answer does not prove that the sender is unknown to the
 actuator, as an actuator may stay silent; a rocker that toggles is not tested. A dimmer gets its current brightness as a dim command through its central command; its rocker is not tested, as a press could change the brightness. Covers are not tested at all: every command moves them or interrupts a run. The test does not
@@ -635,18 +631,14 @@ within 60 s.
 The status tab **Weak signal** (with an amber dot) shows only the senders with a weak signal,
 weakest first.
 
-**Group devices** (next to the search) sorts the list under headings by **area** or **type**, or
-not at all; the headings fold, name the count and how many in the group need a look. The choice is
-remembered in the browser.
+**Group devices** (next to the search) sorts the list under headings by **area** or **type**, or not at all; the headings fold and name the count. The choice is remembered in the browser. In a grouped list the devices that need a look (new, silent, never heard, weak signal) stand first under **Needs attention**, each with the reason and the next step, and are not listed a second time.
 
 A click on a column header sorts by it (again: reverse); on a phone a selection does it. The
-search box, the status tabs under the tools (**All devices / Set up / Unknown / Silent / Never heard / Weak signal**, each with its count, empty ones dimmed) and, under **Filter**, the gateway and the area narrow the list (**Filter** only shows with several gateways or areas),
+search box, the status tabs under the tools (**All / Set up / New / Silent / Never heard / Weak signal**, each with its count, empty ones dimmed, and the menu **Parked** for buttons, unused and ignored senders) and, under **Filter**, the gateway and the area narrow the list (**Filter** only shows with several gateways or areas),
 and it is shown in pages of 25 to 200 rows. Telegram counts refer to the monitor's buffer (the
-newest 1,000 telegrams), not to the time since the start. The device count appears above the list while a filter narrows it. Export saves the whole filtered list
-as CSV; sending and clearing belong to the telegram list and are not offered here. Each row shows one state (active, silent, not heard, disabled, unknown); its **⋮** menu holds teach-in, opening the device in Home Assistant, the device's telegrams and **Remove**, which asks first.
+newest 1,000 telegrams), not to the time since the start. The device count appears above the list while a filter narrows it. **Reload**, **Pause**, **Select several**, the takeover reports, the export, printing and import are in the **⋮** menu. Export saves the whole filtered list as CSV; sending and clearing belong to the telegram list and are not offered here. Each row shows one state (active, silent, not heard, disabled, unknown); its **⋮** menu holds teach-in, opening the device in Home Assistant, the device's telegrams and **Remove**, which asks first.
 
-**Selecting several devices:** every set-up device has a box at the start of its row, **Select all**
-above the list ticks all filtered ones. As soon as something is ticked, a bar offers what to do with
+**Selecting several devices:** choose **Select several** in the **⋮** menu (and **End selection** to leave). Every set-up device then has a box at the start of its row, **Select all** above the list ticks all filtered ones. As soon as something is ticked, a bar offers what to do with
 all of them at once: set an **area**, add or remove **labels** (a tick adds the label to all, no
 tick removes it, a dash leaves it; new labels are created in the form), **disable** or **enable**
 the devices, and **remove** them. Area, labels and disabling are Home Assistant's own, so they show
@@ -785,8 +777,7 @@ Every takeover leaves a **report** in the integration's own storage: when it hap
 settings came along and, per device, what it was in the old integration (platform, EEP, names,
 area, labels, sender IDs, the settings of its entities) and its old → new entity IDs. Devices
 set up by hand that the old integration had get one report of their own. The reports stay
-readable after the old integration is deleted. **Reports** next to the steps (or **Takeover
-reports** in the Devices view) lists them; a report opens with copy and CSV, and **Delete**
+readable after the old integration is deleted. **Reports** next to the steps (or **Takeover reports** in the **⋮** menu of the Devices view) lists them; a report opens with copy and CSV, and **Delete**
 removes it after a confirmation: the mapping of its devices is gone then, and their old IDs
 can no longer be given back. The tab stays as long as there is a report; the steps come back
 when a device of the old configuration is not set up yet.

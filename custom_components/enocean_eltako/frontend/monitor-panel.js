@@ -50,6 +50,7 @@ const REPORT_TELEGRAMS = 60; // telegrams of an unknown sender that a device rep
 const DEVICE_REQUEST_URL = "https://github.com/bertel2020/HA-Enocean-Eltako/issues/new?template=device_request.yml";
 const CAPTURE_KEYS = ["time", "gateway", "dir", "rorg", "data", "sender", "status", "destination", "dbm", "duplicate"];
 const ANSWER_WINDOW = 3000; // ms in which a device answers a command
+const GOOD_DBM = -75; // from here on reception counts as good
 const WEAK_DBM = -85; // below this a sender is at the edge of the range (repeater or antenna)
 const TREND_POINTS = 30; // telegrams in a sender's signal curve
 const STATUS_INTERVAL = 5000; // ms between gateway status updates
@@ -126,15 +127,13 @@ const STYLE = `
   .mono { font-family: var(--code-font-family, ui-monospace, monospace); }
 
   /* gateway summary: status first, technical information under Details */
-  .cards { display: flex; flex-direction: column; gap: 12px; }
-  .card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px;
+  .cards { display: flex; flex-direction: column; gap: 8px; }
+  .card { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 8px 16px;
     background: var(--surface); border-radius: var(--radius); border: 1px solid var(--line);
     box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
   .card.selected { border-color: var(--accent); background: var(--accent-soft); }
   .card .name { font-size: calc(16px * var(--fs)); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card .sub { font-size: calc(12px * var(--fs)); color: var(--muted); overflow-wrap: anywhere; }
-  .gateway-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
-    color: var(--accent); background: var(--accent-soft); }
   .gateway-title { flex: 1 1 170px; min-width: 0; }
   .gateway-status { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 3px; }
   .pill { display: inline-flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fs)); white-space: nowrap; }
@@ -150,6 +149,13 @@ const STYLE = `
   .gateway-count { font-size: calc(12px * var(--fs)); color: var(--muted); }
   .gateway-count b { font-size: calc(14px * var(--fs)); font-weight: 500; color: var(--text); }
   .gateway-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card.fault { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+  .card .gateway-title { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .card .gateway-status { margin: 0; }
+  .card .gateway-actions { margin-left: auto; }
+  .card .rate, .card .gateway-count { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .card .rate b, .card .gateway-count b { font-size: calc(13px * var(--fs)); }
+  .card .rate span { font-size: calc(12px * var(--fs)); }
   .gateway-details { flex-basis: 100%; border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 12px; }
   .connection { font-size: calc(12px * var(--fs)); color: var(--muted); overflow-wrap: anywhere; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 14px;
@@ -260,7 +266,6 @@ const STYLE = `
   .chip.set:hover svg { color: var(--text); }
   .filters:has(+ .statusrow) { border-bottom: 0; }
   .meta:not(:has(> :not([hidden], :empty))) { display: none; }
-  #tkReport { margin-left: auto; }
   .filters[hidden], .statusrow[hidden] { display: none; }
   .statusrow { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; border-bottom: 1px solid var(--line); }
   .statusrow .chip { min-height: 32px; color: var(--text); }
@@ -470,7 +475,7 @@ const STYLE = `
   .senders .pick { padding: 12px 16px 0; }
   /* one grid for all senders (subgrid): names, values and numbers line up in columns */
   .panel:not([data-view="devices"]) .dev-only { display: none !important; }
-  .devices { display: grid; grid-template-columns: 28px minmax(220px, 1.8fr) minmax(130px, 1fr) minmax(0, 1.5fr) minmax(150px, auto) 96px; column-gap: 16px; }
+  .devices { display: grid; grid-template-columns: 28px minmax(220px, 1.8fr) minmax(130px, 1fr) minmax(0, 1.5fr) minmax(150px, auto) minmax(96px, auto); column-gap: 16px; }
   .devices > .empty { grid-column: 1 / -1; }
   .devices .dev-head, .devices .dev { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: 4px 16px; align-items: center; padding: 12px 16px; }
   .devices .dev-head { padding-top: 8px; padding-bottom: 8px; font-size: calc(11px * var(--fs)); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
@@ -483,14 +488,25 @@ const STYLE = `
   .devices .dev-head [aria-sort] svg { opacity: 1; }
   .devices .dev-head [aria-sort="ascending"] svg { transform: rotate(180deg); }
   .devices .dev { border-top: 1px solid var(--line); cursor: pointer; min-height: 64px; }
-  .devices .dev .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px; }
+  .devices .dev .acts { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 2px; }
   .devices .dev .acts .icon-btn { width: 36px; height: 36px; flex: none; }
   .devices .dev .acts .icon-btn svg { width: 18px; height: 18px; }
   .devices .dev .acts .chip { height: 32px; padding: 0 12px; margin-left: 4px; }
   /* "add" is the one action of an unknown sender: a round filled button, its name is the tooltip */
-  .devices .dev .acts .chip.add { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .devices .dev .acts .chip.add { background: var(--accent); border-color: var(--accent); color: var(--on-accent); white-space: nowrap; }
   .devices .dev .acts .chip.add:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-  .devices .dev .acts .chip.add .lbl { display: none; }
+  .devices .dev .acts .chip.next { white-space: nowrap; }
+  .devices .dev .why { color: var(--text); margin-top: 2px; }
+  .devices .dev .why b { color: var(--warn); font-weight: 500; }
+  .devices .dgroup.attn b { color: var(--warn); }
+  .filters > .statusrow .chip.parked { appearance: auto; font: inherit; font-size: calc(12px * var(--fs)); }
+  .filters > .statusrow .chip.parked.on { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-soft); }
+  #panel[data-view="devices"] #refresh, #panel[data-view="devices"] #pause, #panel[data-view="devices"] #export { display: none; }
+  #panel[data-view="devices"] .menu .dup { display: flex; }
+  .menu [hidden] { display: none !important; }
+  .menu .ico { display: contents; }
+  #panel:not([data-selecting]) .devices { grid-template-columns: minmax(220px, 1.8fr) minmax(130px, 1fr) minmax(0, 1.5fr) minmax(150px, auto) minmax(96px, auto); }
+  #panel:not([data-selecting]) .devices .c-sel { display: none; }
   .devices .dev:hover { background: color-mix(in srgb, var(--soft) 60%, transparent); }
   .devices .dev .ident { min-width: 0; display: flex; align-items: center; gap: 12px; }
   .devices .dev .idtext { min-width: 0; flex: 1; }
@@ -517,7 +533,8 @@ const STYLE = `
   .devices .dgroup { flex-wrap: wrap; }
   .devices .dev-head .h-heard { text-align: right; }
   .devices .dev .none { color: var(--muted); }
-  .devices .dev .msub { display: none; }
+  .devices .dev .msub, .devices .dev .mheard { display: none; }
+  #panel.slim .devices .dev .mheard { display: inline; }
   .devices .dev.quiet:not(.expandable) { cursor: default; }
   .devices .dev .expand .chev { transition: transform .15s; }
   .devices .dev.open { background: color-mix(in srgb, var(--soft) 60%, transparent); }
@@ -566,6 +583,12 @@ const STYLE = `
   .dev-detail .dtbl tr:first-child td { border-top: 0; }
   .dev-detail .values { display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .dev-detail .dact { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dev-detail .facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .dev-detail .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
+  .dev-detail .fold summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .dev-detail .fold summary h4 { margin: 0; }
+  .dev-detail .fold summary::after { content: "▾"; color: var(--muted); }
+  .dev-detail .fold:not([open]) summary::after { content: "▸"; }
   .dev-detail .mini { height: 32px; max-width: 100%; min-width: 0; width: 100%; box-sizing: border-box; }
   .dev-detail input.mini { margin-top: 4px; width: 100%; border: 1px solid var(--input-line); border-radius: 8px; padding: 0 10px; background: var(--surface); color: var(--text); font: inherit; }
   .devices .dev.quiet .name { color: var(--muted); }
@@ -596,7 +619,7 @@ const STYLE = `
   .devices .pill.unknown { background: var(--accent-soft); color: var(--accent); }
   /* the list follows the width of the panel, not of the window: Home Assistant's sidebar takes its part.
      The classes are set by a ResizeObserver: compact below 980px (type and area go under the name), slim below 740px (no columns) */
-  #panel.compact .devices { grid-template-columns: 28px minmax(180px, 1.5fr) minmax(0, 1.3fr) minmax(120px, auto) 96px; column-gap: 12px; }
+  #panel.compact .devices { grid-template-columns: 28px minmax(180px, 1.5fr) minmax(0, 1.3fr) minmax(120px, auto) minmax(96px, auto); column-gap: 12px; }
   #panel.compact .devices .dev .c-area, #panel.compact .devices .dev-head > :nth-child(3) { display: none; }
   #panel.compact .devices .dev .msub { display: block; }
   #panel.compact .devices .dev .values { min-width: 0; flex-wrap: wrap; }
@@ -607,18 +630,26 @@ const STYLE = `
   #panel.slim .devices .c-sel { grid-column: 1; grid-row: 1 / span 2; align-items: flex-start; padding-top: 4px; }
   #panel.slim .selall:not([hidden]) { display: inline-flex; }
   #panel.slim select#devSort { display: block; }
-  #panel.slim #tkReport .lbl { display: none; }
-  #panel.slim .devices .dev { grid-template-columns: subgrid; }
+  #panel.compact:not([data-selecting]) .devices { grid-template-columns: minmax(180px, 1.5fr) minmax(0, 1.3fr) minmax(120px, auto) minmax(96px, auto); }
+  #panel.slim:not([data-selecting]) .devices { grid-template-columns: minmax(0, 1fr) auto; }
+  /* each row its own columns: a wide button in one row does not squeeze the text of the others */
+  #panel.slim .devices .dev { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  #panel.slim:not([data-selecting]) .devices .dev { grid-template-columns: minmax(0, 1fr) auto; }
   #panel.slim .devices .dev .ident { gap: 10px; }
   #panel.slim .devices .tile { width: 30px; height: 30px; border-radius: 8px; }
   #panel.slim .devices .tile svg { width: 17px; height: 17px; }
   #panel.slim .devices .dev .sub { overflow-wrap: break-word; }
   #panel.slim .devices .dev .line1 .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   #panel.slim .devices .dev .stats .tag { display: none; }
+  /* phone rows: name and why, value, one action; ID and reception are in the opened row */
+  #panel.slim .devices .dev .ident { grid-column: 2; grid-row: 1; }
   #panel.slim .devices .dev .values { grid-column: 2; grid-row: 2; }
-  #panel.slim .devices .dev .acts { grid-column: 3; grid-row: 2; flex-wrap: nowrap; }
-  #panel.slim .devices .dev .acts .chip { width: 32px; padding: 0; }
-  #panel.slim .devices .dev .acts .lbl { display: none; }
+  #panel.slim .devices .dev .acts { grid-column: 3; grid-row: 1 / span 2; flex-wrap: nowrap; }
+  #panel.slim .devices .dev .stats, #panel.slim .devices .dev.expandable .idtext > .sub:not(.msub):not(.why) { display: none; }
+  #panel.slim .devices .dev .acts .chip { padding: 0 12px; }
+  #panel.slim .devices .dev .acts .chip.next { display: none; }
+  #panel.slim:not([data-selecting]) .devices .dev .ident, #panel.slim:not([data-selecting]) .devices .dev .values { grid-column: 1; }
+  #panel.slim:not([data-selecting]) .devices .dev .acts { grid-column: 2; }
 
   .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px;
     padding: 8px 8px 8px 16px; border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); color: var(--muted); }
@@ -654,9 +685,6 @@ const STYLE = `
     .brand { order: -2; }
     .look { order: -1; margin-left: auto; }
     .integration-link { order: -1; }
-    .card { gap: 12px; }
-    .rate { border: 0; padding: 0; flex: 1; }
-    .gateway-count { flex: 1; }
     .telegrams colgroup, .telegrams thead { display: none; }
     .telegrams, .telegrams tbody { display: block; }
     tr.row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 10px; padding: 12px;
@@ -714,7 +742,6 @@ const STYLE = `
     #view button[aria-selected="true"] svg { background: var(--accent-soft); }
     main { padding-bottom: 88px; }
     .filters .chip { padding: 0 12px; font-size: calc(12px * var(--fs)); }
-    .filters #tkReport { padding: 0 8px; }
     /* the status chips scroll in one line, sorting and grouping share a row: the list starts higher */
     /* each select keeps room for its label (the report button wraps instead of squeezing them) */
     .filters .select { flex: 1 1 130px; min-width: 0; }
@@ -722,7 +749,6 @@ const STYLE = `
     /* larger tick boxes for a finger */
     input[type="checkbox"] { width: 22px; height: 22px; }
     input[type="checkbox"]:checked::after { width: 11px; height: 6px; }
-    .filters #tkReport .lbl { display: none; }
     .who .line1 { flex-wrap: wrap; row-gap: 4px; }
     .who .name { flex: 1 1 100%; }
     /* a finger needs 44px; the tick box keeps its look and gets a larger hit area */
@@ -734,15 +760,13 @@ const STYLE = `
     .chip.only-icon { width: 44px; }
     .filters > .statusrow .chip { border-radius: 22px; }
     .devices .dgroup { min-height: 44px; align-items: center; }
-    .header-end .icon-btn, .expand, .devices .dev .acts .chip.add { width: 44px; height: 44px; }
+    .header-end .icon-btn, .expand { width: 44px; height: 44px; }
+    .devices .dev .acts .chip { height: auto; min-height: 44px; }
     .search { min-height: 44px; }
     /* the gateway card: name and Details in one line, the numbers below */
-    .card { padding: 12px 16px; gap: 8px 12px; }
-    .card > .gateway-icon { display: none; }
-    .card > .gateway-title { flex: 1 1 calc(100% - 130px); }
-    .card > .rate, .card > .gateway-count { order: 1; }
-    .card > .gateway-actions { flex-basis: auto; }
-    .card > .gateway-details { order: 2; }
+    .card { padding: 6px 12px; gap: 4px 8px; flex-wrap: wrap; }
+    .card .rate, .card .gateway-count, .card [data-gateway-action="filter"] { display: none; }
+    .card > .gateway-title { flex: 1 1 0; }
     /* the device list: filter, sorting and grouping in one line */
     #panel[data-view="devices"] #filterBtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #panel[data-view="devices"] .filters .select { flex: 1 1 0; padding-left: 8px; }
@@ -802,21 +826,22 @@ const DEV_DESC_FIRST = new Set(["entities", "heard", "busy"]); // first click: m
 const categoryIcon = (category) => ({ lighting: ICON.bulb, covers: ICON.slats, climate: ICON.thermometer, buttons: ICON.button, sensors: ICON.thermometer, meters: ICON.flash, virtual: ICON.cloud })[category];
 const DEV_STATUS = ["", "known", "unknown", "silent", "unheard", "weak", "button", "unused", "ignored"];
 const PARK_KINDS = ["button", "unused", "ignored"]; // where an unknown sender can be parked
+const ATTENTION = Symbol("attention"); // the group of devices that need a look
 const DEV_GROUPS = ["", "area", "kind"];
 const GROUP_KEY = "enocean_eltako_dev_group";
 
 const NO_FILTER = { gateway: "", text: "", dir: "", type: "", repeats: false, unknown: false, devStatus: "", area: "" };
 
-const VIEWS = ["telegrams", "devices", "senders", "installation", "takeover"];
+const VIEWS = ["devices", "telegrams", "senders", "installation", "takeover"];
 
 function loadView() {
-  const fallback = { view: "telegrams", pageSize: 50, sort: { key: "time", desc: true }, devSort: { key: "name", desc: false }, filter: { ...NO_FILTER } };
+  const fallback = { view: "devices", pageSize: 50, sort: { key: "time", desc: true }, devSort: { key: "name", desc: false }, filter: { ...NO_FILTER } };
   try {
     const view = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const saved = view.filter || {};
     const text = (v) => (typeof v === "string" ? v : "");
     return {
-      view: VIEWS.includes(view.view) ? view.view : "telegrams",
+      view: VIEWS.includes(view.view) ? view.view : "devices",
       pageSize: PAGE_SIZES.includes(view.pageSize) ? view.pageSize : 50,
       sort: SORTERS[view.sort?.key] ? { key: view.sort.key, desc: !!view.sort.desc } : fallback.sort,
       devSort: fallback.devSort, // not kept: the device list always opens by name
@@ -857,7 +882,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._conn = null; // the websocket connection whose events are followed
     this._onReady = () => this._setLink(this._unsub ? "live" : "connecting");
     this._onDisconnected = () => this._setLink("offline");
-    this._view = "telegrams"; // or "devices" (one line per sender) or "senders" (sender ID pools)
+    this._view = "devices"; // or "devices" (one line per sender) or "senders" (sender ID pools)
     this._tk = null; // set once the parts are loaded
     this._pools = [];
     this._pool = ""; // shown pool
@@ -884,6 +909,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._expanded = new Set();
     this._devOpen = new Set(); // devices view: opened rows (device keys)
     this._sel = new Set(); // devices view: ticked rows (device keys)
+    this._selMode = false; // devices view: tick boxes shown, chosen in the menu
+    this._devFolds = new Set(); // opened sections ("key:tech") of the device details
     this._pick = null; // the open form of the selection: "area", "labels" or "remove"
     this._areas = [];
     this._labels = [];
@@ -894,6 +921,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._keys = new Set(); // rows shown or pending, so a repeated history is not added twice
     this._cleared = new Set(); // rows removed with "clear display"
     this._gatewayDetails = new Set();
+    this._gatewayClosed = new Set(); // faulty gateways whose details were closed
     this._fresh = new Set();
     this._unsub = null;
     this._frame = null;
@@ -1156,8 +1184,8 @@ class EnOceanEltakoPanel extends HTMLElement {
         <div class="brand"><ha-menu-button></ha-menu-button>${LOGO}<div><b>${esc(t.title).replace(" ", "<br>")}</b></div></div>
         <div class="header-end">
         <nav role="tablist" id="view" aria-label="${esc(t.title)}">
-          <button role="tab" data-view="telegrams" aria-controls="panel" aria-selected="true">${svg(ICON.signal)}<span>${esc(t.viewTelegrams)}</span></button>
-          <button role="tab" data-view="devices" aria-controls="panel" aria-selected="false" tabindex="-1">${svg(ICON.bulb)}<span>${esc(t.viewDevices)}</span></button>
+          <button role="tab" data-view="devices" aria-controls="panel" aria-selected="true">${svg(ICON.bulb)}<span>${esc(t.viewDevices)}</span></button>
+          <button role="tab" data-view="telegrams" aria-controls="panel" aria-selected="false" tabindex="-1">${svg(ICON.signal)}<span>${esc(t.viewTelegrams)}</span></button>
           <button role="tab" data-view="installation" aria-controls="panel" aria-selected="false" tabindex="-1">${svg(ICON.tower)}<span>${esc(t.viewInstallation)}</span></button>
           <button role="tab" data-view="takeover" aria-controls="panel" aria-selected="false" tabindex="-1" hidden>${svg(ICON.upload)}<span>${esc(t.viewTakeover)}</span></button>
         </nav>
@@ -1172,9 +1200,9 @@ class EnOceanEltakoPanel extends HTMLElement {
         <section id="gatewaySection" aria-label="${esc(t.gateways)}">
           <div class="cards" id="cards"></div>
         </section>
-        <section class="panel" id="panel" role="tabpanel" data-view="telegrams" aria-label="${esc(t.telegrams)}">
+        <section class="panel" id="panel" role="tabpanel" data-view="devices" aria-label="${esc(t.viewDevices)}">
           <div class="bar">
-            <h2 id="viewTitle">${esc(t.telegrams)}</h2>
+            <h2 id="viewTitle">${esc(t.viewDevices)}</h2>
             <span class="live list-only" id="live"><i></i><span></span></span>
             <button class="mini" id="mini" hidden></button>
             <span class="sr-only" id="announce" role="status" aria-live="polite"></span>
@@ -1188,6 +1216,9 @@ class EnOceanEltakoPanel extends HTMLElement {
               <button class="icon-btn" id="more" title="${esc(t.more)}" aria-label="${esc(t.more)}" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu">${svg(ICON.more)}</button>
               <span class="menu" id="moreMenu" role="menu" hidden>
                 <button role="menuitem" class="dup" data-act="refresh">${svg(ICON.refresh)}<span>${esc(t.refresh)}</span></button>
+                <button role="menuitem" class="dup dev-only" data-act="pause"><span class="ico" id="morePauseIcon"></span><span id="morePause"></span></button>
+                <button role="menuitem" class="dev-only" data-act="select">${svg(ICON.check || ICON.list)}<span id="moreSelect">${esc(t.selMode)}</span></button>
+                <button role="menuitem" class="dev-only" data-act="reports" id="tkReport" hidden title="${esc(t.tkReportButton)}">${svg(ICON.download)}<span>${esc(t.tkReportButton)}</span></button>
                 <button role="menuitem" class="dup" data-act="export">${svg(ICON.download)}<span id="moreExport">${esc(t.exportShort)}</span></button>
                 <button role="menuitem" class="tg-only" data-act="clear">${svg(ICON.clear)}${esc(t.clear)}</button>
                 <button role="menuitem" class="dev-only" data-act="forget-days">${svg(ICON.clear)}<span>${esc(t.forgetDaysMenu)}</span></button>
@@ -1202,8 +1233,9 @@ class EnOceanEltakoPanel extends HTMLElement {
           </div>
           <div class="filters list-only">
             <div class="statusrow dev-only list-only" id="devStatus" role="group" aria-label="${esc(t.filterStatus)}">${Object.entries(t.devStatus)
+              .filter(([key]) => !PARK_KINDS.includes(key))
               .map(([key, label]) => `<button class="chip" data-status="${key}" aria-pressed="false">${esc(label)}</button>`)
-              .join("")}</div>
+              .join("")}<select class="chip parked" id="devParked" aria-label="${esc(t.parked)}"></select></div>
             <label class="search">
               ${svg(ICON.search)}
               <input id="text" type="search" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}" autocomplete="off" aria-keyshortcuts="/">
@@ -1221,7 +1253,6 @@ class EnOceanEltakoPanel extends HTMLElement {
             <select class="select m-only tg-only" id="sortSelect" aria-label="${esc(t.sortLabel)}"></select>
             <select class="select m-only dev-only" id="devSort" aria-label="${esc(t.devSort)}" title="${esc(t.devSort)}"></select>
             <select class="select dev-only" id="devGroup" aria-label="${esc(t.devGroup)}" title="${esc(t.devGroup)}">${Object.entries(t.devGroups).map(([v, label]) => `<option value="${v}">${esc(label)}</option>`).join("")}</select>
-            <button class="chip text dev-only" id="tkReport" hidden title="${esc(t.tkReportButton)}" aria-label="${esc(t.tkReportButton)}">${svg(ICON.download)}<span class="lbl">${esc(t.tkReportButton)}</span></button>
           </div>
           <div class="filtermenu list-only" id="filterMenu" role="group" aria-label="${esc(t.filters)}" hidden>
             <label class="field" id="gatewayRow" hidden><span>${esc(t.gateway)}</span><select class="select" id="gatewayFilter"></select></label>
@@ -1459,6 +1490,16 @@ class EnOceanEltakoPanel extends HTMLElement {
       this._setText(dev.dataset.only);
       this._setView("telegrams");
     });
+    $("devices").addEventListener(
+      "toggle",
+      (e) => {
+        const key = e.target.dataset?.fold;
+        if (!key) return;
+        if (e.target.open) this._devFolds.add(key);
+        else this._devFolds.delete(key);
+      },
+      true
+    );
     $("devices").addEventListener("change", (e) => {
       if (e.target.matches?.("[data-sel-all]")) {
         this._selectAll(e.target.checked);
@@ -1514,6 +1555,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       const [key, dir] = e.target.value.split(":");
       this._setDevSort(key, dir === "desc");
     });
+    $("devParked").addEventListener("change", (e) => this._set("devStatus", e.target.value));
     $("devStatus").addEventListener("click", (e) => {
       const button = e.target.closest("[data-status]");
       if (!button) return;
@@ -1521,7 +1563,6 @@ class EnOceanEltakoPanel extends HTMLElement {
       // the weak-signal tab lists the weakest first
       if (button.dataset.status === "weak") this._setDevSort("signal", false);
     });
-    $("tkReport").addEventListener("click", () => this._openReport());
     $("devGroup").addEventListener("change", (e) => {
       this._devGroup = e.target.value;
       try {
@@ -1604,6 +1645,9 @@ class EnOceanEltakoPanel extends HTMLElement {
       if (!item) return;
       this._toggleMenu(false);
       if (item.dataset.act === "refresh") $("refresh").click();
+      else if (item.dataset.act === "pause") $("pause").click();
+      else if (item.dataset.act === "select") this._setSelMode(!this._selMode);
+      else if (item.dataset.act === "reports") this._openReport();
       else if (item.dataset.act === "export") this._export();
       else if (item.dataset.act === "forget-days") this._openForgetDays(true);
       else if (item.dataset.act === "doc-import") $("docFile").click();
@@ -1708,8 +1752,9 @@ class EnOceanEltakoPanel extends HTMLElement {
       if (!button) return;
       const entry = button.closest(".card").dataset.entry;
       if (button.dataset.gatewayAction === "details") {
-        if (this._gatewayDetails.has(entry)) this._gatewayDetails.delete(entry);
-        else this._gatewayDetails.add(entry);
+        const set = button.closest(".card").classList.contains("fault") ? this._gatewayClosed : this._gatewayDetails;
+        if (set.has(entry)) set.delete(entry);
+        else set.add(entry);
         this._renderCards();
       } else this._set("gateway", this._filter.gateway === entry ? "" : entry);
     });
@@ -2904,6 +2949,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     pause.title = label;
     pause.setAttribute("aria-label", label);
     pause.classList.toggle("on", this._paused);
+    this.shadowRoot.getElementById("morePause").textContent = this._paused ? t.resume : t.pause;
+    this.shadowRoot.getElementById("morePauseIcon").innerHTML = svg(this._paused ? ICON.play : ICON.pause);
   }
 
   _renderFilters() {
@@ -3070,14 +3117,15 @@ class EnOceanEltakoPanel extends HTMLElement {
         const stat = (label, value, warn) => `<span>${esc(label)} <b class="${warn ? "warn" : ""}">${esc(value)}</b></span>`;
         const selected = this._filter.gateway === gw.entry_id;
         // with a single gateway its filter would show the same list: no button (unless it is set)
-        const expanded = this._gatewayDetails.has(gw.entry_id);
+        // a gateway with a fault opens by itself (and can be closed)
+        const fault = pill[0] === "bad";
+        const expanded = fault ? !this._gatewayClosed.has(gw.entry_id) : this._gatewayDetails.has(gw.entry_id);
         const sub = [gw.model !== gw.title ? gw.model : "", gw.base_id].filter(Boolean).join(" · ");
-        return `<article class="card${selected ? " selected" : ""}" data-entry="${esc(gw.entry_id)}">
-          <div class="gateway-icon">${svg(ICON.tower)}</div>
-          <div class="gateway-title"><span class="name">${esc(gw.title)}</span><div class="gateway-status"><span class="pill ${pill[0]}"><i></i>${esc(pill[1])}</span><span class="sub">${esc(sub)}</span></div></div>
+        return `<article class="card${selected ? " selected" : ""}${fault ? " fault" : ""}" data-entry="${esc(gw.entry_id)}">
+          <div class="gateway-title"><span class="name">${esc(gw.title)}</span><div class="gateway-status"><span class="pill ${pill[0]}"><i></i>${esc(pill[1])}</span></div></div>
           ${gw.loaded ? `<div class="rate"><div><b>${esc(rate)}</b> <span>${esc(t.perMinute)}</span></div><span class="last">${esc(last)}</span></div><div class="gateway-count"><b>${esc(t.devicesN(gw.devices ?? "–"))}</b><span>${esc(t.freeN(gw.free_senders ?? "–"))}</span></div>` : ""}
           <div class="gateway-actions">${this._gateways.length > 1 || selected ? `<button class="chip" data-gateway-action="filter" title="${esc(t.cardHint)}" aria-pressed="${selected}">${svg(ICON.filter)}${esc(t.telegrams)}</button>` : ""}<button class="chip text" data-gateway-action="details" aria-expanded="${expanded}">${esc(t.details)}${svg(ICON.chevron)}</button></div>
-          ${expanded ? `<div class="gateway-details"><div class="connection mono">${esc(gw.connection)}</div><div class="stats">${stat(t.queue, gw.queue ?? "–", gw.queue > 5)}${stat(t.unconfirmed, gw.unconfirmed ?? "–", gw.unconfirmed > 0)}${stat(t.freeSenders, gw.free_senders ?? "–", gw.free_senders === 0)}</div>${gw.via_proxy ? this._proxyLine(gw) : `<div class="proxy"><span class="muted">${esc(t.proxyTip)} <a href="https://github.com/bertel2020/HA-Device-Proxy" target="_blank" rel="noopener">Device Proxy</a></span></div>`}<input class="note" data-note-gateway-only="${esc(gw.entry_id)}" value="${esc(gw.note ?? "")}" maxlength="500" placeholder="${esc(t.doc.gatewayNotePlaceholder)}" aria-label="${esc(t.doc.notes)}" autocomplete="off">${gw.orphan_notes ? `<div><button class="chip text" data-prune-notes="${esc(gw.entry_id)}" title="${esc(t.doc.pruneHint)}">${esc(t.doc.prune(gw.orphan_notes))}</button></div>` : ""}<div class="gateway-actions"><button class="chip" data-open-integration="${esc(gw.entry_id)}">${svg(ICON.open)}${esc(t.openIntegration)}</button></div></div>` : ""}
+          ${expanded ? `<div class="gateway-details"><div class="connection mono">${esc([sub, gw.connection].filter(Boolean).join(" · "))}</div><div class="stats">${stat(t.queue, gw.queue ?? "–", gw.queue > 5)}${stat(t.unconfirmed, gw.unconfirmed ?? "–", gw.unconfirmed > 0)}${stat(t.freeSenders, gw.free_senders ?? "–", gw.free_senders === 0)}</div>${gw.via_proxy ? this._proxyLine(gw) : `<div class="proxy"><span class="muted">${esc(t.proxyTip)} <a href="https://github.com/bertel2020/HA-Device-Proxy" target="_blank" rel="noopener">Device Proxy</a></span></div>`}<input class="note" data-note-gateway-only="${esc(gw.entry_id)}" value="${esc(gw.note ?? "")}" maxlength="500" placeholder="${esc(t.doc.gatewayNotePlaceholder)}" aria-label="${esc(t.doc.notes)}" autocomplete="off">${gw.orphan_notes ? `<div><button class="chip text" data-prune-notes="${esc(gw.entry_id)}" title="${esc(t.doc.pruneHint)}">${esc(t.doc.prune(gw.orphan_notes))}</button></div>` : ""}<div class="gateway-actions"><button class="chip" data-open-integration="${esc(gw.entry_id)}">${svg(ICON.open)}${esc(t.openIntegration)}</button></div></div>` : ""}
         </article>`;
       })
       .join(""));
@@ -3589,7 +3637,9 @@ class EnOceanEltakoPanel extends HTMLElement {
     const t = this._t;
     const container = this.shadowRoot.getElementById("devices");
     const all = this._deviceItems();
-    const devices = this._deviceList();
+    let devices = this._deviceList();
+    // grouped lists start with what needs a look; every device is listed once
+    if (this._devGroup) devices = [...devices.filter((d) => this._needsAttention(d)), ...devices.filter((d) => !this._needsAttention(d))];
     const total = devices.length;
     this._total = total;
     this._newAbove = 0;
@@ -3605,6 +3655,11 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._options(areaSelect, [["", t.allAreas], ...areas.map((a) => [a, a])], this._filter.area);
     this.shadowRoot.getElementById("devAreaRow").hidden = !areas.length && !this._filter.area;
     this._syncFilterBtn();
+    const parkedCount = (kind) => all.filter((d) => this._inStatus(d, kind)).length;
+    const chosen = PARK_KINDS.includes(this._filter.devStatus) ? this._filter.devStatus : "";
+    const parkedSelect = this.shadowRoot.getElementById("devParked");
+    this._options(parkedSelect, [["", t.parked], ...PARK_KINDS.map((k) => [k, `${t.devStatus[k]} (${parkedCount(k)})`])], chosen);
+    parkedSelect.classList.toggle("on", !!chosen);
     // each status chip says how many devices it would show (of the gateway chosen, whatever else is filtered)
     for (const button of this.shadowRoot.getElementById("devStatus").querySelectorAll("button")) {
       const status = button.dataset.status;
@@ -3626,7 +3681,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     this.shadowRoot.getElementById("devGroup").value = this._devGroup;
     const listed = devices.filter((d) => d.devKey);
     const ticked = listed.filter((d) => this._sel.has(d.devKey)).length;
-    const all_ = `<span class="c-sel">${listed.length ? `<input type="checkbox" class="selbox" data-sel-all${listed.length && ticked === listed.length ? " checked" : ""} aria-label="${esc(t.selAll)}">` : ""}</span>`;
+    const selecting = this._selMode || this._sel.size > 0;
+    const all_ = `<span class="c-sel">${listed.length && selecting ? `<input type="checkbox" class="selbox" data-sel-all${listed.length && ticked === listed.length ? " checked" : ""} aria-label="${esc(t.selAll)}">` : ""}</span>`;
     const head = `<div class="dev-head">${all_}${cols
       .map(([key, label, cls]) => {
         if (!DEV_SORTERS[key]) return `<span>${esc(label)}</span>`;
@@ -3639,16 +3695,16 @@ class EnOceanEltakoPanel extends HTMLElement {
     if (this._devGroup) {
       const groups = new Map();
       for (const d of page) {
-        const name = this._groupOf(d);
+        const name = this._needsAttention(d) ? ATTENTION : this._groupOf(d);
         if (!groups.has(name)) groups.set(name, []);
         groups.get(name).push(d);
       }
       for (const [name, list] of groups) {
-        const key = `${this._devGroup}:${name}`;
+        const key = `${this._devGroup}:${name === ATTENTION ? "attention" : name}`;
         const folded = this._devCollapsed.has(key);
-        const attention = list.filter((d) => this._needsAttention(d)).length;
-        const title = name || (this._devGroup === "area" ? t.noArea : t.kindOther);
-        body += `<div class="dgroup" role="button" tabindex="0" data-dgroup="${esc(key)}" aria-expanded="${!folded}">${svg(ICON.chevron, "chev")}<b>${esc(title)}</b><span class="sub">${esc(t.devicesN(list.length))}${attention ? ` · <span class="attn">${esc(t.needAttention(attention))}</span>` : ""}</span></div>`;
+        const attention = name === ATTENTION;
+        const title = attention ? t.attentionGroup : name || (this._devGroup === "area" ? t.noArea : t.kindOther);
+        body += `<div class="dgroup${attention ? " attn" : ""}" role="button" tabindex="0" data-dgroup="${esc(key)}" aria-expanded="${!folded}">${svg(ICON.chevron, "chev")}<b>${esc(title)}</b><span class="sub">${esc(t.devicesN(list.length))}</span></div>`;
         if (!folded) body += list.map((d) => this._deviceRow(d, now)).join("");
       }
     } else {
@@ -3694,7 +3750,14 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._render();
   }
 
+  _setSelMode(on) {
+    if (!on) return this._clearSel();
+    this._selMode = true;
+    this._render();
+  }
+
   _clearSel() {
+    this._selMode = false;
     this._sel.clear();
     this._pick = null;
     this._render();
@@ -3708,7 +3771,10 @@ class EnOceanEltakoPanel extends HTMLElement {
     for (const key of this._sel) if (!present.has(key)) this._sel.delete(key);
     const listed = devices.filter((d) => d.devKey);
     const ticked = listed.filter((d) => this._sel.has(d.devKey)).length;
-    $("selAllRow").hidden = !listed.length;
+    const selecting = this._selMode || this._sel.size > 0;
+    $("panel").toggleAttribute("data-selecting", selecting);
+    $("moreSelect").textContent = selecting ? t.selDone : t.selMode;
+    $("selAllRow").hidden = !listed.length || !selecting;
     const box = $("selAll");
     box.checked = !!listed.length && ticked === listed.length;
     box.indeterminate = ticked > 0 && ticked < listed.length;
@@ -3994,20 +4060,24 @@ class EnOceanEltakoPanel extends HTMLElement {
     const only = d.name || d.id;
     const open = !!d.devKey && this._devOpen.has(d.devKey);
     // everything but the one main action sits in the ⋮ menu: the buttons of a row stay where they are
-    const add = d.unknown ? `<button class="chip add" data-id="${esc(d.id)}" data-gateway="${esc(d.gateway)}" aria-haspopup="menu" title="${esc(t.addHint)}" aria-label="${esc(t.addHint)}">${svg(ICON.plus)}<span class="lbl">${esc(t.add)}</span></button>` : "";
+    // why it is listed under "needs attention", and what to do about it (an unknown sender has its button)
+    const trouble = d.unknown || !this._needsAttention(d) ? "" : d.silent ? "silent" : d.time == null ? "unheard" : "weak";
+    const why = trouble ? `<div class="sub why"><b>${esc(trouble === "silent" && d.time != null ? t.silentSince(heard) : t.why[trouble])}</b> ${esc(t.whyStep[trouble])}</div>` : "";
+    const next = trouble && trouble !== "unheard" ? `<button class="chip next" data-only="${esc(d.name || d.id)}">${esc(t.telegrams)}</button>` : "";
+    const add = d.unknown ? `<button class="chip add" data-id="${esc(d.id)}" data-gateway="${esc(d.gateway)}" aria-haspopup="menu" title="${esc(t.addHint)}">${esc(t.setUp)}</button>` : "";
     const menuTeach = d.senders.length ? d.devKey : "";
     const menuOnly = d.quiet && d.time == null ? "" : only;
     const more =
       menuTeach || d.page || menuOnly || d.devKey
         ? `<button class="icon-btn rowmore" data-rowmore="${esc(d.devKey || d.key)}" data-m-remove="${esc(d.devKey || "")}" data-m-teach="${esc(menuTeach)}" data-m-page="${esc(d.page || "")}" data-m-only="${esc(menuOnly)}"${d.unknown ? ` data-m-park="${esc(d.id)}" data-m-gateway="${esc(d.gateway)}" data-m-parked="${esc(d.parked)}" data-m-rorg="${esc(d.rorg)}"${d.bus ? " data-m-bus" : ""}${d.pool ? ` data-m-pool="${esc(d.pool)}"` : ""}` : ""} aria-haspopup="menu" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</button>`
         : "";
-    const acts = add + more;
+    const acts = add + next + more;
     const chevron = d.devKey ? `<button class="icon-btn expand" data-dev-open="${esc(d.devKey)}" aria-expanded="${open}" aria-label="${esc(t.details)}" title="${esc(t.details)}">${svg(ICON.chevron, "chev")}</button>` : "";
     const picked = !!d.devKey && this._sel.has(d.devKey);
-    const box = d.devKey ? `<input type="checkbox" class="selbox" data-sel="${esc(d.devKey)}"${picked ? " checked" : ""} aria-label="${esc(t.selBoxLabel(d.name || d.id))}">` : "";
+    const box = d.devKey && (this._selMode || this._sel.size) ? `<input type="checkbox" class="selbox" data-sel="${esc(d.devKey)}"${picked ? " checked" : ""} aria-label="${esc(t.selBoxLabel(d.name || d.id))}">` : "";
     return `<div class="dev${d.quiet ? " quiet" : ""}${open ? " open" : ""}${picked ? " picked" : ""}${d.devKey ? " expandable" : ""}" data-key="${esc(d.key)}" data-only="${esc(only)}"${d.devKey ? ` data-dev="${esc(d.devKey)}" data-gateway="${esc(d.gateway)}"` : ""}>
       <div class="c-sel">${box}</div>
-      <div class="ident">${tile}<div class="idtext"><div class="line1">${name}</div><div class="sub">${sub}</div>${msub ? `<div class="sub msub">${msub}</div>` : ""}</div></div>
+      <div class="ident">${tile}<div class="idtext"><div class="line1">${name}</div><div class="sub">${sub}</div>${msub ? `<div class="sub msub">${msub}${d.time != null && !trouble ? `<span class="mheard"> · ${esc(heard)}</span>` : ""}</div>` : ""}${why}</div></div>
       <div class="c-area"><span>${esc(this._kindName(d))}</span><span class="sub">${d.area ? `${svg(ICON.pin)}${esc(d.area)}` : `<span class="none">${esc(t.noArea)}</span>`}</span></div>
       <div class="values">${hints}${values}${maybe}</div>
       <div class="stats">${stats}</div>
@@ -4039,7 +4109,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     const mono = (v) => `<span class="tag mono">${esc(v)}</span>`;
     const heard = d.time != null ? t.ago(Math.max(0, Math.round((now - d.time) / 1000))) : t.notHeard;
     const sig = x.signal;
-    const identity = list([
+    const technical = list([
       item(t.model, x.models.length ? this._modelPicker(d.devKey, x) : x.model ? esc(x.model) : ""),
       item(t.eep, x.eep ? mono([x.eep, ...x.eep_extra].join(", ")) : ""),
       item(t.devCols.kind, esc(this._kindName(d))),
@@ -4047,16 +4117,24 @@ class EnOceanEltakoPanel extends HTMLElement {
       item(t.selLabel, this._labelNames(d).length ? `<div class="labels">${this._labelNames(d).map((l) => `<span class="tag">${esc(l)}</span>`).join("")}</div>` : ""),
       item(t.gateway, esc(x.gateway_name)),
       item(t.devId, mono(d.id)),
-    ]);
-    const radio = list([
-      item(t.devCols.heard, esc(heard) + (x.silent ? ` <span class="tag warn" title="${esc(t.silentHint)}">${esc(t.silent)}</span>` : "")),
       item(t.signal, sig.rssi != null ? `${esc(sig.rssi)} dBm${sig.min != null ? ` <span class="sub">${esc(t.signalRange(sig.min, sig.max))}</span>` : ""}` : ""),
       item(t.repeater, x.repeat != null ? esc(x.repeat) : ""),
       item(t.telegramsSinceStart, `${esc(x.telegrams.toLocaleString())}${d.perMinute ? ` <span class="sub">${esc(d.perMinute)}/min</span>` : ""}`),
       item(t.interval, x.interval ? esc(t.minutes(Math.round(x.interval / 60))) : ""),
+      item(t.cmdLatency, x.commands?.sent && x.commands.latency_avg != null ? esc(t.latency(x.commands.latency_avg, x.commands.latency_max)) : ""),
       item(t.heardBy, this._heardBy(x.heard_by), "full"),
       ...(x.last_telegrams ?? []).map((l) => item(x.last_telegrams.length > 1 ? `${t.lastTelegram} ${l.sender}` : t.lastTelegram, this._lastTelegram(l, now), "full")),
     ]);
+    // the four questions first: is it well, when was it heard, how good is reception, does it obey
+    const quality = sig.rssi == null ? "" : sig.rssi < WEAK_DBM ? "weak" : sig.rssi < GOOD_DBM ? "fair" : "good";
+    const c = x.commands;
+    const state = d.disabled ? "disabled" : x.silent ? "silent" : d.time == null ? "unheard" : "active";
+    const facts = `<dl class="dgrid facts">${[
+      item(t.devState, `<span class="pill ${state}" title="${esc(t.deviceStateHint[state])}">${esc(t.deviceState[state])}</span>`),
+      item(t.factHeard, esc(heard)),
+      item(t.signal, quality ? `<span class="${quality === "weak" ? "tag warn" : ""}">${esc(t.quality[quality])}</span> <span class="sub">${esc(sig.rssi)} dBm</span>` : ""),
+      item(t.factCommands, c && c.sent ? `${esc(t.confirmedOf(c.confirmed, c.sent))}${c.rate != null ? ` <span class="tag ${c.rate < 90 ? "warn" : "ok"}">${esc(c.rate.toLocaleString(undefined, { maximumFractionDigits: 1 }))} %</span>` : ""}${c.latency_avg != null ? ` <span class="sub">${esc(t.latencyAvg(this._number(c.latency_avg, { maximumFractionDigits: 1 })))}</span>` : ""}` : ""),
+    ].join("")}</dl>`;
     // the last values: what the live telegram says, else what the server read from the last
     // telegram of each ID (a restart in between); raw bytes only when nothing could be read
     const fieldRow = (f, source) => ({ cls: "value", cells: [`<span class="k">${esc(f.label === "on" || f.label === "state" ? t.devState : this._label(f.label))}</span>`, source ? `<span class="sub">${esc(source)}</span>` : "", `<b>${esc(this._value(f.value))}${f.unit ? ` ${esc(f.unit)}` : ""}</b>`] });
@@ -4080,17 +4158,10 @@ class EnOceanEltakoPanel extends HTMLElement {
           x.sender_test ? `<div class="acts-row"><button class="chip text" data-sender-test="${esc(d.devKey)}" data-gateway="${esc(x.entry_id)}" title="${esc(t.senderTestHint)}"${test.running ? " disabled" : ""}>${esc(test.running ? t.senderTesting : t.senderTest)}</button>${test.error ? ` <span class="tag warn">${esc(test.error)}</span>` : ""}</div>` : ""
         )
       : "";
-    const c = x.commands;
-    const commands = c && c.sent
-      ? list([
-          item(t.cmdSent, esc(c.sent)),
-          item(t.cmdConfirmed, `${esc(c.confirmed)}${c.rate != null ? ` <span class="tag ${c.rate < 90 ? "warn" : "ok"}">${esc(c.rate.toLocaleString(undefined, { maximumFractionDigits: 1 }))} %</span>` : ""}`),
-          item(t.cmdLatency, c.latency_avg != null ? esc(t.latency(c.latency_avg, c.latency_max)) : ""),
-        ])
-      : "";
-    const yes = (v) => (v === true ? t.yes : v === false ? t.no : v);
+    const setting = (k, v) => (v === true ? t.yes : v === false ? t.no : t.settingValues[k]?.[v] ?? v);
     const settings = Object.entries(x.settings).length
-      ? rows(Object.entries(x.settings).map(([k, v]) => ({ cells: [`<span class="k">${esc(t.settingNames[k] || k)}</span>`, "", `<b>${esc(yes(v))}</b>`] })))
+      ? rows(Object.entries(x.settings).map(([k, v]) => ({ cells: [`<span class="k">${esc(t.settingNames[k] || k)}</span>`, "", `<b>${esc(setting(k, v))}</b>`] })),
+          d.page ? `<button class="chip text" data-device-page="${esc(d.page)}" title="${esc(t.openDeviceHint)}">${esc(t.editSettings)}</button>` : "")
       : "";
     const entities = x.entities.length
       ? rows(x.entities.map((e) => ({ cells: [esc(e.name), `<span class="mono sub">${esc(e.entity_id)}</span>`, e.state != null ? `<b>${esc(this._entityState(e, now))}</b>` : ""] })))
@@ -4099,7 +4170,13 @@ class EnOceanEltakoPanel extends HTMLElement {
     const actions = `<div class="dact">${d.page ? `<button class="chip" data-device-page="${esc(d.page)}">${svg(ICON.open)}${esc(t.openDevice)}</button>` : ""}${
       d.quiet && d.time == null ? "" : `<button class="chip" data-only="${esc(only)}">${svg(ICON.filter)}${esc(t.showTelegrams)}</button>`
     }${d.senders.length ? `<button class="chip" data-teach="${esc(d.devKey)}">${svg(ICON.teach)}${esc(t.teach)}</button>` : ""}${d.name ? `<button class="chip" data-dev-links="${esc(d.name)}" title="${esc(t.showLinksHint)}">${svg(ICON.list)}${esc(t.showLinks)}</button>` : ""}</div>`;
-    return `<div class="dev-detail">${group(t.dIdentity, identity)}${group(t.dRadio, radio)}${group(t.devCols.values, values)}${group(t.dSenders, senders, x.senders.length || "")}${group(t.dCommands, commands)}${group(t.dSettings, settings)}${group(t.dEntitiesTitle, entities, x.entities.length || "")}${group(t.doc.notes, `<input class="note" data-note-device="${esc(d.devKey)}" data-note-gateway="${esc(x.entry_id)}" value="${esc(x.note)}" maxlength="500" placeholder="${esc(t.doc.notePlaceholder)}" aria-label="${esc(t.doc.notes)}" autocomplete="off">`)}${actions}</div>`;
+    const fold = (name, title, body, count = "") => {
+      const key = `${d.devKey}:${name}`;
+      return body ? `<details class="dsec fold" data-fold="${esc(key)}"${this._devFolds.has(key) ? " open" : ""}><summary><h4>${esc(title)}${count !== "" ? ` <span class="sub">${esc(count)}</span>` : ""}</h4></summary>${body}</details>` : "";
+    };
+    const two = `${group(t.dSenders, senders, x.senders.length || "")}${group(t.dSettings, settings)}`;
+    const note = `<input class="note" data-note-device="${esc(d.devKey)}" data-note-gateway="${esc(x.entry_id)}" value="${esc(x.note)}" maxlength="500" placeholder="${esc(t.doc.notePlaceholder)}" aria-label="${esc(t.doc.notes)}" autocomplete="off">`;
+    return `<div class="dev-detail">${facts}${actions}${group(t.devCols.values, values)}${two ? `<div class="two">${two}</div>` : ""}${group(t.doc.notes, note)}${fold("entities", t.dEntitiesTitle, entities, x.entities.length || "")}${fold("tech", t.dTech, technical)}</div>`;
   }
 
   _entityState(e, now) {

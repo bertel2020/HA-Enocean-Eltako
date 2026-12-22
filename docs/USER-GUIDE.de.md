@@ -220,7 +220,7 @@ Ein Gerät kommt unter dem Gateway mit **Gerät hinzufügen** dazu, auf einem vo
 Noch einfacher: Jeder Sender, den das Gateway hört und der noch nicht eingerichtet ist,
 steht beim Gateway unter **Gerät hinzufügen → Entdeckte Geräte** (eine Karte unter **Einstellungen →
 Geräte & Dienste → Entdeckt** nennt die Anzahl und weist hierher). Die Auswahl schlägt die Geräteart vor und trägt die ID ein. Fremde Sender (z. B.
-vom Nachbarn) lassen sich dort mit **Diesen Sender ausblenden** verstecken; der Chip **Ignoriert** in der
+vom Nachbarn) lassen sich dort mit **Diesen Sender ausblenden** verstecken; das Menü **Geparkt** der
 Geräteliste des Panels zeigt sie wieder an (⋮-Menü → **Zurückholen**). Die Liste behält die neuesten 100
 Sender und beginnt nach einem Neustart leer; geparkte Sender werden gemerkt.
 
@@ -228,8 +228,8 @@ In der Geräteliste des Panels sortierst du unbekannte Sender selbst über das �
 nichts wird von allein geparkt: **Als Taster parken** (ein Wandtaster, direkt in Aktoren angelernt),
 **Als ungenutzt parken** (bekannt, gehört zu deiner Anlage, wird in Home Assistant aktuell nicht
 verwendet) oder **Ignorieren** (nicht zuordenbar oder nicht deiner). Nur die Gruppe **Neu** verlangt
-Aufmerksamkeit; die anderen haben ein eigenes Chip in der Statuszeile. **Zurückholen** listet einen
-Sender wieder als neu auf, das **+** zum Einrichten als Gerät bleibt erhalten.
+Aufmerksamkeit; die anderen stehen im Menü **Geparkt** der Statuszeile. **Zurückholen** listet einen
+Sender wieder als neu auf, der Knopf **Einrichten**, um ihn als Gerät anzulegen, bleibt erhalten. Die Arten geparkter Sender wählst du im Menü **Geparkt** am Ende der Statuszeile.
 
 Ist in der Installation ein Bus mit Master und Basis-ID angelegt, werden unbekannte Sender in seinem
 Funk-ID-Bereich (Basis + 1 bis Basis + 126, die Rückmeldungen seiner Aktor-Kanäle) mit **Bus ·
@@ -470,24 +470,23 @@ Server, Zahlenformat); „vor x s“ rechnet mit der Serveruhr, eine falsch gehe
 stört also nicht. Erfolgsmeldungen verschwinden nach 4 s, Fehler bleiben bis zum Schließen;
 Screenreader hören einen Verbindungsverlust und jede Meldung.
 
-Das Panel öffnet mit der zuletzt genutzten Ansicht. Ein Link wie
+Das Panel öffnet mit der zuletzt genutzten Ansicht, beim ersten Mal mit **Geräte**. Ein Link wie
 `/enocean-eltako?view=devices&sender=05-10-A2-B3` (optional `&gateway=<Entry-ID>`) öffnet eine
 Ansicht mit diesem Filter, etwa von einem Dashboard aus.
 
 ### Ansicht Geräte
 
-Der Schalter **Geräte** zeigt statt der Telegrammliste eine Zeile je Gerät: Name mit ID und EEP,
+Die Ansicht **Geräte** ist die erste. Darüber steht jedes Gateway in einer Zeile (Verbindung, Telegramme pro Minute, letztes Telegramm, Geräte, freie Sender-IDs); **Details** zeigt den Rest, und ein Gateway ohne Verbindung wird rot und klappt von allein auf. Die Liste zeigt eine Zeile je Gerät: Name mit ID und EEP,
 die Art mit dem Bereich darunter, die letzten Werte und wann es zuletzt gehört wurde, mit
 Signalstärke und einem Hinweis bei schwachem Empfang (unter -85 dBm), dem ein Repeater oder ein
-besserer Gateway-Standort hilft. Der Pfeil öffnet die Details: Art, Labels, Entitäten,
-Telegramme in der Liste und pro Minute sowie eine Kurve der Signalstärke der letzten Telegramme. Auch deine Geräte ohne Telegramm im Puffer des Monitors stehen
+besserer Gateway-Standort hilft. Der Pfeil öffnet die Details. Sie beginnen mit vier Antworten: Zustand, zuletzt gehört, Signal (gut, mittel oder schwach) und bestätigte Befehle, darunter die Knöpfe (in Home Assistant öffnen, Telegramme, Einlernen, Verbindungen). Es folgen die letzten Werte, die Sender-IDs mit **Alle testen**, die Einstellungen mit **Bearbeiten** (die Geräteseite in Home Assistant) und die Notiz; **Entitäten** und **Technik** (Modell, EEP, Bereich, Labels, Gateway, Geräte-ID, Empfang, letzte Telegramme) sind eingeklappt. Auch deine Geräte ohne Telegramm im Puffer des Monitors stehen
 in der Liste (**nicht gehört**, und **still** bei einem Gerät, dessen üblicher Abstand dreimal
 verstrichen ist). Bei einem unbekannten Sender kommen der Telegrammtyp dazu und was seine
 Telegramme verraten: ein Lerntelegramm-Profil oder die Profile, die passen könnten.
 Bei mehreren Gateways zeigen die Details eines Geräts **Gehört von**: jedes Gateway mit letztem
 Signal und Telegrammzahl, das stärkste mit dem Hinweis **am besten**; ein Gerät, das kein Gateway
 direkt hört (ab 3 Telegrammen, alle wiederholt), trägt den Hinweis **nur über Repeater**.
-Bei einem Schaltaktor oder Dimmer mit bekanntem Zustand sendet **Sender testen** in den Details diesen
+Bei einem Schaltaktor oder Dimmer mit bekanntem Zustand sendet **Alle testen** in den Details diesen
 Zustand nacheinander über jeden seiner Sender (es ändert sich also nichts, mit Hintergrund-
 Priorität) und markiert jeden Sender mit **Antwort** oder **keine Antwort**. Keine Antwort
 beweist nicht, dass der Aktor den Sender nicht kennt, denn ein Aktor kann stumm bleiben; ein
@@ -669,19 +668,14 @@ innerhalb von 60 s in den Lernmodus bringen.
 Der Status-Tab **Schwaches Signal** (mit orangefarbenem Punkt) zeigt nur die Sender mit schwachem
 Signal, das schwächste zuerst.
 
-**Geräte gruppieren** (neben der Suche) ordnet die Liste unter Überschriften nach **Bereich** oder
-**Art** oder gar nicht; die Überschriften lassen sich einklappen und nennen die Anzahl und wie viele
-der Gruppe Aufmerksamkeit brauchen. Die Wahl merkt sich der Browser.
+**Geräte gruppieren** (neben der Suche) ordnet die Liste unter Überschriften nach **Bereich** oder **Art** oder gar nicht; die Überschriften lassen sich einklappen und nennen die Anzahl. Die Wahl merkt sich der Browser. In einer gruppierten Liste stehen die Geräte, die einen Blick brauchen (neu, still, nie gehört, schwaches Signal), zuerst unter **Braucht Aufmerksamkeit**, jedes mit Grund und nächstem Schritt, und nicht noch ein zweites Mal.
 
 Ein Klick auf eine Spaltenüberschrift sortiert danach (nochmal: umgekehrt); auf dem Handy
-übernimmt das eine Auswahl. Die Suche, die Status-Tabs unter den Werkzeugen (**Alle Geräte /
-Eingerichtet / Unbekannt / Still / Nie gehört / Schwaches Signal**, jeweils mit Zähler, leere gedimmt) und unter **Filter** das Gateway und der Bereich grenzen die Liste ein (**Filter** erscheint nur bei mehreren Gateways oder Bereichen), und sie wird seitenweise mit 25 bis 200 Zeilen
+übernimmt das eine Auswahl. Die Suche, die Status-Tabs unter den Werkzeugen (**Alle / Eingerichtet / Neu / Still / Nie gehört / Schwaches Signal**, jeweils mit Zähler, leere gedimmt, und das Menü **Geparkt** für Taster, ungenutzte und ignorierte Sender) und unter **Filter** das Gateway und der Bereich grenzen die Liste ein (**Filter** erscheint nur bei mehreren Gateways oder Bereichen), und sie wird seitenweise mit 25 bis 200 Zeilen
 gezeigt. Die Telegrammzahlen beziehen sich auf den Puffer des Monitors (die neuesten 1.000
-Telegramme), nicht auf die Zeit seit dem Start. Die Gerätezahl steht über der Liste, solange ein Filter sie einengt. Exportieren speichert die ganze gefilterte
-Liste als CSV; Senden und Leeren gehören zur Telegrammliste und fehlen hier. Jede Zeile zeigt einen Zustand (aktiv, still, nicht gehört, deaktiviert, unbekannt); ihr Menü **⋮** enthält Einlernen, das Gerät in Home Assistant öffnen, die Telegramme des Geräts und **Entfernen**, das vorher nachfragt.
+Telegramme), nicht auf die Zeit seit dem Start. Die Gerätezahl steht über der Liste, solange ein Filter sie einengt. **Aktualisieren**, **Anhalten**, **Mehrfachauswahl**, die Übernahme-Berichte, der Export, Drucken und Import stehen im **⋮**-Menü. Exportieren speichert die ganze gefilterte Liste als CSV; Senden und Leeren gehören zur Telegrammliste und fehlen hier. Jede Zeile zeigt einen Zustand (aktiv, still, nicht gehört, deaktiviert, unbekannt); ihr Menü **⋮** enthält Einlernen, das Gerät in Home Assistant öffnen, die Telegramme des Geräts und **Entfernen**, das vorher nachfragt.
 
-**Mehrere Geräte auswählen:** Jedes eingerichtete Gerät hat vorn ein Kästchen, **Alle auswählen**
-über der Liste wählt alle gefilterten. Sobald etwas gewählt ist, zeigt eine Leiste, was sich mit
+**Mehrere Geräte auswählen:** im **⋮**-Menü **Mehrfachauswahl** wählen (**Auswahl beenden** verlässt sie). Dann hat jedes eingerichtete Gerät vorn ein Kästchen, **Alle auswählen** über der Liste wählt alle gefilterten. Sobald etwas gewählt ist, zeigt eine Leiste, was sich mit
 allen auf einmal tun lässt: einen **Bereich** setzen, **Labels** hinzufügen oder entfernen (ein
 Haken fügt das Label allen hinzu, ohne Haken wird es entfernt, ein Strich lässt es; neue Labels
 legst du im Formular an), die Geräte **deaktivieren** oder wieder **aktivieren** und sie
@@ -828,7 +822,7 @@ stattfand, welche Einstellungen mitkamen und je Gerät, was es in der alten Inte
 (Plattform, EEP, Namen, Bereich, Labels, Sender-IDs, Einstellungen seiner Entitäten) und seine
 alte → neue Entity-ID. Von Hand eingerichtete Geräte, die die alte Integration kannte, bekommen
 einen eigenen Bericht. Die Berichte bleiben nach dem Löschen der alten Integration abrufbar.
-**Berichte** neben den Schritten (oder **Übernahme-Berichte** in der Ansicht Geräte) listet
+**Berichte** neben den Schritten (oder **Übernahme-Berichte** im **⋮**-Menü der Ansicht Geräte) listet
 sie; ein Bericht öffnet sich mit Kopieren und CSV, und **Löschen** entfernt ihn nach einer
 Rückfrage: die Zuordnung seiner Geräte ist dann weg, und ihre alten IDs lassen sich nicht mehr
 zurückgeben. Der Tab bleibt, solange es einen Bericht gibt; die Schritte kommen zurück, wenn

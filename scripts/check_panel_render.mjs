@@ -685,6 +685,11 @@ for (const lang of ["en", "de"]) {
     expect("the unknown chip counts the unknown senders", root.querySelector("#unknown .n")?.textContent, "1");
     await view("devices");
     expect("device rows", root.querySelectorAll(".dev").length, 5);
+    expect("what needs a look comes first", !!root.querySelector(".devices .dgroup.attn") && root.querySelector(".devices .dgroup") === root.querySelector(".devices .dgroup.attn"), true);
+    expect("a silent device says what to do", !!root.querySelector(".dev .why b"), true);
+    expect("its next step is one click", !!root.querySelector(".dev .acts .chip.next[data-only]"), true);
+    expect("an unknown sender has a labelled set-up button", (root.querySelector(".dev .chip.add")?.textContent.trim().length ?? 0) > 0, true);
+    expect("parked kinds are one menu", root.querySelectorAll("#devParked option").length, 4);
     const state = (name) => [...root.querySelectorAll(".dev")].find((d) => d.textContent.includes(name))?.querySelector(".pill")?.className.replace("pill ", "");
     expect("a heard device is active", state("Licht Diele"), "active");
     const chipCount = (status) => root.querySelector(`#devStatus [data-status="${status}"] .n`)?.textContent;
@@ -733,6 +738,15 @@ for (const lang of ["en", "de"]) {
     root.querySelector('.dev[data-dev="sub1"]').click();
     await settle();
     expect("device details open", root.querySelectorAll(".dev-detail").length, 1);
+    await settle();
+    expect("the details start with the answers", !!root.querySelector(".dev-detail > .facts:first-child"), true);
+    expect("technical data is folded away", root.querySelector('.dev-detail [data-fold$=":tech"]')?.open, false);
+    const fold = root.querySelector('.dev-detail [data-fold$=":tech"]');
+    fold.open = true;
+    fold.dispatchEvent(new Event("toggle"));
+    panel._render();
+    await settle();
+    expect("an opened section stays open over a redraw", root.querySelector('.dev-detail [data-fold$=":tech"]')?.open, true);
     expect("device details load", root.querySelector(".dev-detail").textContent.includes("FF-00-11-81"), true);
     expect("an opened device leads to its links", !!root.querySelector('.dev-detail [data-dev-links="Licht Diele"]'), true);
     expect("device rows while one is open", root.querySelectorAll(".dev").length, 5);
@@ -881,6 +895,9 @@ for (const lang of ["en", "de"]) {
   await check(`lang=${lang}&select`, async ({ root, fake, view, expect }) => {
     // ticking set-up devices: the bar offers area, labels, disabling and removing; the others have no box
     await view("devices");
+    expect("no tick boxes until asked for", root.querySelectorAll(".dev .selbox").length, 0);
+    root.querySelector('#moreMenu [data-act="select"]').click();
+    await settle();
     expect("boxes only on set-up devices", root.querySelectorAll(".dev .selbox").length, 2);
     expect("no bar without a tick", root.getElementById("selBar").hidden, true);
     root.querySelector("[data-sel-all]").click();
@@ -889,6 +906,9 @@ for (const lang of ["en", "de"]) {
     root.querySelector('[data-sel-act="clear"]').click();
     await settle();
     expect("cleared", root.getElementById("selBar").hidden, true);
+    expect("clearing ends the selection mode", root.querySelectorAll(".dev .selbox").length, 0);
+    root.querySelector('#moreMenu [data-act="select"]').click();
+    await settle();
     expect("the head box is in its own column", !!root.querySelector(".dev-head .c-sel [data-sel-all]"), true);
     expect("a box per row in its own column", root.querySelectorAll(".dev .c-sel .selbox").length, 2);
     root.querySelector('[data-sel="sub1"]').click();
@@ -933,10 +953,20 @@ for (const lang of ["en", "de"]) {
     expect("rows with a box gone", root.querySelectorAll(".dev .selbox").length, 0);
     expect("bar gone", root.getElementById("selBar").hidden, true);
   });
+  // a fresh browser opens the device list; a gateway with a fault opens by itself
+  await check(`lang=${lang}&fresh`, async ({ root, expect, panel }) => {
+    expect("the device list is the start view", root.querySelector('#view [data-view="devices"]').getAttribute("aria-selected"), "true");
+    panel._gateways[0].connected = false;
+    panel._gateways[0].on_demand = false;
+    panel._renderCards();
+    expect("a faulty gateway is marked and open", !!root.querySelector(".card.fault .gateway-details"), true);
+    root.querySelector('.card.fault [data-gateway-action="details"]').click();
+    expect("and can be closed", root.querySelector(".card.fault .gateway-details"), null);
+  });
   await check(`lang=${lang}&closed`, async ({ root, view, expect }) => {
     expect("nothing to do, reports left: the tab stays", root.querySelector('#view [data-view="takeover"]').hidden, false);
     await view("devices");
-    expect("reports button under Devices", root.querySelector("#tkReport").hidden, false);
+    expect("reports in the menu under Devices", root.querySelector('#moreMenu [data-act="reports"]').hidden, false);
     root.querySelector("#tkReport").click();
     await settle();
     expect("reports without steps", root.querySelectorAll(".takeover .step").length, 0);
