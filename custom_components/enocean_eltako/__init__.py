@@ -331,6 +331,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
     base_id = parse_id(entry.data[CONF_BASE_ID])
     pool = hub.senders.create_pool(radio_key(entry.entry_id), base_id + 1, RADIO_POOL_SIZE)
     entry.async_on_unload(lambda: hub.senders.remove_pool(radio_key(entry.entry_id)))
+    if model.bus and base_id:
+        # a bus gateway sends no radio, and base ID + address is what a device of its bus sends
+        entry.async_on_unload(hub.senders.reserve_range(base_id + 1, RADIO_POOL_SIZE))
     senders = SenderStore(hass, radio_key(entry.entry_id), pool)
     await senders.async_load()
     entry.async_on_unload(senders.async_flush)

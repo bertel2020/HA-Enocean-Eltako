@@ -166,6 +166,7 @@ class SenderRegistry:
     def __init__(self) -> None:
         self._pools: dict[str, SenderPool] = {}
         self._reserved: dict[int, str] = {}
+        self._ranges: list[range] = []
 
     def create_pool(self, key: str, start: int, size: int = POOL_SIZE) -> SenderPool:
         pool = SenderPool(start, size, is_taken_elsewhere=lambda s: self._taken(s, key))
@@ -181,6 +182,17 @@ class SenderRegistry:
 
         def release() -> None:
             self._reserved.pop(sender, None)
+
+        return release
+
+    def reserve_range(self, start: int, count: int) -> Callable[[], None]:
+        """Hand out none of these IDs: they are what the devices of a bus answer with. Unlike a
+        single reserved ID this does not make them ours."""
+        block = range(start, start + count)
+        self._ranges.append(block)
+
+        def release() -> None:
+            self._ranges.remove(block)
 
         return release
 
@@ -203,7 +215,7 @@ class SenderRegistry:
         return any(sender in pool for pool in self._pools.values())
 
     def _taken(self, sender: int, pool_key: str) -> bool:
-        if sender in self._reserved:
+        if sender in self._reserved or any(sender in block for block in self._ranges):
             return True
         return any(
             key != pool_key and pool.get(sender) is not None for key, pool in self._pools.items()

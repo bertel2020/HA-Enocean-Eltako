@@ -1055,6 +1055,38 @@ async def test_sender_pool_commands_reject_an_unknown_pool(
         assert reply["error"]["code"] == "not_found", type_
 
 
+async def test_a_bus_gateway_offers_no_radio_sender_ids(
+    hass: HomeAssistant, hass_ws_client
+) -> None:
+    """A FAM14 sends no radio, and base ID + n is what its bus device at address n answers with."""
+    server = await FakeGateway(Protocol.ESP2).start()
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="FAM14",
+        unique_id="FF-C2-4A-80",
+        data={
+            "model": "fam14",
+            "device": {"type": "tcp", "host": "127.0.0.1", "port": server.port},
+            "base_id": "FF-C2-4A-80",
+            "bus_group": "bus",
+        },
+        options={"message_delay": 0},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await server.connected.wait()
+
+    assert entry.runtime_data.senders.pool.next_free() is None
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "enocean_eltako/sender_pools"})
+    assert [p["kind"] for p in (await client.receive_json())["result"]] == ["bus"]
+    await client.send_json({"id": 2, "type": "enocean_eltako/gateways"})
+    (status,) = (await client.receive_json())["result"]
+    assert status["pool"] is None
+    await hass.config_entries.async_unload(entry.entry_id)
+    await server.stop()
+
+
 async def test_device_of_another_gateway_is_not_unknown(
     hass: HomeAssistant, hass_ws_client
 ) -> None:

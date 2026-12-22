@@ -469,7 +469,9 @@ def gateway_status(entry: ConfigEntry) -> dict[str, Any]:
             "unconfirmed": runtime.queue.stats.unconfirmed + runtime.queue.stats.failed,
             "devices": len(runtime.devices),
             "free_senders": runtime.senders.pool.free_count(),
-            "pool": pool_overview(runtime.senders.pool),
+            "pool": pool_overview(runtime.senders.pool)
+            if runtime.bus is None or runtime.senders.pool.allocations()
+            else None,
             "senders": own_senders(runtime),
             "radio_devices": radio_devices(runtime),
             # senders hidden from discovery: the panel does not offer them as new devices
@@ -1342,7 +1344,9 @@ def _pools(hass: HomeAssistant) -> dict[str, tuple[str, ConfigEntry, Any]]:
     pools: dict[str, tuple[str, ConfigEntry, Any]] = {}
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         runtime = entry.runtime_data
-        pools[f"radio:{entry.entry_id}"] = ("radio", entry, runtime.senders)
+        # a bus gateway has a radio pool only for IDs it took over before
+        if runtime.bus is None or runtime.senders.pool.allocations():
+            pools[f"radio:{entry.entry_id}"] = ("radio", entry, runtime.senders)
         if runtime.bus is not None:
             # the members of a bus group share one pool: listed once, under the first member
             bus_id = f"bus:{entry.data[CONF_BUS_GROUP]}"

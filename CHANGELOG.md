@@ -86,6 +86,9 @@
 
 ### Fixed
 
+- **Sender IDs on bus gateways**
+  - FAM14 and FGW14-USB no longer offer radio sender IDs: base ID + address is the ID of a bus
+    device. Senders taken over before stay
 - **Unknown senders with several gateways**
   - A device set up on one gateway no longer shows up as unknown on the others, and is no longer
     offered for parking there, e.g. on the FAM14 which hears a bus device set up on another gateway

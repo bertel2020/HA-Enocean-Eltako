@@ -78,6 +78,21 @@ def test_registry_prevents_collisions_across_gateways() -> None:
     bus_b.assign(BUS_POOL_START, "other")
 
 
+def test_a_reserved_range_is_no_free_sender_id() -> None:
+    """The radio IDs of a bus belong to its devices: none is handed out as a sender."""
+    registry = SenderRegistry()
+    pool = registry.create_pool("radio", BASE + 1, 127)
+    pool.assign(BASE + 2, "device:kept")
+    release = registry.reserve_range(BASE + 1, 127)
+    assert pool.next_free() is None and pool.free_count() == 0
+    with pytest.raises(SenderIdError, match="in_use"):
+        pool.assign(BASE + 1, "device:new")
+    pool.assign(BASE + 2, "device:kept")  # who already has an ID keeps it
+    assert registry.status(BASE + 1) == "foreign"  # reserving does not make it our sender
+    release()
+    assert pool.next_free() == BASE + 1
+
+
 def test_what_an_id_in_a_pool_is() -> None:
     """Ours, kept for another system, or foreign: in a pool but allocated to nobody."""
     registry = SenderRegistry()

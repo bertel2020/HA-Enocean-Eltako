@@ -93,6 +93,9 @@
 
 ### Behoben
 
+- **Sender-IDs bei Bus-Gateways**
+  - FAM14 und FGW14-USB bieten keine Funk-Sender-IDs mehr an: Basis-ID + Adresse ist die ID eines
+    Busgeräts. Bereits übernommene Sender bleiben erhalten
 - **Unbekannte Sender bei mehreren Gateways**
   - Ein an einem Gateway eingerichtetes Gerät erscheint an den anderen nicht mehr als unbekannt
     und wird dort nicht mehr zum Parken angeboten, etwa am FAM14, das ein an einem anderen Gateway
