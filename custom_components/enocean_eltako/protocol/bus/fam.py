@@ -1,5 +1,5 @@
 """Read the Eltako series 14 bus through the FAM14: base ID, device list and, when asked, the
-senders taught into the actuators. Read only.
+senders taught into the actuators. Also the telegrams and the bus lock that writing needs.
 
 Eltako does not publish this protocol. The facts used here were observed in the public source of
 grimmpp/eltako14bus (no code taken over) and are NOT confirmed with hardware by this project.
@@ -16,16 +16,20 @@ payload, the byte after them the bus address (in a memory answer: the row).
   four bytes of row 1. The last row of a device is the "memory rows" of its discovery
   answer. A taught-in sender is one row: ID (4 bytes), key, function, channel mask, value; an
   empty row is all zero. The answer names no address, only the row.
+- ORG F2: selects the device at an address for writing. Payload all zero.
+- ORG F4: writes one memory row of the selected device: the payload is the eight bytes of the row,
+  the byte after them the row; no address. F2 and F4 as recorded from PCT14.
 - ORG F8: nothing there.
 
-Nothing here writes to a memory: the write commands of the bus are not implemented.
+Reading never writes to a memory.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 
 from .. import esp2
@@ -231,6 +235,17 @@ def memory_request(address: int, row: int) -> bytes:
     return _request(esp2.BUS_MEMORY, address, bytes(7) + bytes([row]))
 
 
+def select_request(address: int) -> bytes:
+    return _request(esp2.BUS_SELECT, address)
+
+
+def write_request(row: int, data: bytes) -> bytes:
+    """Write one memory row of the device selected before."""
+    if len(data) != 8:
+        raise ValueError("a memory row is 8 bytes")
+    return _request(esp2.BUS_WRITE, row, data)
+
+
 def _payload(frame: esp2.Esp2Frame) -> bytes:
     return frame.data + frame.sender.to_bytes(4, "big")
 
@@ -254,7 +269,7 @@ def _is_fam(frame: esp2.Esp2Frame) -> bool:
     return found is not None and found.fam
 
 
-async def _ask(
+async def ask(
     request: Request, frame: bytes, match: Callable[[esp2.Esp2Frame], bool]
 ) -> esp2.Esp2Frame | None:
     for _ in range(ATTEMPTS):
@@ -301,7 +316,7 @@ async def unlock(request: Request) -> bool:
     return False
 
 
-async def _discover(request: Request, address: int) -> tuple[Discovery | None, bool]:
+async def discover(request: Request, address: int) -> tuple[Discovery | None, bool]:
     """(the device at an address, whether anything answered)."""
 
     def match(frame: esp2.Esp2Frame) -> bool:
@@ -310,10 +325,33 @@ async def _discover(request: Request, address: int) -> tuple[Discovery | None, b
         found = parse_discovery(frame)
         return found is not None and found.address == address
 
-    answer = await _ask(request, discovery_request(address), match)
+    answer = await ask(request, discovery_request(address), match)
     if answer is None:
         return None, False
     return parse_discovery(answer), True
+
+
+@asynccontextmanager
+async def bus_locked(
+    request: Request, on_unlock_failed: Callable[[], None] | None = None
+) -> AsyncIterator[None]:
+    """Lock the bus for the block and unlock it again, also on errors and on cancellation.
+    No radio command is executed while the bus is locked."""
+    try:
+        await _lock(request)
+        yield
+    finally:
+        # also after a failed lock: the FAM14 may have locked and its answer got lost
+        unlocking = asyncio.ensure_future(unlock(request))
+        try:
+            await asyncio.shield(unlocking)
+        except asyncio.CancelledError:  # cancelled again: the unlock still goes out
+            await unlocking
+            raise
+        finally:
+            if unlocking.done() and not unlocking.cancelled() and not unlocking.result():
+                if on_unlock_failed is not None:
+                    on_unlock_failed()
 
 
 def feedback_list(
@@ -349,7 +387,7 @@ async def _read_feedback_rows(request: Request, rows: int) -> tuple[dict[int, by
                 frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_MEMORY and frame.status == row
             )
 
-        answer = await _ask(request, memory_request(FAM_ADDRESS, row), match)
+        answer = await ask(request, memory_request(FAM_ADDRESS, row), match)
         if answer is None:
             return memory, False
         value = bytes(_payload(answer))
@@ -384,7 +422,7 @@ async def _read_senders(
                 frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_MEMORY and frame.status == row
             )
 
-        answer = await _ask(request, memory_request(device.address, row), match)
+        answer = await ask(request, memory_request(device.address, row), match)
         if answer is None:
             if row < first:  # only kept for diagnostics: go on with the sender rows
                 row = first
@@ -412,7 +450,7 @@ async def _read_fam_memory(request: Request, rows: int) -> tuple[dict[int, bytes
                 frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_MEMORY and frame.status == row
             )
 
-        answer = await _ask(request, memory_request(FAM_ADDRESS, row), match)
+        answer = await ask(request, memory_request(FAM_ADDRESS, row), match)
         if answer is None:
             complete = False
             missed += 1
@@ -439,8 +477,7 @@ async def read_bus(
     into the actuators and every memory row of the FAM14, which takes far longer), and unlock it
     again (also on errors and on cancellation). No radio command is executed while the bus is
     locked."""
-    try:
-        await _lock(request)
+    async with bus_locked(request, on_unlock_failed):
 
         def base_row(frame: esp2.Esp2Frame) -> bool:
             return (
@@ -449,10 +486,10 @@ async def read_bus(
                 and frame.status == BASE_ID_ROW
             )
 
-        row = await _ask(request, memory_request(FAM_ADDRESS, BASE_ID_ROW), base_row)
+        row = await ask(request, memory_request(FAM_ADDRESS, BASE_ID_ROW), base_row)
         if row is None:
             raise BusReadError("no_answer")
-        fam, _ = await _discover(request, FAM_ADDRESS)
+        fam, _ = await discover(request, FAM_ADDRESS)
 
         devices: list[Discovery] = []
         silent = 0
@@ -460,7 +497,7 @@ async def read_bus(
         while address <= LAST_ADDRESS:
             if progress is not None:
                 progress(address, len(devices))
-            found, answered = await _discover(request, address)
+            found, answered = await discover(request, address)
             silent += not answered
             if found is not None and not found.fam:
                 devices.append(found)
@@ -496,15 +533,3 @@ async def read_bus(
             if not complete:
                 incomplete.add(device.address)
         return replace(found_all, senders=senders, incomplete=frozenset(incomplete), memory=memory)
-    finally:
-        # also after a failed lock: the FAM14 may have locked and its answer got lost
-        unlocking = asyncio.ensure_future(unlock(request))
-        try:
-            await asyncio.shield(unlocking)
-        except asyncio.CancelledError:  # cancelled again: the unlock still goes out
-            await unlocking
-            raise
-        finally:
-            if unlocking.done() and not unlocking.cancelled() and not unlocking.result():
-                if on_unlock_failed is not None:
-                    on_unlock_failed()

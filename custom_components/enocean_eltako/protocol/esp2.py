@@ -113,6 +113,8 @@ def decode_radio(frame: Esp2Frame) -> RadioTelegram | None:
 # Eltako bus control (TCT requests, RMT answers), distinguished by ORG.
 BUS_DISCOVERY = 0xF0
 BUS_MEMORY = 0xF1
+BUS_SELECT = 0xF2
+BUS_WRITE = 0xF4
 BUS_EMPTY = 0xF8  # "nothing to send" answer to a poll
 BUS_POLL = 0xFC
 BUS_POLL_FORCED = 0xFE

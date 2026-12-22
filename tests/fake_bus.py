@@ -28,6 +28,9 @@ class FakeBus:
         self.memory: dict[tuple[int, int], bytes] = {}
         self.dead_rows: set[tuple[int, int]] = set()
         self.requests: list[esp2.Esp2Frame] = []
+        self.selected: int | None = None  # the address to write to; lost with the lock
+        self.ignore_writes = False  # writes are answered but not stored
+        self.writes: list[tuple[int, int, bytes]] = []  # (address, row, the eight bytes)
 
     def answer(self, frame: esp2.Esp2Frame) -> esp2.Esp2Frame | None:
         if frame.hseq != esp2.HSeq.TCT or frame.org < esp2.BUS_DISCOVERY:
@@ -40,7 +43,21 @@ class FakeBus:
             return None
         if frame.org == esp2.BUS_LOCK:
             self.locked = frame.status == 0xFF
+            self.selected = None
             return fam
+        if frame.org == esp2.BUS_SELECT:
+            if frame.status in self.silent:
+                return None
+            self.selected = frame.status
+            return reply(esp2.BUS_SELECT, 0, bytes(8))
+        if frame.org == esp2.BUS_WRITE:
+            if not self.locked or self.selected is None:
+                return None
+            value = frame.data + frame.sender.to_bytes(4, "big")
+            self.writes.append((self.selected, frame.status, value))
+            if not self.ignore_writes:
+                self.memory[self.selected, frame.status] = value
+            return reply(esp2.BUS_WRITE, frame.status, value)
         if frame.org == esp2.BUS_MEMORY:
             row = frame.sender & 0xFF
             if (frame.status, row) in self.dead_rows:
