@@ -15,6 +15,9 @@
   - The DS14 is a plain blue block, and the warning marks moved to the lower terminals
   - The resistor at the start of the bus sits on the left of the FAM14
   - "No connection" is new in what is stored; cable lengths are kept to the centimetre
+  - Cabinet, row and "Bus continues" are edited in a dialog instead of a line between the rails
+  - A piece of cable runs from one cabinet to the next with its kind and length; a tap on it changes
+    the connection. Cabinet and row are named only where the other end is not right below
 - **Memory of the FAM14 in the diagnostics:** reading the taught-in senders now also reads every memory row of the FAM14 (read only, not evaluated yet), to help find its feedback list.
 - **Teach-in steps in the panel:** **Teach in** shows numbered steps for the chosen sender and kind of device (which rotary switch to what) with a link to the full instructions. The device form no longer carries these instructions; name, device ID and **Shown as** come first, rarer settings are folded under **More settings**, and internal profile codes are gone from the texts. Switch positions are shown for FSR14-4x, FUD14, FSB14 and FUD61NPN, and they name that actuator; for others, or without a type, the steps point to the actuator's manual.
 - **Renaming entity IDs** is its own entry in the gateway's **Configure** menu: it shows how many entities get a new ID, examples and the automations, scripts, scenes and dashboards using the old ones, and renames only after confirmation. The switch among the settings is gone. A target ID that is taken gets a number, shown that way in the preview.

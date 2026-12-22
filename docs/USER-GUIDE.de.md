@@ -524,13 +524,14 @@ Handy eine Auswahlliste; Suche, Schrankauswahl, **Zustand zeigen** und **Anordne
 hinter Knöpfen):
 
 - **Einbau** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich im
-  Menü **Schränke** ausblenden. Zwischen zwei Schränken steht, wie der Bus hinüberkommt (etwa Busankoppler FBA14 und
-  Länge). Zwei **FBA14** koppelst du am Gerät: **Gegenstück** und **Leitungslänge** gelten dann für
-  beide Enden, und eine Linie verbindet die beiden in der Schrankansicht. Die **Suche** hebt Geräte nach Name, Typ, Ort, ID oder Adresse hervor, auch mit Treffern in
+  Menü **Schränke** ausblenden. Zwischen zwei Schränken zeigt ein Kabelstück, wie der Bus hinüberkommt (etwa FBA14 und
+  Länge); ein Tipp darauf ändert die Verbindung. Zwei **FBA14** koppelst du am Gerät: **Gegenstück** und **Leitungslänge** gelten dann für
+  beide Enden, und in der Schrankansicht
+  verbindet sie das Kabelstück zwischen den Schränken (liegen sie nicht direkt untereinander, eine Linie). Die **Suche** hebt Geräte nach Name, Typ, Ort, ID oder Adresse hervor, auch mit Treffern in
   ausgeblendeten Schränken; **Zustand zeigen** bringt den Zustand der Kanäle auf die Module, wobei
-  Form und Farbe ihn unterscheiden; Kanäle, deren Gerät noch keinen Zustand hat, bleiben abgeblendet. Bearbeitet wird vor Ort: **Schrank bearbeiten** an der Überschrift (Name, Notiz,
+  Form und Farbe ihn unterscheiden; Kanäle, deren Gerät noch keinen Zustand hat, bleiben abgeblendet. Bearbeitet wird in einem Fenster: **Schrank bearbeiten** an der Überschrift (Name, Notiz,
   Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,
-  Reihenfolge) und **Ändern** bei **Bus weiter**.
+  Reihenfolge) und **Ändern** bei **Bus weiter** oder das Kabelstück zwischen zwei Schränken.
   Auf den oberen Klemmen liegen die Busverbinder: Steckbrücken, Trennbrücke TB14 (**+12V**) und
   Abschlusswiderstand (**Ω**), einer davon immer links am FAM14. Ein Doppelklick (Doppeltipp, Enter) auf eine Brücke wählt
   Steckbrücke, TB14 oder keine Verbindung, am Reihenende Abschlusswiderstand, BBV14 45 oder 100 cm,

@@ -15,6 +15,10 @@
   - Der DS14 ist ein schlichter blauer Block, die Warnzeichen sitzen jetzt auf den unteren Klemmen
   - Links am FAM14 sitzt der Widerstand am Busanfang
   - „Keine Verbindung“ wird neu gespeichert; Kabellängen zentimetergenau
+  - Schrank, Reihe und „Bus weiter“ werden in einem Fenster bearbeitet statt in einer Zeile
+    zwischen den Schienen
+  - Zwischen zwei Schränken läuft ein Kabelstück mit Art und Länge; ein Tipp darauf ändert die
+    Verbindung. Schrank und Reihe stehen nur dabei, wenn das Ziel nicht direkt darunter liegt
 - **Speicher des FAM14 in der Diagnose:** beim Lesen der eingelernten Sender werden jetzt auch alle Speicherzeilen des FAM14 gelesen (nur lesend, noch nicht ausgewertet), um seine Rückmeldeliste zu finden.
 - **Einlernschritte im Panel:** **Einlernen** zeigt nummerierte Schritte passend zu Sender und Geräteart (welcher Drehschalter wohin) mit Link zur ausführlichen Anleitung. Das Geräteformular trägt diese Anleitung nicht mehr; Name, Geräte-ID und **Erscheint als** stehen oben, seltenere Einstellungen sind unter **Weitere Einstellungen** eingeklappt, und interne Profilkürzel sind aus den Texten verschwunden. Schalterstellungen erscheinen für FSR14-4x, FUD14, FSB14 und FUD61NPN und nennen diesen Aktor; bei anderen oder ohne Typ verweisen die Schritte auf die Anleitung des Aktors.
 - **Entitäts-IDs umbenennen** ist ein eigener Punkt im Menü **Konfigurieren** des Gateways: er zeigt, wie viele Entitäten eine neue ID bekommen, Beispiele und die Automationen, Skripte, Szenen und Dashboards mit den alten IDs, und benennt erst nach Bestätigung um. Der Schalter zwischen den Einstellungen entfällt. Ist eine Ziel-ID belegt, bekommt sie eine Nummer, so auch in der Vorschau.

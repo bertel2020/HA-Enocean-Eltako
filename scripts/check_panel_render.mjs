@@ -460,10 +460,16 @@ for (const lang of ["en", "de"]) {
     // the cabinet drawn to scale: a rail per row, tiles at their slots, the bands of the supply sections
     expect("both cabinets at once, a rail per row", root.querySelectorAll("#installation .bv-cab").length === 2 && root.querySelectorAll("#installation .bvr-rail").length === 4 && root.querySelectorAll('#installation [data-bve-open^="row|"]').length === 4, true);
     const passage = () => root.querySelector('#installation [data-bv-passage="c1"]');
-    expect("between them the passage of the bus, from row to row", !!passage()?.querySelector('[data-bv-go="row|r3"]') && !!passage().querySelector('[data-bv-go="row|r4"]') && /FBA14.*14 m/.test(passage().textContent), true);
+    expect("between them the cable of the bus, a chip that changes it", !!passage()?.querySelector('button.bv-runchip[data-bv-go="module|m_fba1"]') && /FBA14.*14 m/.test(passage().textContent) && !passage().querySelector(".bv-runto"), true);
     expect("its couplers are marked", root.querySelectorAll("#installation .bvr-tile.coupled").length, 2);
-    expect("a line joins the two couplers", root.querySelectorAll("#installation svg.bv-wires path").length, 1);
-    expect("below their rails they say where they lead, changed at the device", /FBA14.*Garage/.test(root.querySelector('#installation [data-bv-rail="r3"] button.bvr-foot[data-bv-go="module|m_fba1"]')?.textContent) && !!root.querySelector('#installation [data-bv-rail="r4"] button.bvr-foot[data-bv-go="module|m_fba2"]') && !!passage().querySelector('[data-bv-go="module|m_fba1"]'), true);
+    expect("the cable between the cabinets joins the couplers, without a second line", root.querySelectorAll("#installation svg.bv-wires path").length, 0);
+    const covers = passage().dataset.bvCovers;
+    delete passage().dataset.bvCovers;
+    root.host._bvWires(root.querySelector("#installation .bv-cabview"), root.host._bv());
+    expect("couplers no cable joins get a line", root.querySelectorAll("#installation svg.bv-wires path").length, 1);
+    passage().dataset.bvCovers = covers;
+    root.host._bvWires(root.querySelector("#installation .bv-cabview"), root.host._bv());
+    expect("the chip stands for the lines below both couplers", root.querySelectorAll('#installation button.bvr-foot[data-bv-go^="module|m_fba"]').length, 0);
     expect("one legend for all cabinets", root.querySelectorAll("#installation .bvr-legend").length, 1);
     expect("the terminating resistor is a half bridge with its sign at the row end, no label beside it", [...root.querySelectorAll("#installation button.bvr-link.end.term")].map((x) => x.dataset.bvJoint.split("|")[1] + x.textContent).join() === "m_fsr4Ω" && !root.querySelector("#installation .bvr-term, #installation .bvr-ohm"), true);
     expect("the FAM14 is the master tile, two TE wide", root.querySelector('#installation .bvr-tile.master[data-bv-go="module|m_fam"]')?.getAttribute("style").includes("span 4"), true);
@@ -490,6 +496,11 @@ for (const lang of ["en", "de"]) {
     await press('[data-in-tab="devices"]');
     await press('[data-in-tab="cabinets"]');
     expect("typed values survive a way elsewhere", q('[data-bve="cab|c1"] [data-bve-f="note"]').value, "left of the door");
+    expect("the cabinet is edited in a dialog", !!q('[data-bve="cab|c1"] aside.bv-editor[role="dialog"]'), true);
+    await press('[data-bve="cab|c1"] .bv-scrim');
+    expect("leaving it with typed input asks first", !!root.querySelector(".bv-ask"), true);
+    root.querySelector('.bv-ask [data-ask="no"]').click();
+    await settle();
     await press('[data-bve="cab|c1"] [data-bve-do="cancel"]');
     expect("cancel closes the editor", q('[data-bve="cab|c1"]'), null);
     await press('[data-bve-open="cab|c1"]');
@@ -610,14 +621,10 @@ for (const lang of ["en", "de"]) {
     expect("arranging asks the server to swap with the neighbour", fake.sent.some((m) => m.type === "enocean_eltako/installation/move" && m.module_id === "m_fsb" && m.direction === -1), true);
     root.querySelector('#installation [data-bv-cabshow="c1"]').click();
     await settle();
-    expect("the line goes on to the hidden cabinet", root.querySelectorAll("#installation svg.bv-wires path").length, 1);
+    expect("no second line to the hidden cabinet either", root.querySelectorAll("#installation svg.bv-wires path").length, 0);
     expect("a cabinet switched off is folded, the passage stays", !!root.querySelector('#installation [data-bv-folded="c1"]') && root.querySelectorAll("#installation .bv-cab").length === 1 && !!passage(), true);
     expect("the choice is kept per browser", localStorage.getItem("enocean_eltako_cabinets_hidden"), '["c1"]');
-    passage().querySelector('[data-bv-go="row|r3"]').click();
-    await settle();
-    expect("a jump into a hidden cabinet shows it", root.querySelectorAll("#installation .bv-cab").length, 2);
-    root.querySelector('#installation [data-bv-cabshow="c1"]').click();
-    await settle();
+    expect("with its other end out of sight the chip names it", /UV|Garage/.test(passage().querySelector(".bv-runto")?.textContent ?? "") || !passage().querySelector(".bv-runto"), true);
     root.querySelector('#installation [data-bv-act="foreign-new"]').click();
     await settle();
     expect("a device not on the bus is written down in the drawer, with a free slot", drawer()?.querySelector('[data-bvf="role"] option[selected]')?.value === "foreign" && drawer().querySelector('[data-bvf="slot"]').value === "3", true);

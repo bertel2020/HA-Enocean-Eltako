@@ -496,13 +496,15 @@ to choose from on phones, where the search, the choice of cabinets, **Show state
 sit behind buttons):
 
 - **Layout** shows all cabinets at once as DIN rails to scale; the **Cabinets** menu hides each one. Between two
-  cabinets a line says how the bus gets across (for instance an FBA14 bus coupler and the length).
-  Two **FBA14** are coupled at the device: **Other end** and **Cable length** then hold for both, and a line joins the two in the cabinet view.
+  cabinets a piece of cable shows how the bus gets across (for instance FBA14 and the length); a tap
+  on it changes the connection.
+  Two **FBA14** are coupled at the device: **Other end** and **Cable length** then hold for both, and in the cabinet view
+  the cable between the cabinets (or, where they are not direct neighbours, a line) joins the two.
   The **search** marks devices by name, type, place, ID or address, listing hits in
   hidden cabinets too; **Show state** puts the state of the channels on the modules, told apart by
   shape and colour; channels whose device has no state yet stay faded.
-  Editing happens in place: **Edit cabinet** at its heading (name, note, order, which is also the
-  bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues**.
+  Editing opens in a dialog: **Edit cabinet** at its heading (name, note, order, which is also the
+  bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues** or the cable between two cabinets.
   The bus connectors lie on the upper terminals: plug-in bridges, the separator bridge TB14 (**+12V**)
   and the terminating resistor (**Ω**), one of which always sits on the left of the FAM14. Double-click (double tap, Enter) a bridge to choose bridge,
   TB14 or no connection, or the end of a row to choose terminating resistor, BBV14 45 or 100 cm, bus
