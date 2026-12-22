@@ -1150,7 +1150,8 @@ export const installation = {
     const body = { all: () => this._instDevices(), virt: () => this._instVirt(), bus: () => this._instBus(), funk: () => this._instFunk() }[state.view]();
     // one filter bar: the views, then the kinds of the view
     const filter = `<div class="gbar fbar"><div class="seg" role="group" aria-label="${esc(t.views.label)}">${seg}</div>${this._artChips ? `<span class="fsep" aria-hidden="true"></span>${this._artChips}` : ""}</div>`;
-    if (!state.doc.installation?.buses?.length) return `${filter}${body}`; // radio only: the list is all there is
+    // radio only: the list is all there is, and the cabinets have no use for its filter
+    if (!state.doc.installation?.buses?.length) return this._instCurrentTab() === "cabinets" ? body : `${filter}${body}`;
     const v = this._bv();
     const main = state.view !== "bus" || state.bus.sub === "list" ? "list" : state.bus.sub;
     // outside the bus view its drawer is drawn here: the bus line opens it from every view
@@ -1464,7 +1465,7 @@ export const installation = {
       who = `<div class="nm">${goto(target?.key, l.to_name)} ${l.to_id ? `<span class="tag mono">${esc(l.to_id)}</span>` : ""}</div>`;
     }
     const role = this._instLinkRole(l, model.byNote.get(l.to_key)?.model);
-    const learn = l.source === "read" ? `<span></span>` : l.source === "entered"
+    const learn = l.source === "read" ? (this._in.linkLearn ? `<span></span>` : "") : l.source === "entered"
       ? `<input class="cell" data-in-efield="learn" data-in-eid="${esc(l.id)}" data-in-gw="${esc(gw.entry_id)}" value="${esc(l.learn)}" placeholder="${esc(L.learn)}" aria-label="${esc(L.learn)}" autocomplete="off">`
       : `<input class="cell" data-in-learn="${esc(l.key)}" data-in-gw="${esc(gw.entry_id)}" value="${esc(l.learn)}" placeholder="${esc(L.learn)}" aria-label="${esc(L.learn)}" autocomplete="off">`;
     // the newest proof, short: tested or taught in "3 d ago"; both in full as the tooltip

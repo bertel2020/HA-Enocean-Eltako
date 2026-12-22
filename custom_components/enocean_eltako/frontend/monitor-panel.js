@@ -471,7 +471,7 @@ const STYLE = `
      ID's last byte; details in the tooltip */
   .senders .map { display: grid; grid-template-columns: 56px repeat(32, minmax(0, 1fr)); gap: 3px; align-items: center; padding: 16px 16px 8px; }
   .senders .map button { all: unset; box-sizing: border-box; height: 18px; border-radius: 3px; border: 1px solid var(--line); cursor: default; }
-  .senders .map .row-id { font: calc(11px * var(--fs))/1 var(--code-font-family, ui-monospace, monospace); color: var(--muted); }
+  .senders .map .row-id { font: calc(12px * var(--fs))/1 var(--code-font-family, ui-monospace, monospace); color: var(--muted); }
   .senders .map .row-id.half { display: none; }
   .senders .map .row-id .lh { display: none; }
   .senders .map button.sel { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -1845,7 +1845,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       this._restored = true;
       this._path = location.pathname;
       const takeover = this.shadowRoot.querySelector('#view button[data-view="takeover"]');
-      this._applyUrl() || this._setView(this._savedView === "takeover" && takeover?.hidden ? "telegrams" : this._savedView);
+      this._applyUrl() || this._setView(this._savedView === "takeover" && takeover?.hidden ? "devices" : this._savedView);
     }
     clearInterval(this._timer);
     this._timer = setInterval(() => {
@@ -2091,13 +2091,27 @@ class EnOceanEltakoPanel extends HTMLElement {
     // a bookmark come back to them; the filters are applied once and leave it.
     const params = new URLSearchParams(location.search);
     if (location.pathname !== this._path || !["view", "sender", "gateway"].some((k) => params.has(k))) return false;
+    const tab = params.get("tab");
+    const state = this._in;
+    const leaves = state && params.get("view") === "installation" && ["cabinets", "devices", "senders", "links", "gwsenders", "log"].includes(tab) && tab !== this._instCurrentTab();
+    if (leaves && state.bus.dirty && state.bus.drawer) {
+      // Back would throw the drawer's input away: ask first, and restore the address to keep it
+      if (!this._urlAsking) {
+        this._urlAsking = true;
+        this._bvGuard().then((go) => {
+          this._urlAsking = false;
+          if (go) this._applyUrl();
+          else this._syncUrl();
+        });
+      }
+      return true;
+    }
     this._replacing = true;
     const gateway = params.get("gateway");
     if (gateway && this._gateways.some((g) => g.entry_id === gateway)) this._set("gateway", gateway);
     if (params.has("sender")) this._setText(params.get("sender"));
     let view = params.get("view");
     if (!VIEWS.includes(view) || (view === "takeover" && !this._tk.available && !this._tk.reports)) view = params.has("sender") ? "telegrams" : this._view;
-    const tab = params.get("tab");
     if (view === "installation" && this._in && ["cabinets", "devices", "senders", "links", "gwsenders", "log"].includes(tab) && (tab !== this._instCurrentTab() || !this._in.view)) this._instSetTab(tab);
     this._setView(view);
     this._replacing = false;
@@ -4002,7 +4016,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       .map((s) => `<label><input type="radio" name="teachProfile" value="${esc(s.profile)}"${s === sender ? " checked" : ""}><span><b>${esc(this._profile(s.profile))}</b><span class="mono">${esc(s.id)}</span></span></label>`)
       .join("")}</fieldset>`;
     // the steps are fixed texts of this panel: their markup marks the switches to touch
-    const steps = t.teachGuide(teaching.kind, sender.profile, sender.ute, teaching.onBus && !teaching.kind.startsWith("virtual_"));
+    const steps = t.teachGuide(teaching.kind, sender.profile, sender.ute, teaching.onBus && !teaching.kind.startsWith("virtual_"), esc(teaching.model || ""));
     const guide = `https://github.com/bertel2020/HA-Enocean-Eltako/blob/main/docs/teach_in${this._hass?.language?.startsWith("de") ? ".de" : ""}.md`;
     form.innerHTML = `<h3>${esc(t.teachTitle(teaching.name))}${teaching.model ? ` <span class="sub">${esc(teaching.model)}</span>` : ""}</h3>${pick}
       <h4>${esc(t.teachAtActuator)}</h4><ol class="steps">${steps.map((s) => `<li>${s}</li>`).join("")}</ol>

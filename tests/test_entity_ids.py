@@ -7,6 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.enocean_eltako.const import DOMAIN
+from custom_components.enocean_eltako.entity_ids import planned_renames
 from custom_components.enocean_eltako.protocol.models import Protocol
 
 from .fake_gateway import FakeGateway
@@ -171,3 +172,23 @@ async def test_gateway_number_is_not_editable_and_kept(hass: HomeAssistant) -> N
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["gateway_number"] == 3
+
+
+async def test_options_rename_with_a_taken_id(hass: HomeAssistant) -> None:
+    """A target another entity holds gets a suffix: previewed as such and not offered again."""
+    entry, server = await _setup(hass, {})
+    await _set_prefix(hass, entry, True)
+    er.async_get(hass).async_get_or_create(
+        "light", "test", "other", suggested_object_id="eno_gw1_licht_flur"
+    )
+    planned = dict(planned_renames(hass, entry, entry.options))
+    assert planned["light.licht_flur"] == "light.eno_gw1_licht_flur_2"
+    assert len(set(planned.values())) == len(planned)
+    result = await _rename_step(hass, entry)
+    await hass.config_entries.options.async_configure(result["flow_id"], {"confirm_rename": True})
+    await hass.async_block_till_done()
+    assert "light.eno_gw1_licht_flur_2" in _ids(hass, entry)
+    result = await _rename_step(hass, entry)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "nothing_to_rename"
+    await _teardown(hass, entry, server)

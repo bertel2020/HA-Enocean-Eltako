@@ -201,7 +201,7 @@ export const takeover = {
       if (button) button.hidden = !shown;
       const report = this.shadowRoot.getElementById("tkReport");
       if (report) report.hidden = !tk.reports;
-      if (!shown && this._view === "takeover") this._setView("telegrams");
+      if (!shown && this._view === "takeover") this._setView("devices");
       else if (this._view === "takeover" && wasWizard !== (this._tkSection() === "wizard")) this._renderTakeover();
     } catch (err) {
       // not an admin or the integration is still starting: no view

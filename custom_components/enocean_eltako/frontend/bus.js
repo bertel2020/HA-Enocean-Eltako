@@ -239,7 +239,7 @@ export const RAIL_CSS = `
   .bvr-cap svg { display: block; width: 18px; height: 9px; }
   @container (min-width: 7.4em) { .bvr-ohm .bvr-cap { display: block; } }
   .bvr-spacer { grid-row: 1; z-index: 1; margin: 0 1px; border-radius: 3px; border: 1px dashed var(--case-line); background: repeating-linear-gradient(0deg, var(--case) 0 3px, var(--surface) 3px 6px); display: grid; place-items: center; }
-  .bvr-spacer span { font-size: 10px; font-weight: 600; color: var(--muted); background: var(--surface); border-radius: 3px; padding: 1px 2px; }
+  .bvr-spacer span { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface); border-radius: 3px; padding: 1px 2px; }
   .bvr-tb { grid-row: 1; z-index: 3; justify-self: end; width: 0; margin-right: -1.5px; border-right: 3px dashed var(--bad); position: relative; pointer-events: none; }
   .bvr-tb span { position: absolute; bottom: 100%; left: 1.5px; transform: translateX(-50%); font-size: calc(10 * var(--u)); line-height: calc(14 * var(--u)); font-weight: 700; color: var(--surface); background: var(--bad); padding: 0 5px; border-radius: 3px; white-space: nowrap; }
   .bvr-tb.end { margin-right: 0; }
@@ -259,7 +259,7 @@ export const RAIL_CSS = `
   .bvr-tile.match, .bvr-tile.hl { z-index: 4; box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent); }
   .bvr-tile.nomatch > * { opacity: .38; }
   .bvr-moves { grid-row: 1; align-self: end; z-index: 5; display: flex; justify-content: center; gap: 2px; padding-bottom: 3px; pointer-events: none; }
-  .bvr-moves button { pointer-events: auto; flex: 0 1 22px; min-width: 16px; height: 22px; padding: 0; border-radius: 11px; border: 1px solid var(--input-line, var(--line)); background: var(--surface); color: var(--text); cursor: pointer; font-size: 11px; line-height: 1; }
+  .bvr-moves button { pointer-events: auto; flex: 0 1 22px; min-width: 16px; height: 22px; padding: 0; border-radius: 11px; border: 1px solid var(--input-line, var(--line)); background: var(--surface); color: var(--text); cursor: pointer; font-size: 12px; line-height: 1; }
   .bvr-moves button:hover { border-color: var(--accent); color: var(--accent); }
   .bvr-rail.edit .bvr-tile { padding-bottom: 28px; }
   .bvr-foot { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
@@ -306,13 +306,13 @@ export const BUS_STYLE = `
   .installation .tag.bad { background: var(--bad-soft); color: var(--bad); }
   .installation .tag.ent { background: var(--accent-soft); color: var(--accent); font-family: ui-monospace, monospace; }
   .installation button.tag.ent:hover { text-decoration: underline; }
-  .installation .bv-addr { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
-  .installation .bv-cell { min-height: 44px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); font-size: calc(11px * var(--fs)); display: grid; align-content: center; justify-items: center; padding: 2px; color: var(--muted); font-family: inherit; }
+  .installation .bv-addr { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; }
+  .installation .bv-cell { min-height: 44px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); font-size: calc(12px * var(--fs)); display: grid; align-content: center; justify-items: center; padding: 2px; color: var(--muted); font-family: inherit; }
   .installation .bv-cell b { font-family: ui-monospace, monospace; font-size: calc(12px * var(--fs)); color: var(--text); font-weight: 600; }
   .installation button.bv-cell { cursor: pointer; background: color-mix(in srgb, var(--k) 18%, var(--surface)); border-color: color-mix(in srgb, var(--k) 45%, var(--line)); }
   .installation button.bv-cell.doc { border-style: dashed; }
   .installation button.bv-cell.dup { background: var(--bad-soft); border: 2px solid var(--bad); }
-  .installation .bv-cell .t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(10px * var(--fs)); }
+  .installation .bv-cell .t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--fs)); }
   .installation .bv-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
   .installation .bv-sec { border: 1px solid var(--line); border-left: 4px solid var(--k-psu); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
   .installation .bv-sec.over { border-left-color: var(--bad); }

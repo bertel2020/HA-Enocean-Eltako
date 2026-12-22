@@ -116,14 +116,35 @@ def _wanted_ids(
 
 
 @callback
+def _renames(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    options: Mapping[str, Any],
+    only: Callable[[er.RegistryEntry], bool] | None = None,
+) -> list[tuple[str, str]]:
+    """(old, new) entity IDs with the collision suffixes Home Assistant would add. An entity
+    whose suffixed ID is the one it already has is not renamed, so it is not offered again."""
+    entities = er.async_get(hass)
+    reserved: set[str] = set()
+    renames: list[tuple[str, str]] = []
+    for reg, wanted in _wanted_ids(hass, entry, options):
+        if only is not None and not only(reg):
+            continue
+        new_id = entities.async_get_available_entity_id(
+            reg.domain, wanted, current_entity_id=reg.entity_id, reserved_entity_ids=reserved
+        )
+        if new_id != reg.entity_id:
+            reserved.add(new_id)
+            renames.append((reg.entity_id, new_id))
+    return renames
+
+
+@callback
 def planned_renames(
     hass: HomeAssistant, entry: ConfigEntry, options: Mapping[str, Any]
 ) -> list[tuple[str, str]]:
-    """What renaming would change: (old, new) entity IDs, without collision suffixes."""
-    return [
-        (reg.entity_id, f"{reg.domain}.{wanted}")
-        for reg, wanted in _wanted_ids(hass, entry, options)
-    ]
+    """What renaming would change: (old, new) entity IDs."""
+    return _renames(hass, entry, options)
 
 
 @callback
@@ -136,14 +157,7 @@ def rename_entities(
     """Rename the gateway's entities (only those `only` accepts) to the scheme of options;
     the number renamed."""
     entities = er.async_get(hass)
-    renamed = 0
-    for reg, wanted in _wanted_ids(hass, entry, options):
-        if only is not None and not only(reg):
-            continue
-        new_id = entities.async_get_available_entity_id(
-            reg.domain, wanted, current_entity_id=reg.entity_id
-        )
-        if new_id != reg.entity_id:
-            entities.async_update_entity(reg.entity_id, new_entity_id=new_id)
-            renamed += 1
-    return renamed
+    renames = _renames(hass, entry, options, only)
+    for old, new in renames:
+        entities.async_update_entity(old, new_entity_id=new)
+    return len(renames)

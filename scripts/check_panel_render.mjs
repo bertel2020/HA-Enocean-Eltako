@@ -181,6 +181,13 @@ for (const lang of ["en", "de"]) {
     root.querySelector('.bv-ask [data-ask="no"]').click();
     await settle();
     expect("keeping the input stays in the drawer", !!root.querySelector("#installation aside.bv-drawer") && panel._in.bus.dirty, true);
+    history.replaceState(null, "", "/enocean-eltako?view=installation&tab=log"); // the browser's Back
+    window.dispatchEvent(new Event("popstate"));
+    await settle();
+    expect("the browser's Back asks first too", !!root.querySelector(".bv-ask") && !!root.querySelector("#installation aside.bv-drawer"), true);
+    root.querySelector('.bv-ask [data-ask="no"]').click();
+    await settle();
+    expect("and keeping restores the address", !!root.querySelector("#installation aside.bv-drawer") && new URLSearchParams(location.search).get("tab") !== "log", true);
     root.querySelector("#installation [data-in-back]").click();
     await settle();
     root.querySelector('.bv-ask [data-ask="yes"]').click();
@@ -706,7 +713,7 @@ for (const lang of ["en", "de"]) {
     expect("the event is one choice that filters the log", [...root.querySelectorAll("#installation .log .tag.ev")].every((x) => x.classList.contains("ev-teach_in")), true);
     panel._in.log.kinds.clear();
     panel._renderInstallation();
-    expect("a recent event says how long ago it was", /\d+ s\b/.test(root.querySelector("#installation .log")?.textContent ?? ""), true);
+    expect("a recent event says how long ago it was", [...root.querySelectorAll("#installation .log .logwhen")].some((x) => /\d+ s\b/.test(x.textContent)), true);
     await view("telegrams");
     expect("the unknown chip counts the unknown senders", root.querySelector("#unknown .n")?.textContent, "1");
     await view("devices");
@@ -830,6 +837,11 @@ for (const lang of ["en", "de"]) {
     const rocker = root.querySelector('#teachForm input[value="rocker"]');
     rocker.checked = true;
     rocker.dispatchEvent(new Event("change", { bubbles: true }));
+    const { TEXT } = await import(new URL("../custom_components/enocean_eltako/frontend/texts.js", import.meta.url).href);
+    const guide = (kind, profile, model) => TEXT[lang].teachGuide(kind, profile, false, false, model).join(" ");
+    expect("the steps name the actuator they are for", guide("dimmer", "central", "FUD14").includes("FUD14"), true);
+    expect("the FUD61NPN has its function on the lower switch", guide("dimmer", "rocker", "FUD61NPN-230V").startsWith(lang === "de" ? "<b>Unteren</b>" : "<b>Lower</b>"), true);
+    expect("no switch positions for actuators the docs do not cover", [["switch", "FSR61NP-230V"], ["dimmer", "FD62"], ["cover", "FJ62"], ["dimmer", ""]].some(([kind, model]) => /LC2|EC2|PCT|LRN|<b>\d/.test(guide(kind, "central", model))), false);
     expect("another sender, other steps", root.querySelector("#teachForm .steps").textContent.includes(lang === "de" ? "Universaltaster" : "universal button"), true);
     const central = root.querySelector('#teachForm input[value="central"]');
     central.checked = true;
@@ -1007,6 +1019,19 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-tab="links"]').click();
     await settle();
     expect("and the tab of the Installation", at(), "installation/links");
+    const gw = panel._in.doc.gateways[0];
+    const read = { source: "read", from_kind: "entered", from_id: "00-12-34-56", from_name: "x", to_key: "", to_id: "", to_name: "y", functions: [], status: "read", teach_in: null, tested: null };
+    const cells = () => new DOMParser().parseFromString(panel._instLinkRow(gw, read, panel._instLinkModel(gw), "actuator"), "text/html").querySelector(".lrow").children.length;
+    const without = cells();
+    panel._in.linkLearn = true;
+    expect("a read link leaves a learn cell only while the column is shown", cells() - without, 1);
+    panel._in.linkLearn = false;
+    const { buses } = panel._in.doc.installation;
+    panel._in.doc.installation.buses = [];
+    panel._instSetTab("cabinets");
+    expect("radio only: the cabinets carry no filter of the device list", !root.querySelector("#installation .fbar"), true);
+    panel._in.doc.installation.buses = buses;
+    panel._instSetTab("links");
     history.replaceState(null, "", "/enocean-eltako?view=installation&tab=log"); // what Back would restore
     window.dispatchEvent(new Event("popstate"));
     await settle();
