@@ -51,6 +51,22 @@
 
 ### Changed
 
+- **One layout for the six tabs of the Installation view**
+  - Every tab has a title row with one primary action, a hint strip only when something is to do,
+    one filter row and one table card with the same header, group rows and footer; paging appears
+    from 26 rows on, and on phones the further actions sit in the **⋮** menu
+  - **Cabinets:** the cabinets are chips that show or hide them, the search is always visible; the
+    bus line stands under the title
+  - **Device list:** the views and missing fields are chips, a new column names the kind, one
+    **Add** menu; radio and virtual devices stand in one table grouped by gateway. The bus line and
+    the **Bus** menu are on **Cabinets**
+  - **Buttons & senders:** **Read the bus** is the primary action
+  - **Links:** source, test result and order are lists to choose from; the matrix follows the search
+    and the filters
+  - **Sender IDs:** one gateway at a time, **Copy the next free** as primary action, **Free …** in
+    the menu of the blocked row; the pool map stays as it was. Bus pools have their own table, the
+    choice counts the blocked IDs, and table and map follow each other
+  - **Log:** the period is chosen with chips
 - **BBV14 and bus cable between rows**
   - A solid line shows where the bus goes on from a row; one click on its name opens the choices
     (BBV14) or the length (bus cable)

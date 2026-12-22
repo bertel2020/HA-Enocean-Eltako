@@ -14,11 +14,6 @@ const KINDS = ["radio", "bus", "ha"];
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [data-in-goto], [tabindex]:not([tabindex="-1"])';
 
 export const SENDLIST_STYLE = `
-  .installation .sl-tiles { margin-bottom: 0; }
-  .installation .sl-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0; }
-  .installation .sl-bar .grow { flex: 1; }
-  .installation .sl-bar select { font: inherit; font-size: calc(13px * var(--fs)); padding: 5px 8px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
-  .installation .sl-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .installation .sl-cols, .installation .sl-row { display: grid; grid-template-columns: 112px minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 2fr) 104px 16px; gap: 12px; align-items: center; padding: 9px 14px; }
   .installation .sl-cols { background: var(--soft); font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
   .installation .sl-group { padding: 6px 14px; background: var(--soft); border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
@@ -156,14 +151,18 @@ export const sendlistView = {
     const rows = this._slModel();
     const filters = this._slFilters();
     const filter = filters[state.slFilter] ? state.slFilter : "all";
-    const tile = (name, tone) => {
+    const names = { all: S.tiles.all, radio: S.tiles.radio, bus: S.tiles.bus, ha: S.tiles.ha, noname: S.tiles.noname };
+    const chip = (name, tone = "") => {
       const n = rows.filter(filters[name]).length;
-      return `<button class="stile ${tone}${!n && name !== "all" ? " zero" : ""}" data-sl-filter="${name}" aria-pressed="${filter === name}"><b>${n}</b><span>${esc(S.tiles[name])}</span></button>`;
+      return `<button class="ul-chip ${n ? tone : ""}" data-sl-filter="${name}" aria-pressed="${filter === name}">${esc(names[name])} <b>${n}</b></button>`;
     };
-    const tiles = `<div class="stiles sl-tiles">${tile("all", "u")}${tile("radio", "")}${tile("bus", "")}${tile("ha", "u")}${tile("noname", "w")}</div>`;
-    const option = (value, text) => `<option value="${value}" ${state.slGroup === value ? "selected" : ""}>${esc(text)}</option>`;
-    const bar = `<div class="sl-bar"><input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(S.search)}" aria-label="${esc(S.search)}"><label class="isub">${esc(S.groupBy)} <select data-sl-group aria-label="${esc(S.groupBy)}">${option("room", S.byRoom)}${option("kind", S.byKind)}${option("", S.groupNone)}</select></label></div>`;
-    if (!rows.length) return `<p class="isub sintro">${esc(S.intro)}</p><div class="none">${esc(S.empty)}</div>`;
+    const chips = `${chip("all")}${chip("radio")}${chip("bus")}${chip("ha")}${chip("noname", "w")}`;
+    const option = (value, text) => `<option value="${value}" ${state.slGroup === value ? "selected" : ""}>${esc(`${S.groupBy}: ${text}`)}</option>`;
+    const group = `<select data-sl-group aria-label="${esc(S.groupBy)}">${option("room", S.byRoom)}${option("kind", S.byKind)}${option("", S.groupNone)}</select>`;
+    const sub = `<p>${esc(S.intro)}</p>`;
+    // reading the bus is what fills the "FAM14" source
+    const main = state.doc.installation?.buses?.length ? `<button class="chip primary" data-in-main="read">${esc(t.inst.busv.readBus)}</button>` : "";
+    if (!rows.length) return { sub, main, body: `<div class="none">${esc(S.empty)}</div>` };
     const q = state.q.trim().toLowerCase();
     const shown = rows.filter(filters[filter]).filter((r) => !q || this._slFind(r).includes(q));
     const groupOf = (r) => (state.slGroup === "room" ? (r.kind === "ha" ? S.kinds.ha : r.room || S.noRoom) : state.slGroup === "kind" ? S.kinds[r.kind] : "");
@@ -179,7 +178,8 @@ export const sendlistView = {
     const keys = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const list = keys.map((key) => `${key ? `<div class="sl-group">${esc(key)} · ${groups.get(key).length}</div>` : ""}${groups.get(key).map((r) => this._slRow(r)).join("")}`).join("");
     const cols = `<div class="sl-cols" aria-hidden="true"><span>${esc(S.cols.id)}</span><span>${esc(S.cols.name)}</span><span>${esc(S.cols.kind)}</span><span>${esc(S.cols.uses)}</span><span>${esc(S.cols.src)}</span><span></span></div>`;
-    return `<p class="isub sintro">${esc(S.intro)}</p>${tiles}${bar}<div class="sl-list">${cols}${list || `<p class="sl-none">${esc(this._t.inst.busv.fam.noneFound)}</p>`}</div>${this._slDialog(rows)}`;
+    const table = this._ulCard(`${cols}${list || `<p class="sl-none">${esc(this._t.inst.busv.fam.noneFound)}</p>`}`, this._ulFoot(S.count(shown.length, rows.length)), "sl-list");
+    return { sub, main, body: `${this._ulFilter({ chips, selects: group, search: this._ulSearch(S.search) })}${table}${this._slDialog(rows)}` };
   },
 
   _slFind(r) {

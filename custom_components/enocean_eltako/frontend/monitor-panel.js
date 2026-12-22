@@ -1309,7 +1309,7 @@ class EnOceanEltakoPanel extends HTMLElement {
           <div class="selbar dev-only" id="selBar" hidden></div>
           <form class="sendform dev-only" id="pickForm" hidden></form>
           <div class="devices" id="devices"></div>
-          <div class="installation" id="installation"><div id="instHead"></div>
+          <div class="installation" id="installation"><div id="instHead"></div><div id="instTop"></div>
           <details class="poolbox" id="poolBox" open><summary id="poolSummary"></summary>
           <div class="senders" id="senders">
             <div id="sidTop"></div>
@@ -1384,6 +1384,11 @@ class EnOceanEltakoPanel extends HTMLElement {
     $("takeover").addEventListener("click", (e) => this._takeoverClick(e));
     $("installation").addEventListener("click", (e) => this._installationClick(e));
     $("installation").addEventListener("focusout", (e) => this._instNameDone(e));
+    // "toggle" does not bubble
+    $("installation").addEventListener("toggle", (e) => e.target.matches?.("details.rowmenu, details.kindmenu") && this._instPlaceMenu(e.target), true);
+    this.shadowRoot.addEventListener("scroll", () => this._instPlaceMenus(), true);
+    window.addEventListener("scroll", () => this._instPlaceMenus(), { passive: true });
+    window.addEventListener("resize", () => this._instPlaceMenus());
     $("installation").addEventListener("change", (e) => this._installationChange(e));
     $("installation").addEventListener("input", (e) => this._installationInput(e));
     $("installation").addEventListener("keydown", (e) => {
@@ -1403,6 +1408,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       if (e.target.id !== "poolSelect") return;
       this._pool = e.target.value;
       this._renderSenderIds();
+      this._sidFollowPool();
     });
     $("poolBox").addEventListener("toggle", (e) => this._poolToggled(e.target.open));
     $("selAll").addEventListener("change", (e) => this._selectAll(e.target.checked));
@@ -3431,7 +3437,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       return;
     }
     if (!this._pools.some((p) => p.id === this._pool)) this._pool = this._pools[0]?.id || "";
-    this._renderSenderIds();
+    if (!this._sidSyncPool()) this._renderSenderIds();
   }
 
   _poolLabel(pool) {
@@ -3508,8 +3514,9 @@ class EnOceanEltakoPanel extends HTMLElement {
       this._askFree({ all: true, ids: this._sidBlocked });
     } else if (goto) {
       // the row of this number in the table below the map
+      this._sidFollowPool();
       const rows = [...this.shadowRoot.querySelectorAll("#installation [data-in-row^='snd|']")].filter((r) => r.dataset.inRow.endsWith(`|${goto.dataset.goto}`));
-      const row = rows.find((r) => r.dataset.inRow.split("|")[1] === this._pool) ?? rows[0];
+      const row = rows[0];
       row?.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   }

@@ -137,7 +137,7 @@ const saveGroup = (group) => {
 
 // the view's state when the panel starts
 export const installationState = () => ({
-  doc: null, error: false, tab: "devices", view: "", listView: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", slFilter: "all", slGroup: "room", slOpen: "", slDraft: null, linkFilter: "all", linkSource: "all", linkAdd: "", linkDraft: {}, testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
+  doc: null, error: false, tab: "devices", view: "", listView: "all", art: "all", miss: { loc: false, fuse: false }, sidGw: "", moreOpen: false, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", slFilter: "all", slGroup: "room", slOpen: "", slDraft: null, linkFilter: "all", linkSource: "all", linkAdd: "", linkDraft: {}, testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
 });
 
 export const INSTALLATION_STYLE = `
@@ -364,9 +364,6 @@ export const INSTALLATION_STYLE = `
   .installation .sline { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin: 4px 0 10px; }
   .installation .sline .info { cursor: help; }
   .installation .snext.none { color: var(--warn); }
-  .installation .sblocked { border: 1px solid var(--warn-line); background: var(--warn-soft); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: calc(13px * var(--fs)); display: grid; gap: 6px; }
-  .installation .sblocked p { margin: 0; }
-  .installation .sblocked div { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
   .installation .lrow input.cell { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
   .installation .lrow input.cell:focus { border-color: var(--accent); outline: none; background: var(--surface); }
   .installation .lnone { color: var(--warn); font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
@@ -514,10 +511,7 @@ export const INSTALLATION_STYLE = `
   .installation .stable th.sortable:hover .sarrow { opacity: .45; }
   .installation .stable th[aria-sort] .sarrow { opacity: 1; color: var(--accent); }
   .installation .stable td.snr { font-weight: 500; font-size: calc(13px * var(--fs)); }
-  .installation .stable tr.s-u > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-  .installation .stable tr.s-w > td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
   .installation .stable tr.s-w > td { background: color-mix(in srgb, var(--warn) 12%, transparent); }
-  .installation .stable tr.s-g > td:first-child, .installation .stable tr.s-x > td:first-child { box-shadow: inset 3px 0 0 var(--muted); }
   .installation .stable tr.s-f > td { color: var(--muted); }
   .installation .stag { font-size: calc(12px * var(--fs)); padding: 2px 10px; border-radius: 12px; background: var(--soft); color: var(--muted); white-space: nowrap; }
   .installation .stag.u { background: var(--accent-soft); color: var(--accent); }
@@ -528,21 +522,11 @@ export const INSTALLATION_STYLE = `
   .installation .spager .chip { min-height: 28px; padding: 0 12px; }
   .installation .spager .chip:disabled { opacity: .4; cursor: default; }
 
-  .installation table.log td { padding: 9px 10px; vertical-align: top; }
-  .installation table.log tr.logday td { background: var(--soft); font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); padding: 6px 14px; }
-  .installation table.log tr.logday td span + span { margin-left: 12px; }
   .installation table.log td.logkind { width: 1%; white-space: nowrap; }
-  .installation .logline { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: calc(14px * var(--fs)); }
-  .installation .logdetail { margin-top: 4px; color: var(--muted); font-size: calc(13px * var(--fs)); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  .installation td.logmain { font-size: calc(14px * var(--fs)); }
+  .installation td.logdetail { color: var(--muted); font-size: calc(13px * var(--fs)); }
   .installation .logdetail .mono { background: var(--soft); border-radius: 4px; padding: 0 5px; color: var(--text); }
   .installation table.log td.logwhen { width: 1%; min-width: 64px; white-space: nowrap; color: var(--muted); font-size: calc(12px * var(--fs)); padding-left: 14px; }
-  @media (max-width: 600px) {
-    .installation table.log, .installation table.log tbody, .installation table.log tr.logday, .installation table.log tr.logday td { display: block; }
-    .installation table.log tr:not(.logday) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
-    .installation table.log tr:not(.logday) td { display: block; padding: 0; border: 0; width: auto; min-width: 0; height: auto; }
-    .installation .itable.log tr.logday td { width: auto; }
-    .installation table.log td.logmain { grid-column: 1 / -1; }
-  }
   .installation .lres { font-size: calc(12px * var(--fs)); padding: 1px 8px; border-radius: 12px; background: var(--soft); }
   .installation .lres.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--text); }
   .installation .lres.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
@@ -567,7 +551,6 @@ export const INSTALLATION_STYLE = `
   .installation .k-psu, .installation [data-k="psu"] { --k: var(--k-psu); }
   .installation .tag.kind { background: color-mix(in srgb, var(--k) 16%, transparent); color: color-mix(in srgb, var(--k) 70%, var(--text)); font-weight: 500; }
   .installation .tag.kind:hover { background: color-mix(in srgb, var(--k) 26%, transparent); }
-  .installation .itable tr[data-k] > td:first-child { box-shadow: inset 3px 0 0 var(--k); }
   .installation .chip[data-k]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); display: inline-block; margin-right: 6px; }
   .installation .chip[data-k][aria-pressed="true"] { border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, transparent); color: color-mix(in srgb, var(--k) 75%, var(--text)); }
   .installation .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-hover); }
@@ -591,14 +574,149 @@ export const INSTALLATION_STYLE = `
   .installation .tag[class*="src-"] { background: color-mix(in srgb, var(--s) 18%, transparent); color: color-mix(in srgb, var(--s) 70%, var(--text)); }
   .installation .chip[data-src]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--s); display: inline-block; margin-right: 6px; }
   .installation .chip[data-src][aria-pressed="true"] { border-color: var(--s); background: color-mix(in srgb, var(--s) 14%, transparent); color: color-mix(in srgb, var(--s) 75%, var(--text)); }
-  .installation .itable tr[data-k] > td.name:first-child { padding-left: 14px; }
   .installation .tag.ev { --e: var(--k-psu); background: color-mix(in srgb, var(--e) 16%, transparent); color: color-mix(in srgb, var(--e) 72%, var(--text)); font-weight: 500; }
   .installation .tag.ev-device_added { --e: var(--ok); }
   .installation .tag.ev-device_removed, .installation .tag.ev-sender_removed { --e: var(--warn); }
   .installation .tag.ev-sender_assigned { --e: var(--k-bus); }
   .installation .tag.ev-teach_in { --e: var(--k-taster); }
   .installation .tag.ev-sender_test { --e: var(--k-sensor); }
-  .installation .tag.ev-import { --e: var(--k-psu); }${BUS_STYLE}${SENDLIST_STYLE}`;
+  .installation .tag.ev-import { --e: var(--k-psu); }${BUS_STYLE}${SENDLIST_STYLE}
+  /* one layout for all tabs: title row, hint strip, filter row, table card */
+  .installation .ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 16px; }
+  .installation .ul-top { padding-top: 16px; margin-bottom: 12px; }
+  .installation .ul-main { padding-bottom: 8px; }
+  .installation .ul-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; justify-content: space-between; min-height: 40px; }
+  .installation .ul-name { min-width: 0; flex: 1 1 320px; display: grid; gap: 2px; }
+  .installation .ul-name h2 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 500; line-height: 1.25; }
+  .installation .ul-name p { margin: 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .installation .ul-name .bv-line p { flex-basis: 100%; }
+  .installation .ul-name .bv-line p > b { font-size: inherit; margin-right: 0; }
+  .installation .ul-name .info { cursor: help; }
+  .installation .ul-acts, .installation .ul-2nd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .installation .ul-acts .chip { min-height: 36px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .installation .ul-acts .seg button { min-height: 36px; white-space: nowrap; }
+  .installation .ul-acts details.colmenu { display: block; }
+  .installation .ul-hint, .installation .ul-top .bv-hint { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 14px; min-height: 40px; border: 0; border-radius: 10px; font-size: calc(13px * var(--fs)); background: var(--accent-soft); }
+  .installation .ul-top .bv-hint.error { background: var(--bad-soft); }
+  .installation .ul-top .bv-hint.warn { background: var(--warn-soft); }
+  .installation .ul-hint i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--accent); }
+  .installation .ul-hint p, .installation .ul-top .bv-hint p { margin: 0; flex: 1; min-width: 0; }
+  .installation .ul-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .installation .ul-chips, .installation .ul-sels, .installation .ul-views { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  .installation .ul-chip { font: inherit; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--muted); font-size: calc(13px * var(--fs)); white-space: nowrap; cursor: pointer; }
+  .installation .ul-chip b { font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; margin-left: 2px; }
+  .installation .ul-chip.w b { color: var(--warn); }
+  .installation .ul-chip:hover { background: var(--soft); }
+  .installation .ul-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); }
+  .installation .ul-chip[aria-pressed="true"] b { color: inherit; }
+  .installation .ul-chip:focus-visible, .installation .ul-th-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .installation .ul-chip[data-k]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); display: inline-block; margin-right: 6px; }
+  .installation .ul-sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  .installation .ul-pair { display: inline-flex; gap: 6px; }
+  .installation .ul-sort { display: none; }
+  .installation .ul-filter select, .installation .ul-filter input.ul-search { font: inherit; font-size: calc(13px * var(--fs)); height: 32px; min-height: 32px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); min-width: 0; }
+  .installation .ul-filter select { max-width: 220px; text-overflow: ellipsis; }
+  @media (min-width: 721px) { .installation .ul-filter:has([data-in-linksource]) select { max-width: 160px; } }
+  .installation .ul-filter input.ul-search { flex: 1 1 160px; width: auto; max-width: 280px; margin-left: auto; }
+  .installation .ul-card { border: 1px solid var(--line); border-radius: 12px; overflow: clip; background: var(--surface); min-width: 0; }
+  .installation .ul-card:has(details[open]) { overflow: visible; }
+  .installation .ul-foot, .installation .ul-card .spager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .ul-none { margin: 0; padding: 14px; border-top: 1px solid var(--line); color: var(--muted); }
+  .installation .ul-section h3 { margin-bottom: 4px; }
+  .installation .ul-section p { margin: 0 0 8px; }
+  /* the uniform header band and group row */
+  .installation .ul-card .itable thead th, .installation .ul-card .lcols, .installation .ul-card .sl-cols { background: var(--soft); font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
+  .installation .ul-card .itable tr.grp td, .installation .ul-card .itable tr.logday td, .installation .ul-card .sl-group, .installation .ul-group { height: auto; padding: 6px 14px; background: var(--soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
+  .installation .ul-card .sl-group { border-bottom: 0; }
+  .installation .ul-card .itable tr.gwrow td { cursor: default; }
+  .installation .ul-card .itable th { padding: 9px 6px; }
+  .installation .ul-card .itable td { padding: 8px 6px; }
+  .installation .ul-card .itable th:first-child, .installation .ul-card .itable td:first-child { padding-left: 14px; }
+  .installation .ul-card .itable tbody tr:last-child > td { border-bottom: 0; }
+  .installation .ul-card .itable tr.attn > td:first-child { box-shadow: inset 4px 0 0 var(--warn); }
+  .installation .ul-card .itable tbody tr:not(.grp):not(.logday):not(.hl):not(.dup):not(.psu):hover > td:not(.rmenu) { background: var(--soft); }
+  .installation .ul-th-btn { all: unset; cursor: pointer; }
+  /* the kind: a dot in its colour and a word */
+  .installation .ul-card .tag.kind { background: none; padding: 0; border: 0; color: var(--text); font-size: calc(13px * var(--fs)); }
+  .installation .ul-card .tag.kind::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--k); display: inline-block; margin-right: 6px; }
+  .installation .ul-links .lcard { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+  .installation .ul-links .lcard > * { border-radius: 0; }
+  .installation .ul-links .lhead { padding: 6px 14px; border-top: 1px solid var(--line); background: var(--soft); }
+  .installation .ul-links .lcols, .installation .ul-links .lrow { display: grid; grid-template-columns: 112px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.2fr) 72px; gap: 8px 12px; padding: 8px 14px; }
+  .installation .ul-links.nolearn .lcols, .installation .ul-links.nolearn .lrow { grid-template-columns: 112px minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1.2fr) 72px; }
+  .installation .ul-links .lrow .nm { display: contents; }
+  .installation .ul-links .lsid, .installation .ul-links .lname { min-width: 0; overflow-wrap: anywhere; }
+  .installation .ul-links .spager { border-bottom: 0; }
+  .installation .ul-links .lrow .lstate { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; min-width: 0; }
+  .installation .ul-links .lrow .lstate > * { min-width: 0; white-space: normal; }
+  .installation .ul-matrix { border: 0; box-shadow: none; padding: 0; background: none; }
+  .installation .ul-matrix .mwrap { border-radius: 12px; box-shadow: none; }
+  /* the pool map stays as it is, in line with the rest */
+  .installation details.poolbox { margin: 0 16px 12px; }
+  /* cabinets: the same header band and corners as the tables */
+  .installation .ul .bv-cab { border-radius: 12px; box-shadow: none; }
+  .installation .ul .bv-cab > .bv-cabhead { margin: -12px -14px 0; padding: 10px 14px; background: var(--soft); border-radius: 11px 11px 0 0; }
+  .installation .ul-onlyphone { display: none; }
+  .installation .ul-sub > summary { cursor: pointer; padding: 7px 10px; font-size: calc(13px * var(--fs)); }
+  .installation .ul-sub > div { display: grid; gap: 2px; padding: 2px 10px 6px; }
+  .installation .ul-sub label { display: flex; gap: 8px; align-items: center; font-size: calc(13px * var(--fs)); }
+  .installation .ul-more > .items { max-height: 70vh; overflow-y: auto; }
+  @media (max-width: 720px) {
+    .installation .ul-onlyphone { display: grid; }
+    .installation .ul-2nd { display: none; }
+    .installation .ul-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+    .installation .ul-name, .installation .ul-acts { display: contents; }
+    .installation .ul-name h2 { align-self: center; grid-area: 1 / 1; }
+    .installation .ul-name > p, .installation .ul-name > .bv-line { grid-column: 1 / -1; }
+    .installation .ul-acts > .ul-add, .installation .ul-acts > .chip.primary, .installation .ul-acts > details.ul-add, .installation .ul-acts > details.bv-addmenu { grid-area: 1 / 2; }
+    .installation .ul-acts > .seg { grid-column: 1 / -1; display: flex; }
+    .installation .ul-acts > .seg button { flex: 1; min-height: 44px; }
+    .installation .ul-acts .chip { min-height: 44px; }
+    .installation .ul-filter { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .installation .ul-chips, .installation .ul-sels { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+    .installation .ul-views { flex-wrap: nowrap; }
+    .installation .ul-chips > *, .installation .ul-views > * { flex: none; }
+    .installation .ul-chip { flex: none; min-height: 44px; border-radius: 22px; }
+    .installation .ul-filter select, .installation .ul-filter input.ul-search { height: 44px; min-height: 44px; }
+    .installation .ul-filter select { flex: 1 0 auto; max-width: 100%; }
+    .installation .ul-filter input.ul-search { width: 100%; max-width: none; margin: 0; }
+    .installation .ul-sort, .installation .ul-pair { display: inline-flex; flex: 1 0 auto; gap: 6px; }
+    .installation .ul-hint .bv-tbtn { min-height: 36px; }
+    /* every row becomes a block */
+    .installation .ul-t, .installation .ul-t tbody { display: block; }
+    .installation .ul-t thead { display: none; }
+    .installation .ul-t tr { display: flex; flex-direction: column; gap: 4px; position: relative; padding: 10px 52px 10px 14px; border-bottom: 1px solid var(--line); }
+    .installation .ul-card .ul-t td, .installation .ul-card .ul-t td:first-child { display: block; width: auto; min-width: 0; height: auto; padding: 0; border: 0; box-shadow: none; background: none; text-align: left; }
+    .installation .ul-card .ul-t td.lead { order: -1; font-weight: 500; }
+    .installation .ul-card .ul-t td.none:not([colspan]), .installation .ul-card .ul-t td:empty { display: none; }
+    .installation .ul-card .ul-t td[data-l] { display: flex; gap: 8px; align-items: baseline; font-size: calc(13px * var(--fs)); }
+    .installation .ul-card .ul-t td[data-l]::before { content: attr(data-l); color: var(--muted); flex: 0 0 92px; font-size: calc(12px * var(--fs)); }
+    .installation .ul-card .ul-t td[data-l] > * { min-width: 0; }
+    .installation .ul-t td input.cell { min-height: 36px; }
+    /* blocks have nothing to scroll sideways; the place takes two lines */
+    .installation .ul-card .tablewrap.scrollx:has(> .ul-t)::before { content: none; }
+    .installation .ul-card .ul-t td[data-l] > .place { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .installation .ul-card .ul-t .place select { flex: 1 0 100%; width: 100%; max-width: 100%; }
+    .installation .ul-card .ul-t .place input { flex: 1 1 60px; width: auto; min-width: 0; }
+    .installation .ul-card .ul-t .place > i { display: none; }
+    .installation .ul-card .ul-t td.rmenu { position: absolute; right: 6px; top: 4px; box-shadow: none; }
+    .installation .ul-card .ul-t td.pick { position: absolute; right: 8px; top: 52px; }
+    .installation .ul-card .ul-t td.pick.none { display: none; }
+    .installation .ul-t td.pick input { width: 24px; height: 24px; }
+    .installation .ul-card .ul-t tr.attn { box-shadow: inset 4px 0 0 var(--warn); }
+    .installation .ul-card .ul-t tr.attn > td:first-child { box-shadow: none; }
+    .installation .ul-card .ul-t tr.s-w { background: color-mix(in srgb, var(--warn) 12%, transparent); }
+    .installation .ul-card .ul-t tr.s-w > td, .installation .ul-card .ul-t tr.s-w > td.rmenu { background: none; }
+    .installation .ul-card .ul-t tr.grp, .installation .ul-card .ul-t tr.logday { padding: 0; }
+    .installation .ul-card .ul-t tr.grp > td, .installation .ul-card .ul-t tr.logday > td { padding: 8px 14px; background: var(--soft); border: 0; }
+    .installation .ul-links .lcols { display: none; }
+    .installation .ul-links .lrow, .installation .ul-links.nolearn .lrow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+    .installation .ul-links .lrow .lsid, .installation .ul-links .lrow .lname { grid-column: 1; }
+    .installation .ul-links .lrow .lacts { grid-column: 2; grid-row: 1 / span 2; }
+    .installation .ul-links .lrow > .lmeta { grid-column: 1 / -1; margin-top: 0; }
+    .installation .ul-links .lrow > input.cell, .installation .ul-links .lrow > .lstate { grid-column: 1 / -1; }
+  }
+`;
 
 const gateways = (doc) => doc?.gateways ?? [];
 // the last, narrow column of a table row: its menu (⋮), or an empty cell so all rows line up
@@ -672,12 +790,14 @@ export const installation = {
 
   _renderInstallation() {
     const head = this.shadowRoot.getElementById("instHead");
+    const top = this.shadowRoot.getElementById("instTop");
     const el = this.shadowRoot.getElementById("instBody");
     if (!el || this._view !== "installation") return;
     const t = this._t;
     const state = this._in;
     if (state.error || !state.doc) {
       this._replace(head, "");
+      this._replace(top, "");
       this._replace(el, `<div class="ibody"><div class="none">${esc(state.error ? t.inst.failed : t.loading)}</div></div>`);
       return;
     }
@@ -688,14 +808,16 @@ export const installation = {
     const current = this._instCurrentTab();
     // a server without the documented bus has no cabinets to show
     const groups = TABS.filter((name) => name !== "cabinets" || state.doc.installation).map((name) => tab(name, t.inst.tabNames[name], current === name, name === "gwsenders" ? blocked : 0)).join("");
-    const subtabs = "";
+    const page = { devices: () => this._instDevicesTab(), senders: () => this._slTab(), gwsenders: () => this._instSenders(), links: () => this._instLinks(), log: () => this._instLog() }[state.tab]();
     const item = (act, icon, label) => `<button data-in-act="${act}">${icon ? svg(icon) : ""}${esc(label)}</button>`;
-    const tools = `<details class="imenu"><summary class="iconbtn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${item("refresh", ICON.refresh, t.refresh)}${item("print", ICON.print, t.inst.print)}${item("csv", ICON.download, t.inst.csvDevices)}${item("csv-tables", ICON.download, t.inst.links.tablesCsv)}${item("csv-links", ICON.download, t.inst.links.csvShort)}${item("json", ICON.download, "JSON")}<hr>${item("import", ICON.upload, t.inst.import)}</div></details>`;
-    const body = { devices: () => this._instDevicesTab(), senders: () => this._slTab(), gwsenders: () => this._instSenders(), links: () => this._instLinks(), log: () => this._instLog() }[state.tab]();
+    // on phones the secondary actions of the title row move into this menu
+    const own = page.more ? `<div class="ul-onlyphone">${page.more}<hr></div>` : "";
+    const tools = `<details class="imenu ul-more"${state.moreOpen ? " open" : ""}><summary class="iconbtn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${own}${item("refresh", ICON.refresh, t.refresh)}${item("print", ICON.print, t.inst.print)}${item("csv", ICON.download, t.inst.csvDevices)}${item("csv-tables", ICON.download, t.inst.links.tablesCsv)}${item("csv-links", ICON.download, t.inst.links.csvShort)}${item("json", ICON.download, "JSON")}<hr>${item("import", ICON.upload, t.inst.import)}</div></details>`;
     this._setManage();
     const back = state.back ? `<button class="chip text" data-in-back>← ${esc(t.inst.back)}</button>` : "";
-    this._replace(head, `<div class="itop"><div class="groups" role="tablist">${groups}</div><div class="itools">${back}${tools}</div></div>${subtabs}`);
-    this._replace(el, `<div class="ibody">${body}</div>`);
+    this._replace(head, `<div class="itop"><div class="groups" role="tablist">${groups}</div><div class="itools">${back}${tools}</div></div>`);
+    this._replace(top, `<div class="ul ul-top">${this._ulTitle(current, page)}${page.hint ?? ""}</div>`);
+    this._replace(el, `<div class="ul ul-main">${page.body}</div>`);
     this._bvDecorate();
     this._syncUrl();
     if (state.hl) {
@@ -707,6 +829,48 @@ export const installation = {
         setTimeout(() => row.classList.remove("hl"), 2000);
       }
     }
+  },
+
+  // ---- the parts every tab is built from: title row, hint strip, filter row, table card ----------
+
+  _ulTitle(tab, { sub = "", views = "", second = "", main = "" }) {
+    const actions = `${views}${second ? `<span class="ul-2nd">${second}</span>` : ""}${main}`;
+    return `<div class="ul-title"><div class="ul-name"><h2>${esc(this._t.inst.tabNames[tab])}</h2>${sub}</div><div class="ul-acts">${actions}</div></div>`;
+  },
+
+  _ulHint(text, action = "", tone = "") {
+    return `<div class="ul-hint ${tone}"><i aria-hidden="true"></i><p>${text}</p>${action}</div>`;
+  },
+
+  _ulFilter({ chips = "", selects = "", search = "", cls = "" }) {
+    if (!chips && !selects && !search) return "";
+    return `<div class="ul-filter ${cls}">${chips ? `<div class="ul-chips">${chips}</div>` : ""}${selects ? `<div class="ul-sels">${selects}</div>` : ""}${search}</div>`;
+  },
+
+  _ulSearch(placeholder) {
+    return `<input class="isearch ul-search" type="search" data-in-search value="${esc(this._in.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">`;
+  },
+
+  _ulCard(inner, foot = "", cls = "") {
+    return `<div class="ul-card ${cls}">${inner}${foot}</div>`;
+  },
+
+  _ulFoot(text) {
+    return `<div class="ul-foot"><span>${esc(text)}</span></div>`;
+  },
+
+  // paging controls only from 26 rows on (and while a larger page size is chosen)
+  _ulPaged(total, size) {
+    return total > 25 || size !== 25;
+  },
+
+  // a menu of the title row or a list of it inside the menu of phones
+  _ulSub(title, items) {
+    return `<details class="ul-sub"${this._in.moreOpen ? " open" : ""}><summary>${esc(title)}</summary><div>${items}</div></details>`;
+  },
+
+  _ulColumns(items, cls = "") {
+    return `<details class="colmenu ${cls}" ${this._in.colMenu ? "open" : ""}><summary class="chip">${esc(this._t.inst.columns)}</summary><div class="items">${items}</div></details>`;
   },
 
   _instFirstView() {
@@ -770,76 +934,156 @@ export const installation = {
     return parts.join("") || `<div class="none">${esc(t.inst.noDevices)}</div>`;
   },
 
+  _sidSources() {
+    // what the table of the sender IDs can show: the radio pool of each gateway, then each bus pool
+    const t = this._t;
+    const radio = [];
+    const bus = [];
+    for (const gw of gateways(this._in.doc)) {
+      const parts = docTables(gw, t, (p) => this._profile(p));
+      if (parts.senders.length || parts.externals.length) radio.push({ key: gw.entry_id, title: gw.title, gw, parts });
+      for (const pool of (gw.pools ?? []).filter((p) => p.kind === "bus")) bus.push({ key: pool.id, title: t.poolBus(gw.title), gw, pool, parts: { senders: this._sidBusRows(gw, pool), externals: [] } });
+    }
+    return [...radio, ...bus].map((x) => ({ ...x, blocked: x.parts.senders.filter((r) => r.blocked).length }));
+  },
+
+  _sidBusRows(gw, pool) {
+    // every ID of a bus pool, as rows like those of a radio pool; the members of the group share it
+    const number = (id) => parseInt(id.replaceAll("-", ""), 16);
+    const first = number(pool.start);
+    const devices = new Map(gateways(this._in.doc).flatMap((g) => g.devices).map((d) => [d.note_key, d]));
+    const taken = new Map(pool.senders.map((s) => [number(s.id), s]));
+    return Array.from({ length: number(pool.end) - first + 1 }, (_, i) => {
+      const s = taken.get(first + i);
+      const row = { nr: i + 1, id: (first + i).toString(16).toUpperCase().padStart(8, "0").match(/../g).join("-"), free: !s };
+      if (s && !s.device) row.blocked = true;
+      else if (s) {
+        const d = devices.get(s.ref);
+        Object.assign(row, { key: d?.key ?? "", fn: this._t.doc.tbl.categories[d?.category] ?? "", device: d?.model ?? s.device, name: s.device, place: d?.location ?? "", bus: d?.bus_address ?? "", feedback: d?.feedback_id ?? "", use: this._profile(s.profile) });
+      }
+      return row;
+    });
+  },
+
+  _sidSyncPool() {
+    // the map above shows the pool of the table
+    const key = this._in.sidGw;
+    if (!key) return false;
+    const pool = this._pools.find((p) => p.id === key || p.id === `radio:${key}`);
+    if (!pool || pool.id === this._pool) return false;
+    this._pool = pool.id;
+    this._renderSenderIds();
+    return true;
+  },
+
+  _sidFollowPool() {
+    // a pool was chosen at the map: the table goes along
+    const key = this._pool.replace(/^radio:/, "");
+    if (this._in.sidGw === key || !this._sidSources().some((x) => x.key === key)) return;
+    this._in.sidGw = key;
+    this._renderInstallation();
+  },
+
+  _instPlaceMenu(menu) {
+    // a row or kind menu is fixed to the window at its ⋮: below it, or above where there is no room
+    const items = menu.querySelector(".items");
+    if (!items || !menu.open) return;
+    const at = menu.querySelector("summary").getBoundingClientRect();
+    Object.assign(items.style, { position: "fixed", left: "0px", top: "0px", right: "auto", margin: "0" });
+    const box = items.getBoundingClientRect();
+    const kind = menu.classList.contains("kindmenu");
+    const left = Math.max(8, Math.min(kind ? at.left : at.right - box.width, window.innerWidth - box.width - 8));
+    // the navigation of phones covers the foot of the window
+    const room = window.innerHeight - (window.innerWidth <= 720 ? 72 : 8);
+    const top = at.bottom + 4 + box.height <= room ? at.bottom + 4 : Math.max(8, at.top - 4 - box.height);
+    // inside a transformed ancestor "fixed" counts from there: take off what it adds
+    Object.assign(items.style, { left: `${left - box.left}px`, top: `${top - box.top}px` });
+  },
+
+  _instPlaceMenus() {
+    for (const menu of this.shadowRoot.querySelectorAll("#installation details.rowmenu[open], #installation details.kindmenu[open]")) this._instPlaceMenu(menu);
+  },
+
   _instSenders() {
-    // the sender IDs of each gateway: how full the pool is, the next free ID, and a table to filter, sort and page
+    // the sender IDs of one gateway: the next free ID, and a table to filter, sort and page
     const t = this._t;
     const T = t.doc.tbl;
     const S = t.inst.sid;
     const state = this._in;
     const hue = (fn) => ["bus", "sensor", "taster", "aktor", "virt"][[...fn].reduce((n, c) => n + c.charCodeAt(0), 0) % 5];
     const sorters = { nr: (r) => r.nr ?? 999, name: (r) => r.name || "", fn: (r) => r.fn || "", use: (r) => r.use || "", st: (r) => S.state[r.st] };
-    const html = this._instPerGateway((gw, parts) => {
-      if (!parts.senders.length && !parts.externals.length) return "";
-      const v = (state.sid[gw.entry_id] ??= { f: "used", fn: "", sort: "nr", dir: 1, pg: 0, ps: 25 });
-      const all = [
-        ...parts.senders.map((r) => ({ ...r, st: r.gateway ? "g" : r.free ? "f" : r.blocked ? "w" : "u" })),
-        ...parts.externals.map((r) => ({ ...r, nr: null, st: "x", fn: "" })),
-      ];
-      const count = (st) => all.filter((r) => st.includes(r.st)).length;
-      const key = esc(gw.entry_id);
-      const free = all.find((r) => r.st === "f");
-      const next = free
-        ? `<span class="snext">${esc(S.next)} <b class="mono">${esc(free.id)}</b> <button class="chip" data-in-act="copy-id" data-id="${esc(free.id)}">${esc(S.copy)}</button></span>`
-        : `<span class="snext none">${esc(S.full)}</span>`;
-      const line = `<div class="sline"><span class="isub">${esc(S.baseRange)} <span class="info" title="${esc(`${S.intro} ${T.sendersIntro} ${t.inst.editHint}`)}">ⓘ</span></span>${next}</div>`;
-      // the three states as chips (pressed again: every ID), the function as one choice
-      const state_ = (f, label, n, cls) => `<button class="chip st ${cls}" data-in-sidf="${key}|${v.f === f ? "all" : f}" aria-pressed="${v.f === f}">${esc(label)} <b>${n}</b></button>`;
-      const states = `<span class="chips">${state_("used", S.used, count("uwxg"), "u")}${state_("w", S.blocked, count("w"), "w")}${state_("f", S.free, count("f"), "f")}</span>`;
-      const fns = [...new Set(all.map((r) => r.fn).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-      const fnSelect = fns.length ? `<select data-in-sidfn="${key}" aria-label="${esc(T.function)}"><option value="">${esc(`${T.function}: ${S.fnAll}`)}</option>${fns.map((fn) => `<option value="${esc(fn)}"${v.fn === fn ? " selected" : ""}>${esc(`${T.function}: ${fn}`)}</option>`).join("")}</select>` : "";
-      // a blocked ID needs a step at the actuator first: say which, next to the button
-      const blocked = all.filter((r) => r.st === "w");
-      const note = blocked.length
-        ? `<div class="sblocked" role="note"><p>${esc(S.blockedHint(blocked.length))}</p>${blocked.map((r) => `<div><span>${esc(S.nr)} ${r.nr} · <b class="mono">${esc(r.id)}</b></span><button class="chip" data-in-free="${esc(r.id)}">${esc(`${t.freeAction} …`)}</button></div>`).join("")}</div>`
-        : "";
-      const q = state.q.trim().toLowerCase();
-      let rows = all.filter((r) => (v.f === "all" ? true : v.f === "used" ? "uwxg".includes(r.st) : r.st === v.f) && (!v.fn || r.fn === v.fn) && (!q || [r.nr, r.id, r.name, r.place, r.device, r.fn, r.use].join(" ").toLowerCase().includes(q)));
-      const by = sorters[v.sort];
-      rows = rows.sort((x, y) => {
-        // blocked IDs need a hand: they stay on top while the table is ordered by number
-        if (v.sort === "nr" && (x.st === "w") !== (y.st === "w")) return x.st === "w" ? -1 : 1;
-        const a = by(x);
-        const b = by(y);
-        return ((typeof a === "number" ? a - b : String(a).localeCompare(String(b))) || (x.nr ?? 999) - (y.nr ?? 999)) * v.dir;
-      });
-      const pages = Math.max(1, Math.ceil(rows.length / v.ps));
-      v.pg = Math.min(v.pg, pages - 1);
-      const page = rows.slice(v.pg * v.ps, (v.pg + 1) * v.ps);
-      const th = (col, label) => `<th class="sortable" data-in-sids="${key}|${col}"${v.sort === col ? ` aria-sort="${v.dir > 0 ? "ascending" : "descending"}"` : ""}><span>${esc(label)}</span><i class="sarrow">${v.sort === col && v.dir < 0 ? "↓" : "↑"}</i></th>`;
-      const head = `<tr>${th("nr", S.nr)}<th>${esc(T.senderId)}</th>${th("name", S.device)}${th("fn", T.function)}${th("use", S.role)}<th>${esc(T.busAddress)}</th><th>${esc(T.feedbackId)}</th>${th("st", S.status)}<th class="rmenu"></th></tr>`;
-      const tag = (st) => `<span class="stag ${st}">${esc(S.state[st])}</span>`;
-      // the menu of a row (shown on hover): the links of a used ID, and copying any ID
-      const sndMenu = (r) => {
-        const links = r.st === "u" || r.st === "x" ? `<button data-in-sndlinks="${esc(r.id)}">${esc(t.inst.linksOfSender)}</button>` : "";
-        return `<details class="colmenu rowmenu"><summary class="icon-btn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${links}<button data-copy-id="${esc(r.id)}">${esc(t.copyId)}</button></div></details>`;
-      };
-      const rowHtml = (r) => {
-        const base = `<tr class="s-${r.st}"${r.st === "u" ? ` data-in-row="snd|${key}|${r.nr}"` : ""}><td class="mono snr">${r.nr ?? "–"}</td><td class="mono">${esc(r.id)}${r.second ? `<div class="isub">+ ${esc(r.second)}</div>` : ""}</td>`;
-        if (r.st === "f") return `${base}<td colspan="5" class="isub">${esc(T.free)}</td><td>${tag("f")}</td></tr>`;
-        if (r.st === "g") return `${base}<td colspan="5">${esc(T.gateway)}</td><td>${tag("g")}</td></tr>`;
-        if (r.st === "w") return `${base}<td colspan="5" class="isub">${esc(T.blocked)}</td><td>${tag("w")}</td></tr>`;
-        if (r.st === "x") return `${base}<td>${esc(r.name)}<div class="isub">${esc(r.device)}</div></td><td></td><td>${r.use ? `<span class="tag">${esc(r.use)}</span>` : ""}</td><td></td><td></td><td>${tag("x")}</td></tr>`;
-        const name = [r.key ? `<a data-in-goto="${esc(r.key)}">${esc(r.name)}</a>` : esc(r.name), r.place ? esc(r.place) : ""].filter(Boolean).join(", ");
-        return `${base}<td>${name}${r.device ? `<div class="isub">${esc(r.device)}</div>` : ""}</td><td>${r.fn ? `<span class="tag kind k-${hue(r.fn)}">${esc(r.fn)}</span>` : ""}</td><td>${r.use ? `<span class="tag">${esc(r.use)}</span>` : ""}</td><td>${this._instCell(gw, r.key, "bus_address", r.bus, T.busAddress, "1–126")}</td><td>${this._instCell(gw, r.key, "feedback_id", r.feedback, T.feedbackId, "00000081")}</td><td>${tag("u")}</td></tr>`;
-      };
-      const body = page.map((r) => withMenu(rowHtml(r), () => sndMenu(r))).join("");
-      const sizes = [25, 50, 100].map((n) => `<option${v.ps === n ? " selected" : ""}>${n}</option>`).join("");
-      const from = rows.length ? v.pg * v.ps + 1 : 0;
-      const pager = `<div class="spager"><span>${esc(S.range(from, from + page.length - (rows.length ? 1 : 0), rows.length))}</span><div><label>${esc(S.perPage)} <select data-in-sidps="${key}" aria-label="${esc(S.perPage)}">${sizes}</select></label><button class="chip" data-in-sidpg="${key}|-1" aria-label="${esc(S.prev)}"${v.pg === 0 ? " disabled" : ""}>‹</button><span>${esc(S.page(v.pg + 1, pages))}</span><button class="chip" data-in-sidpg="${key}|1" aria-label="${esc(S.next2)}"${v.pg >= pages - 1 ? " disabled" : ""}>›</button></div></div>`;
-      const search = `<input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(S.search)}" aria-label="${esc(S.search)}">`;
-      return `${line}<div class="itools sfilter">${search}${states}${fnSelect}</div>${note}<div class="swrap"><div class="tablewrap"><table class="itable stable"><thead>${head}</thead><tbody>${body || `<tr><td colspan="9" class="none">${esc(S.none)}</td></tr>`}</tbody></table></div>${pager}</div>`;
+    const list = this._sidSources();
+    if (!list.length) return { body: `<div class="none">${esc(t.inst.noDevices)}</div>` };
+    // the first time: a source with blocked IDs, as those wait for a hand
+    let source = list.find((x) => x.key === state.sidGw);
+    if (!source) {
+      source = list.find((x) => x.blocked) ?? list[0];
+      state.sidGw = source.key;
+      this._sidSyncPool();
+    }
+    const { gw, parts, pool } = source;
+    const v = (state.sid[source.key] ??= { f: "used", fn: "", sort: "nr", dir: 1, pg: 0, ps: 25 });
+    const all = [
+      ...parts.senders.map((r) => ({ ...r, st: r.gateway ? "g" : r.free ? "f" : r.blocked ? "w" : "u" })),
+      ...parts.externals.map((r) => ({ ...r, nr: null, st: "x", fn: "" })),
+    ];
+    const count = (st) => all.filter((r) => st.includes(r.st)).length;
+    const key = esc(source.key);
+    const free = all.find((r) => r.st === "f");
+    const next = free ? `${esc(S.next)} <b class="mono">${esc(free.id)}</b>` : `<span class="snext none">${esc(S.full)}</span>`;
+    const name = `<button class="namelink" data-in-gwopen="${key}" title="${esc(t.inst.openGateway)}">${esc(gw.title)}</button>`;
+    const range = pool ? `<span class="mono">${esc(pool.start)} – ${esc(pool.end)}</span>` : `<span class="mono">${esc(gw.base_id ?? "")}</span> · ${esc(S.baseRange)}`;
+    const sub = `<p>${name} · ${range} · ${next} <span class="info" title="${esc(`${S.intro} ${T.sendersIntro} ${t.inst.editHint}`)}">ⓘ</span></p>`;
+    const main = free ? `<button class="chip primary" data-in-act="copy-id" data-id="${esc(free.id)}">${esc(S.copyNext)}</button>` : "";
+    const chip = (f, label, n, cls = "") => `<button class="ul-chip ${cls}" data-in-sidf="${key}|${f}" aria-pressed="${v.f === f}">${esc(label)} <b>${n}</b></button>`;
+    const chips = `${chip("all", S.all, all.length)}${chip("used", S.used, count("uwxg"))}${chip("w", S.blocked, count("w"), count("w") ? "w" : "")}${chip("f", S.free, count("f"))}`;
+    const fns = [...new Set(all.map((r) => r.fn).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+    const fnSelect = fns.length ? `<select data-in-sidfn="${key}" aria-label="${esc(T.function)}"><option value="">${esc(`${T.function}: ${S.fnAll}`)}</option>${fns.map((fn) => `<option value="${esc(fn)}"${v.fn === fn ? " selected" : ""}>${esc(`${T.function}: ${fn}`)}</option>`).join("")}</select>` : "";
+    const gwSelect = list.length > 1 ? `<select data-in-sidgw aria-label="${esc(t.gateway)}">${list.map((x) => `<option value="${esc(x.key)}"${x === source ? " selected" : ""}>${esc(`${t.gateway}: ${x.title}${x.blocked ? ` (${S.blockedCount(x.blocked)})` : ""}`)}</option>`).join("")}</select>` : "";
+    const columns = { nr: S.nr, name: S.device, fn: T.function, use: S.role, st: S.status };
+    // phones have no column heads: the sorting is a choice there
+    const phoneSort = `<span class="ul-sort"><select data-in-sidsort="${key}" aria-label="${esc(t.inst.links.sort)}">${Object.entries(columns).map(([col, label]) => `<option value="${col}"${v.sort === col ? " selected" : ""}>${esc(`${t.inst.links.sort}: ${label}`)}</option>`).join("")}</select><button class="ul-chip" data-in-sids="${key}|${v.sort}" title="${esc(t.inst.links.reverse)}" aria-label="${esc(t.inst.links.reverse)}">${v.dir > 0 ? "↑" : "↓"}</button></span>`;
+    const q = state.q.trim().toLowerCase();
+    let rows = all.filter((r) => (v.f === "all" ? true : v.f === "used" ? "uwxg".includes(r.st) : r.st === v.f) && (!v.fn || r.fn === v.fn) && (!q || [r.nr, r.id, r.name, r.place, r.device, r.fn, r.use].join(" ").toLowerCase().includes(q)));
+    const by = sorters[v.sort];
+    rows = rows.sort((x, y) => {
+      // blocked IDs need a hand: they stay on top while the table is ordered by number
+      if (v.sort === "nr" && (x.st === "w") !== (y.st === "w")) return x.st === "w" ? -1 : 1;
+      const a = by(x);
+      const b = by(y);
+      return ((typeof a === "number" ? a - b : String(a).localeCompare(String(b))) || (x.nr ?? 999) - (y.nr ?? 999)) * v.dir;
     });
-    return html;
+    const pages = Math.max(1, Math.ceil(rows.length / v.ps));
+    v.pg = Math.min(v.pg, pages - 1);
+    const page = rows.slice(v.pg * v.ps, (v.pg + 1) * v.ps);
+    const th = (col, label) => `<th class="sortable" data-in-sids="${key}|${col}"${v.sort === col ? ` aria-sort="${v.dir > 0 ? "ascending" : "descending"}"` : ""}><span>${esc(label)}</span><i class="sarrow">${v.sort === col && v.dir < 0 ? "↓" : "↑"}</i></th>`;
+    const head = `<tr>${th("nr", S.nr)}<th>${esc(T.senderId)}</th>${th("name", S.device)}${th("fn", T.function)}${th("use", S.role)}<th>${esc(T.busAddress)}</th><th>${esc(T.feedbackId)}</th>${th("st", S.status)}<th class="rmenu"></th></tr>`;
+    const tag = (st) => `<span class="stag ${st}">${esc(S.state[st])}</span>`;
+    // the menu of a row: the links of a used ID, the release of a blocked one, and copying any ID
+    const sndMenu = (r) => {
+      const links = r.st === "u" || r.st === "x" ? `<button data-in-sndlinks="${esc(r.id)}">${esc(t.inst.linksOfSender)}</button>` : "";
+      const release = r.st === "w" ? `<button data-in-free="${esc(r.id)}">${esc(`${t.freeAction} …`)}</button>` : "";
+      return `<details class="colmenu rowmenu"><summary class="icon-btn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${links}${release}<button data-copy-id="${esc(r.id)}">${esc(t.copyId)}</button></div></details>`;
+    };
+    const td = (label, value, cls = "") => (value ? `<td${cls ? ` class="${cls}"` : ""} data-l="${esc(label)}">${value}</td>` : `<td class="none"></td>`);
+    const rowHtml = (r) => {
+      const base = `<tr class="s-${r.st}${r.st === "w" ? " attn" : ""}"${r.st === "u" ? ` data-in-row="snd|${key}|${r.nr}"` : ""}><td class="mono snr" data-l="${esc(S.nr)}">${r.nr ?? "–"}</td><td class="mono lead">${esc(r.id)}${r.second ? `<div class="isub">+ ${esc(r.second)}</div>` : ""}</td>`;
+      if (r.st === "f") return `${base}<td colspan="5" class="isub">${esc(T.free)}</td><td>${tag("f")}</td></tr>`;
+      if (r.st === "g") return `${base}<td colspan="5">${esc(T.gateway)}</td><td>${tag("g")}</td></tr>`;
+      if (r.st === "w") return `${base}<td colspan="5" class="isub">${esc(T.blocked)}</td><td>${tag("w")}</td></tr>`;
+      const use = r.use ? `<span class="tag">${esc(r.use)}</span>` : "";
+      if (r.st === "x") return `${base}<td>${esc(r.name)}<div class="isub">${esc(r.device)}</div></td><td class="none"></td>${td(S.role, use)}<td class="none"></td><td class="none"></td><td>${tag("x")}</td></tr>`;
+      const who = [r.key ? `<a data-in-goto="${esc(r.key)}">${esc(r.name)}</a>` : esc(r.name), r.place ? esc(r.place) : ""].filter(Boolean).join(", ");
+      return `${base}<td>${who}${r.device ? `<div class="isub">${esc(r.device)}</div>` : ""}</td>${td(T.function, r.fn ? `<span class="tag kind k-${hue(r.fn)}">${esc(r.fn)}</span>` : "")}${td(S.role, use)}<td data-l="${esc(T.busAddress)}">${this._instCell(gw, r.key, "bus_address", r.bus, T.busAddress, "1–126")}</td><td data-l="${esc(T.feedbackId)}">${this._instCell(gw, r.key, "feedback_id", r.feedback, T.feedbackId, "00000081")}</td><td>${tag("u")}</td></tr>`;
+    };
+    const body = page.map((r) => withMenu(rowHtml(r), () => sndMenu(r))).join("");
+    const sizes = [25, 50, 100].map((n) => `<option${v.ps === n ? " selected" : ""}>${n}</option>`).join("");
+    const from = rows.length ? v.pg * v.ps + 1 : 0;
+    const pager = this._ulPaged(rows.length, v.ps)
+      ? `<div class="spager"><span>${esc(S.range(from, from + page.length - (rows.length ? 1 : 0), rows.length))}</span><div><label>${esc(S.perPage)} <select data-in-sidps="${key}" aria-label="${esc(S.perPage)}">${sizes}</select></label><button class="chip" data-in-sidpg="${key}|-1" aria-label="${esc(S.prev)}"${v.pg === 0 ? " disabled" : ""}>‹</button><span>${esc(S.page(v.pg + 1, pages))}</span><button class="chip" data-in-sidpg="${key}|1" aria-label="${esc(S.next2)}"${v.pg >= pages - 1 ? " disabled" : ""}>›</button></div></div>`
+      : this._ulFoot(S.count(rows.length, all.length));
+    const table = this._ulCard(`<div class="tablewrap"><table class="itable stable ul-t"><thead>${head}</thead><tbody>${body || `<tr><td colspan="9" class="none">${esc(S.none)}</td></tr>`}</tbody></table></div>`, pager, "swrap");
+    return { sub, main, body: `${this._ulFilter({ chips, selects: `${gwSelect}${fnSelect}${phoneSort}`, search: this._ulSearch(S.search) })}${table}` };
   },
 
   _instExtras(gw) {
@@ -864,6 +1108,12 @@ export const installation = {
     return lines.length ? lines.join("<br>") : `<span class="isub">${esc(d.category === "buttons" || d.manual ? T.noLink : "–")}</span>`;
   },
 
+  // the group row of a gateway inside one table for all of them
+  _instGwRow(gw, span) {
+    const t = this._t.inst;
+    return `<tr class="grp gwrow"><td colspan="${span}"><button class="namelink" data-in-gwopen="${esc(gw.entry_id)}" title="${esc(t.openGateway)}">${esc(gw.title)}</button> <span class="isub mono">${esc(gw.base_id ?? "")}</span></td></tr>`;
+  },
+
   _instVirt() {
     // what Home Assistant sends: the virtual devices with their sender numbers, what they follow and what they were taught into
     const t = this._t;
@@ -876,19 +1126,21 @@ export const installation = {
     const tile = (title, value, bad = false) => `<div class="tile${bad === "ok" ? " ok" : bad ? " bad" : ""}"><small>${esc(title)}</small>${value}</div>`;
     const sensors = all.filter(({ d }) => d.virtual);
     const tiles = `<div class="tiles">${tile(V.tileDevices, esc(I.funk.devicesN(all.length)))}${tile(V.tileLinked, `${all.filter((x) => taught(x).length).length} ${esc(I.of)} ${all.length}`)}${tile(V.tileNoSource, String(sensors.filter(({ d }) => !d.follows?.length).length), sensors.some(({ d }) => !d.follows?.length))}</div>`;
-    const search = `<input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(I.search)}" aria-label="${esc(I.search)}">`;
+    let found = 0;
     const sections = gateways(state.doc).map((gw) => {
       const rows = withMenu(gw.devices.filter((d) => isVirtual(d) && matches(d, state.q)).map((d) => {
+        found += 1;
         const numbers = gw.numbers?.get(d.note_key) ?? [];
         const nr = numbers.length ? numbers.map((n) => `<a data-in-snd="${esc(gw.entry_id)}|${n}">${n}</a>`).join(", ") : "–";
         const follows = d.follows?.length ? d.follows.map((e) => `<span class="mono">${esc(e)}</span>`).join("<br>") : `<span class="isub">${esc(d.virtual ? V.noSource : V.sendsPress)}</span>`;
         const into = taught({ gw, d }).map((l) => (l.to_key && gw.devices.some((x) => x.note_key === l.to_key) ? `<a data-in-goto="${esc(gw.devices.find((x) => x.note_key === l.to_key).key)}">${esc(l.to_name)}</a>` : esc(l.to_name)) + (l.role ? ` <span class="isub">${esc(l.role)}</span>` : "") + (l.learn ? ` <span class="isub">· ${esc(l.learn)}</span>` : ""));
-        return `<tr data-in-row="${esc(d.key)}" data-k="virt"><td class="name">${esc(d.name)}<div class="isub">${esc(d.model ?? "")}</div><div>${this._instKindTag(d)}</div></td><td class="mono">${nr}</td><td class="mono">${esc(d.id)}</td><td>${follows}</td><td class="lk">${into.length ? into.join("<br>") : `<span class="isub">${esc(V.noLink)}</span>`}</td></tr>`;
+        return `<tr data-in-row="${esc(d.key)}" data-k="virt"><td class="name lead">${esc(d.name)}<div class="isub">${esc(d.model ?? "")}</div></td><td>${this._instKindTag(d)}</td><td class="mono" data-l="${esc(V.cols.nr)}">${nr}</td><td class="mono" data-l="${esc(V.cols.id)}">${esc(d.id)}</td><td data-l="${esc(V.cols.follows)}">${follows}</td><td class="lk" data-l="${esc(V.cols.taught)}">${into.length ? into.join("<br>") : `<span class="isub">${esc(V.noLink)}</span>`}</td></tr>`;
       }).join(""));
-      const head = [I.device, V.cols.nr, V.cols.id, V.cols.follows, V.cols.taught].map((h) => `<th>${esc(h)}</th>`).join("");
-      return `<section class="gw">${this._instGwHead(gw)}<div class="tablewrap"><table class="itable"><thead><tr>${head}<th class="rmenu"></th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="none">${esc(V.none)}</td></tr>`}</tbody></table></div></section>`;
-    });
-    return `${tiles}<div class="itools" style="align-items:center">${search}</div>${sections.join("")}<p class="isub">${esc(V.hint)}</p>`;
+      return rows ? `${this._instGwRow(gw, 7)}${rows}` : "";
+    }).join("");
+    const head = [I.device, I.art, V.cols.nr, V.cols.id, V.cols.follows, V.cols.taught].map((h) => `<th>${esc(h)}</th>`).join("");
+    const table = this._ulCard(`<div class="tablewrap"><table class="itable ul-t"><thead><tr>${head}<th class="rmenu"></th></tr></thead><tbody>${sections || `<tr><td colspan="7" class="none">${esc(V.none)}</td></tr>`}</tbody></table></div>`, this._ulFoot(I.deviceCount(found)));
+    return { search: this._ulSearch(I.search), body: `${tiles}${table}<p class="isub">${esc(V.hint)}</p>` };
   },
 
   _instSignal(d) {
@@ -916,44 +1168,51 @@ export const installation = {
     const tile = (title, value, bad = false) => `<div class="tile${bad === "ok" ? " ok" : bad ? " bad" : ""}"><small>${esc(title)}</small>${value}</div>`;
     const tiles = `<div class="tiles">${tile(F.tileDevices, esc(F.devicesN(all.length)))}${tile(F.tileDocumented, String(all.filter((d) => d.manual).length))}${tile(F.tileSilent, String(late), late > 0)}${tile(F.tileRepeater, String(all.filter((d) => d.signal?.repeater_only).length))}</div>`;
     const kinds = ["taster", "sensor", "aktor"];
-    const artChips = `<div class="chips"><button class="chip" data-in-art="all" aria-pressed="${state.art === "all"}">${esc(I.all)} <b>${all.length}</b></button>${kinds.map((k) => `<button class="chip" data-k="${k}" data-in-art="${k}" aria-pressed="${state.art === k}">${esc(I.kinds[k])} <b>${all.filter((d) => kindOf(d) === k).length}</b></button>`).join("")}</div>`;
-    const menu = `<details class="colmenu" ${state.colMenu ? "open" : ""}><summary class="chip">${esc(I.columns)}</summary><div class="items">${FUNK_COLUMNS.map((c) => `<label><input type="checkbox" data-in-funkcol="${c}" ${state.funkCols.has(c) ? "checked" : ""}>${esc(F.cols[c])}</label>`).join("")}</div></details>`;
-    const search = `<input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(I.search)}" aria-label="${esc(I.search)}">`;
-    const form = state.docForm ? this._instDocForm(kinds) : "";
-    const tools = `<div class="itools" style="align-items:center">${search}<span style="flex:1"></span><button class="chip" data-in-act="doc-open">${esc(F.document)}</button>${menu}</div>`;
+    const artChips = `<button class="ul-chip" data-in-art="all" aria-pressed="${state.art === "all"}">${esc(I.all)} <b>${all.length}</b></button>${kinds.map((k) => `<button class="ul-chip" data-k="${k}" data-in-art="${k}" aria-pressed="${state.art === k}">${esc(I.kinds[k])} <b>${all.filter((d) => kindOf(d) === k).length}</b></button>`).join("")}`;
+    const items = FUNK_COLUMNS.map((c) => `<label><input type="checkbox" data-in-funkcol="${c}" ${state.funkCols.has(c) ? "checked" : ""}>${esc(F.cols[c])}</label>`).join("");
     const input = (d, gw, field, value, placeholder, extra = "") => (d.manual
       ? `<input class="cell" data-in-mfield="${MANUAL_FIELD[field] ?? field}" data-in-gw="${esc(gw.entry_id)}" data-in-mid="${esc(d.mid)}" value="${esc(value ?? "")}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}: ${esc(d.name)}" autocomplete="off" ${extra}>`
       : `<input class="cell" data-in-field="${field}" data-in-gw="${esc(gw.entry_id)}" data-in-key="${esc(d.key)}" value="${esc(value ?? "")}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}: ${esc(d.name)}" autocomplete="off" ${extra}>`);
     const cell = (c, gw, d) => {
-      if (c === "loc") return `<td>${this._instPlace(gw, d)}</td>`;
-      if (c === "id") return `<td class="mono">${esc(d.id)}${(d.ids ?? []).filter((x) => x.id !== d.id).map((x) => `<br>${esc(x.id)}`).join("")}${d.ids?.length > 1 ? `<div class="isub" style="font-family:inherit">${esc(F.manyIds(d.ids.length))}</div>` : ""}</td>`;
-      if (c === "sends") return `<td>${d.manual ? input(d, gw, "note", d.note, t.doc.manualFunctionHead) : esc([t.doc.tbl.categories[d.category], d.eep].filter(Boolean).join(" · ") || "–")}</td>`;
-      if (c === "pow") return `<td>${input(d, gw, "power", d.power, label(t, "power"))}</td>`;
-      if (c === "circuit" || c === "fuse") return `<td>${d.manual && !(!FIELD_KINDS[c] || FIELD_KINDS[c].includes(kindOf(d))) ? '<span class="dash">–</span>' : input(d, gw, c, d[c], label(t, c))}</td>`;
-      if (c === "model") return `<td>${d.manual ? input(d, gw, "model", d.model, F.cols.model) : esc(d.model ?? "") || '<span class="dash">–</span>'}</td>`;
-      if (c === "grp") return `<td>${d.manual ? '<span class="dash">–</span>' : input(d, gw, "group", d.group, label(t, "group"))}</td>`;
-      if (c === "sig") return `<td>${this._instSignal(d)}</td>`;
-      return `<td class="lk">${this._instLinksOf(gw, d)}</td>`;
+      const td = (value, cls = "") => `<td${cls ? ` class="${cls}"` : ""} data-l="${esc(F.cols[c])}">${value}</td>`;
+      const dash = '<td class="none"><span class="dash">–</span></td>';
+      if (c === "loc") return td(this._instPlace(gw, d));
+      if (c === "id") return td(`${esc(d.id)}${(d.ids ?? []).filter((x) => x.id !== d.id).map((x) => `<br>${esc(x.id)}`).join("")}${d.ids?.length > 1 ? `<div class="isub" style="font-family:inherit">${esc(F.manyIds(d.ids.length))}</div>` : ""}`, "mono");
+      if (c === "sends") return td(d.manual ? input(d, gw, "note", d.note, t.doc.manualFunctionHead) : esc([t.doc.tbl.categories[d.category], d.eep].filter(Boolean).join(" · ") || "–"));
+      if (c === "pow") return td(input(d, gw, "power", d.power, label(t, "power")));
+      if (c === "circuit" || c === "fuse") return d.manual && !(!FIELD_KINDS[c] || FIELD_KINDS[c].includes(kindOf(d))) ? dash : td(input(d, gw, c, d[c], label(t, c)));
+      if (c === "model") return d.manual ? td(input(d, gw, "model", d.model, F.cols.model)) : d.model ? td(esc(d.model)) : dash;
+      if (c === "grp") return d.manual ? dash : td(input(d, gw, "group", d.group, label(t, "group")));
+      if (c === "sig") return td(this._instSignal(d));
+      return td(this._instLinksOf(gw, d), "lk");
     };
+    let found = 0;
     const sections = gateways(state.doc).map((gw) => {
       const rows = radio(gw).map((d) => {
+        found += 1;
         const name = d.manual ? this._instManualName(gw, d) : esc(d.name);
-        const sub = d.manual ? "" : `<div class="isub">${esc([d.model, d.eep].filter(Boolean).join(" · "))}</div>`;
-        const delete_ = `<td class="rmenu">${d.manual ? this._instManualMenu(gw, d) : ""}</td>`;
-        return `<tr data-in-row="${esc(d.key)}" data-k="${kindOf(d)}"><td class="name">${name}${sub}${d.manual ? this._instManualTags(gw, d) : `<div>${this._instKindTag(d)}${this._instSendTag(gw, d)}</div>`}</td>${cols.map((c) => cell(c, gw, d)).join("")}${delete_}</tr>`;
+        const sub = d.manual ? `<div class="isub mono">${esc([d.id, d.model].filter(Boolean).join(" · "))}</div>` : `<div class="isub">${esc([d.model, d.eep].filter(Boolean).join(" · "))}</div>`;
+        const kind = d.manual ? this._instManualTags(gw, d) : `${this._instKindTag(d)}<div class="isub">${this._instSendTag(gw, d)}</div>`;
+        return `<tr data-in-row="${esc(d.key)}" data-k="${kindOf(d)}"><td class="name lead">${name}${sub}</td><td>${kind}</td>${cols.map((c) => cell(c, gw, d)).join("")}<td class="rmenu">${d.manual ? this._instManualMenu(gw, d) : ""}</td></tr>`;
       }).join("");
-      const head = cols.map((c) => `<th>${esc(F.cols[c])}</th>`).join("");
-      return `<section class="gw">${this._instGwHead(gw)}<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(I.device)}</th>${head}<th class="rmenu"></th></tr></thead><tbody>${rows || `<tr><td colspan="${cols.length + 2}" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div></section>`;
-    });
-    this._artChips = artChips;
-    return `${tiles}${tools}${form}${sections.join("")}<p class="isub">${esc(F.hint)}</p>`;
+      return rows ? `${this._instGwRow(gw, cols.length + 3)}${rows}` : "";
+    }).join("");
+    const head = cols.map((c) => `<th>${esc(F.cols[c])}</th>`).join("");
+    const table = this._ulCard(`<div class="tablewrap"><table class="itable ul-t"><thead><tr><th>${esc(I.device)}</th><th>${esc(I.art)}</th>${head}<th class="rmenu"></th></tr></thead><tbody>${sections || `<tr><td colspan="${cols.length + 3}" class="none">${esc(F.none)}</td></tr>`}</tbody></table></div>`, this._ulFoot(I.deviceCount(found)));
+    return {
+      chips: artChips,
+      search: this._ulSearch(I.search),
+      second: this._ulColumns(items),
+      more: this._ulSub(I.columns, items),
+      body: `${tiles}${table}<p class="isub">${esc(F.hint)}</p>`,
+    };
   },
 
   _instBus() {
     // the bus as documented, by its master; a server without the installation store: per gateway as before
     if (this._in.doc?.installation) return this._busView();
     const t = this._t;
-    return `<p class="isub">${esc(t.doc.tbl.busIntro.replace(" (*)", ""))} ${esc(t.inst.editHint)}</p>` + this._instPerGateway((gw) => this._instBusOf(gw));
+    return { body: `<p class="isub">${esc(t.doc.tbl.busIntro.replace(" (*)", ""))} ${esc(t.inst.editHint)}</p>` + this._instPerGateway((gw) => this._instBusOf(gw)) };
   },
 
   _instManualName(gw, d) {
@@ -1002,16 +1261,16 @@ export const installation = {
     const gw = gateways(this._in.doc).find((g) => g.entry_id === input.dataset.inGw);
     const d = gw && this._instExtras(gw).find((x) => x.mid === input.dataset.inMid);
     const cell = input.closest("td");
-    if (d && cell) cell.innerHTML = `${this._instManualName(gw, d)}${this._instManualTags(gw, d)}`;
+    if (d && cell) cell.innerHTML = `${this._instManualName(gw, d)}<div class="isub mono">${esc([d.id, d.model].filter(Boolean).join(" · "))}</div>`;
   },
 
   _instManualTags(gw, d) {
-    // under the name: the ID (with its type), the kind to change, and that Home Assistant does not know it
+    // the kind column of an entry: the kind to change, and that Home Assistant does not know it
     const I = this._t.inst;
     const kinds = ["taster", "sensor", "aktor"];
     const items = kinds.map((k) => `<button data-in-mkind="${esc(gw.entry_id)}|${esc(d.mid)}|${k}">${esc(I.kinds[k])}</button>`).join("");
     const kind = `<details class="colmenu kindmenu"><summary class="tag kind k-${kindOf(d)}" title="${esc(I.art)}">${esc(I.kinds[kindOf(d)])} ⌄</summary><div class="items">${items}</div></details>`;
-    return `<div class="isub mono">${esc([d.id, d.model].filter(Boolean).join(" · "))}</div><div>${kind} <span class="tag doc" title="${esc(I.funk.documentedHint)}">${esc(I.funk.documented)}</span></div>`;
+    return `<div>${kind}</div><div class="isub"><span class="tag doc" title="${esc(I.funk.documentedHint)}">${esc(I.funk.documented)}</span></div>`;
   },
 
   _instRowMenu(gw, d) {
@@ -1137,23 +1396,44 @@ export const installation = {
   },
 
   _instDevicesTab() {
-    // the devices in one of four views: all, on the Eltako bus, on radio, virtual
+    // the devices in one of four views (all, on the Eltako bus, on radio, virtual), and the cabinets
     const t = this._t.inst;
     const state = this._in;
+    const hasBus = Boolean(state.doc.installation?.buses?.length);
+    const v = hasBus ? this._bv() : null;
+    if (this._instCurrentTab() === "cabinets") {
+      this._instBusChosen(v);
+      return this._instBus();
+    }
     const all = gateways(state.doc).flatMap((gw) => [...gw.devices, ...this._instExtras(gw)]);
     // each view counts the rows of the devices table it stands for, as the kind chips do
     const count = (view) => all.filter((d) => !VIEW_KINDS[view] || VIEW_KINDS[view].includes(kindOf(d))).length;
-    const seg = VIEWS.map((v) => `<button data-in-view="${v}" aria-pressed="${state.view === v}">${esc(t.views[v])}<span class="isub">${count(v)}</span></button>`).join("");
-    this._artChips = "";
-    const body = { all: () => this._instDevices(), virt: () => this._instVirt(), bus: () => this._instBus(), funk: () => this._instFunk() }[state.view]();
-    // one filter bar: the views, then the kinds of the view
-    const filter = `<div class="gbar fbar"><div class="seg" role="group" aria-label="${esc(t.views.label)}">${seg}</div>${this._artChips ? `<span class="fsep" aria-hidden="true"></span>${this._artChips}` : ""}</div>`;
-    // radio only: the list is all there is, and the cabinets have no use for its filter
-    if (!state.doc.installation?.buses?.length) return this._instCurrentTab() === "cabinets" ? body : `${filter}${body}`;
-    const v = this._bv();
-    const main = state.view !== "bus" || state.bus.sub === "list" ? "list" : state.bus.sub;
-    // outside the bus view its drawer is drawn here: the bus line opens it from every view
-    return `${this._bvFrame(v)}${main === "list" ? filter : ""}${body}${state.view === "bus" ? "" : this._bvDrawer(v)}`;
+    if (hasBus) this._instBusChosen(v);
+    const views = VIEWS.map((name) => `<button class="ul-chip" data-in-view="${name}" aria-pressed="${state.view === name}">${esc(t.views[name])} <b>${count(name)}</b></button>`).join("");
+    const page = { all: () => this._instDevices(), virt: () => this._instVirt(), bus: () => this._instBus(), funk: () => this._instFunk() }[state.view]();
+    const F = t.funk;
+    // adding: on the bus a module or a cabinet, everywhere an entry for what Home Assistant does not know
+    const entry = `<button data-in-act="doc-open">${esc(F.document)}</button>`;
+    const add = v?.bus
+      ? `<details class="imenu ul-add"><summary class="chip primary">+ ${esc(t.busv.addMenu)}</summary><div class="items"><button data-bv-act="module-new">${esc(t.busv.addModule)}</button><button data-bv-act="cabinet-new">${esc(t.busv.addCabinet)}</button>${entry}</div></details>`
+      : `<button class="chip primary ul-add" data-in-act="doc-open">+ ${esc(t.busv.addMenu)}</button>`;
+    const filter = this._ulFilter({ cls: "fbar", chips: `<span class="ul-views" role="group" aria-label="${esc(t.views.label)}">${views}</span>${page.chips ? `<span class="ul-sep" aria-hidden="true"></span>${page.chips}` : ""}`, selects: page.selects, search: page.search });
+    const buses = hasBus && v.buses.length > 1 ? this._bvFrame(v) : "";
+    const form = state.docForm ? this._instDocForm(["taster", "sensor", "aktor"]) : "";
+    // outside the bus view its drawer is drawn here: the hint and the add menu open it from every view
+    const drawer = hasBus && state.view !== "bus" ? this._bvDrawer(v) : "";
+    return {
+      sub: `<p>${esc(t.deviceCount(all.length))}</p>`,
+      second: page.second,
+      more: page.more,
+      main: add,
+      hint: `${hasBus ? this._bvHint(v) : ""}${page.hint ?? ""}`,
+      body: `${buses}${filter}${page.body}${form}${drawer}`,
+    };
+  },
+
+  _instBusChosen(v) {
+    if (v?.bus && !this._in.bus.id) this._in.bus.id = v.bus.id;
   },
 
   _instPlace(gw, d) {
@@ -1249,19 +1529,23 @@ export const installation = {
     const row = (gw, d, columns) => {
       const cells = columns
         .map((f) => {
-          if (!applies(d, f)) return `<td><span class="dash">–</span></td>`;
-          if (f === "location") return `<td>${this._instPlace(gw, d)}</td>`;
+          if (!applies(d, f)) return `<td class="none"><span class="dash">–</span></td>`;
+          const open = `<td data-l="${esc(label(t, f))}">`;
+          if (f === "location") return `${open}${this._instPlace(gw, d)}</td>`;
           // an empty field shows the same quiet dash as a field that does not apply; the label is its name
-          if (d.manual) return `<td><input class="cell" data-in-mfield="${MANUAL_FIELD[f]}" data-in-gw="${esc(gw.entry_id)}" data-in-mid="${esc(d.mid)}" value="${esc(d[f] ?? "")}" placeholder="–" title="${esc(label(t, f))}" aria-label="${esc(label(t, f))}: ${esc(d.name)}" autocomplete="off"></td>`;
-          if (d.psu) return `<td><input class="cell" data-in-sfield="${f}" data-in-gw="${esc(gw.entry_id)}" data-in-sid="${esc(d.sid)}" value="${esc(d[f] ?? "")}" placeholder="–" title="${esc(label(t, f))}" aria-label="${esc(label(t, f))}: ${esc(d.name)}" autocomplete="off"></td>`;
-          return `<td><input class="cell" ${f === "installed" ? 'type="date"' : ""} data-in-field="${f}" data-in-gw="${esc(gw.entry_id)}" data-in-key="${esc(d.key)}" value="${esc(d[f] ?? "")}" placeholder="–" title="${esc(label(t, f))}" aria-label="${esc(label(t, f))}: ${esc(d.name)}" autocomplete="off"></td>`;
+          if (d.manual) return `${open}<input class="cell" data-in-mfield="${MANUAL_FIELD[f]}" data-in-gw="${esc(gw.entry_id)}" data-in-mid="${esc(d.mid)}" value="${esc(d[f] ?? "")}" placeholder="–" title="${esc(label(t, f))}" aria-label="${esc(label(t, f))}: ${esc(d.name)}" autocomplete="off"></td>`;
+          if (d.psu) return `${open}<input class="cell" data-in-sfield="${f}" data-in-gw="${esc(gw.entry_id)}" data-in-sid="${esc(d.sid)}" value="${esc(d[f] ?? "")}" placeholder="–" title="${esc(label(t, f))}" aria-label="${esc(label(t, f))}: ${esc(d.name)}" autocomplete="off"></td>`;
+          return `${open}<input class="cell" ${f === "installed" ? 'type="date"' : ""} data-in-field="${f}" data-in-gw="${esc(gw.entry_id)}" data-in-key="${esc(d.key)}" value="${esc(d[f] ?? "")}" placeholder="–" title="${esc(label(t, f))}" aria-label="${esc(label(t, f))}: ${esc(d.name)}" autocomplete="off"></td>`;
         })
         .join("");
       const picked = state.selected.has(key(gw, d));
-      const area = showArea ? `<td class="isub">${esc(d.area || "–")}</td>` : "";
+      const area = showArea ? `<td class="isub${d.area ? "" : " none"}" data-l="${esc(I.area)}">${esc(d.area || "–")}</td>` : "";
       const pick = d.psu || d.manual ? "" : `<input type="checkbox" data-in-pick="${esc(key(gw, d))}" ${picked ? "checked" : ""} aria-label="${esc(d.name)}">`;
       const gwTag = multi && state.group !== "gateway" ? ` <span class="tag" title="${esc(t.gateway)}">${esc(gw.title)}</span>` : "";
-      return `<tr data-in-row="${esc(d.key)}" data-k="${kindOf(d)}"><td>${pick}</td><td class="name">${d.manual ? this._instManualName(gw, d) : d.key && !d.psu && this._inPanel(d.key) ? `<button class="namelink" data-in-device="${esc(d.key)}" title="${esc(t.inPanelHint)}">${esc(d.name)}</button>` : esc(d.name)}${d.manual ? this._instManualTags(gw, d) : `<div class="isub">${esc(d.psu ? d.model : d.id)}</div><div>${this._instKindTag(d)}${d.psu ? "" : this._instSendTag(gw, d)}${gwTag}</div>`}</td>${area}${cells}<td class="rmenu">${this._instRowMenu(gw, d)}</td></tr>`;
+      const name = d.manual ? this._instManualName(gw, d) : d.key && !d.psu && this._inPanel(d.key) ? `<button class="namelink" data-in-device="${esc(d.key)}" title="${esc(t.inPanelHint)}">${esc(d.name)}</button>` : esc(d.name);
+      const id = d.manual ? [d.id, d.model].filter(Boolean).join(" · ") : d.psu ? d.model : d.id;
+      const kind = d.manual ? this._instManualTags(gw, d) : `<div>${this._instKindTag(d)}</div>${d.psu && !gwTag ? "" : `<div class="isub">${d.psu ? "" : this._instSendTag(gw, d)}${gwTag}</div>`}`;
+      return `<tr data-in-row="${esc(d.key)}" data-k="${kindOf(d)}"><td class="pick${pick ? "" : " none"}">${pick}</td><td class="name lead">${name}<div class="isub mono">${esc(id)}</div></td><td>${kind}</td>${area}${cells}<td class="rmenu">${this._instRowMenu(gw, d)}</td></tr>`;
     };
     // one table for all gateways; the gateway is a tag, or the group
     const found = gateways(state.doc).flatMap((gw) => [...gw.devices, ...psus(gw)].filter(pass).map((d) => ({ gw, d })));
@@ -1276,7 +1560,7 @@ export const installation = {
     const pg = Math.min(state.devPg.all ?? 0, pages - 1);
     state.devPg.all = pg;
     const devices = found.slice(pg * state.devPs, (pg + 1) * state.devPs);
-    const span = columns.length + (showArea ? 1 : 0) + 3;
+    const span = columns.length + (showArea ? 1 : 0) + 4;
     let rows;
     if (state.group && devices.length) {
       const groups = new Map();
@@ -1294,7 +1578,7 @@ export const installation = {
           const closed = state.folded.has(id);
           const busRow = state.group === "location" ? (state.doc.installation?.cabinets ?? []).flatMap((c) => c.rows.map((r) => [`${c.name} · ${r.name}`, r.id])).find(([n]) => n === name)?.[1] : null;
           const busLink = busRow ? ` <button class="tag" data-in-busgo="row|${esc(busRow)}" title="${esc(I.busRowHint)}">→ ${esc(I.views.bus)}</button>` : "";
-          return `<tr class="grp" data-in-fold="${esc(id)}"><td colspan="${span}">${closed ? "▸" : "▾"} ${esc(name)} <span class="tag">${list.length}</span>${busLink}</td></tr>${closed ? "" : list.map(({ gw, d }) => row(gw, d, columns)).join("")}`;
+          return `<tr class="grp" data-in-fold="${esc(id)}"><td colspan="${span}">${closed ? "▸" : "▾"} ${esc(name)} · ${list.length}${busLink}</td></tr>${closed ? "" : list.map(({ gw, d }) => row(gw, d, columns)).join("")}`;
         })
         .join("");
     } else rows = devices.map(({ gw, d }) => row(gw, d, columns)).join("");
@@ -1302,11 +1586,11 @@ export const installation = {
     const head = columns.map((f) => th(f, label(t, f))).join("");
     const sizes = [25, 50, 100].map((n) => `<option${state.devPs === n ? " selected" : ""}>${n}</option>`).join("");
     const from = found.length ? pg * state.devPs + 1 : 0;
-    const pager = found.length > 25 || state.devPs !== 25 ? `<div class="spager"><span>${esc(I.sid.range(from, from + devices.length - (found.length ? 1 : 0), found.length))}</span><div><label>${esc(I.sid.perPage)} <select data-in-devps aria-label="${esc(I.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-devpg="all|-1"${pg === 0 ? " disabled" : ""} aria-label="${esc(I.sid.prev)}">‹</button><span>${esc(I.sid.page(pg + 1, pages))}</span><button class="chip" data-in-devpg="all|1"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(I.sid.next2)}">›</button></div></div>` : "";
-    const sections = [`<section class="gw"><header class="gwhead"><h3>${esc(I.tabNames.devices)}</h3><span class="isub">${esc(I.deviceCount(found.length))}</span></header><div class="tablewrap"><table class="itable"><thead><tr><th></th>${th("name", I.device)}${showArea ? th("area", I.area) : ""}${head}<th class="rmenu"></th></tr></thead><tbody>${rows || `<tr><td colspan="${span}" class="none">${esc(I.noDevices)}</td></tr>`}</tbody></table></div>${pager}</section>`];
+    const pager = this._ulPaged(found.length, state.devPs) ? `<div class="spager"><span>${esc(I.sid.range(from, from + devices.length - (found.length ? 1 : 0), found.length))}</span><div><label>${esc(I.sid.perPage)} <select data-in-devps aria-label="${esc(I.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-devpg="all|-1"${pg === 0 ? " disabled" : ""} aria-label="${esc(I.sid.prev)}">‹</button><span>${esc(I.sid.page(pg + 1, pages))}</span><button class="chip" data-in-devpg="all|1"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(I.sid.next2)}">›</button></div></div>` : this._ulFoot(I.deviceCount(found.length));
+    let table = this._ulCard(`<div class="tablewrap"><table class="itable ul-t"><thead><tr><th></th>${th("name", I.device)}<th>${esc(I.art)}</th>${showArea ? th("area", I.area) : ""}${head}<th class="rmenu"></th></tr></thead><tbody>${rows || `<tr><td colspan="${span}" class="none">${esc(I.noDevices)}</td></tr>`}</tbody></table></div>`, pager);
     // nothing to list at all (not just nothing that matches): say why and offer the next step
     if (!gateways(state.doc).some((gw) => gw.devices.length || psus(gw).length)) {
-      sections[0] = this._gateways.length
+      table = this._gateways.length
         ? this._emptyState(ICON.tower, I.noDevices, I.emptyGateway, `<button class="chip primary" data-open-integration>${esc(I.addDevice)}</button>`)
         : this._noGateway();
     }
@@ -1321,39 +1605,62 @@ export const installation = {
         <li><b>3</b><div><textarea class="paste" data-in-paste placeholder="${esc(I.pastePlaceholder)}" aria-label="${esc(I.pasteTitle)}">${esc(state.paste)}</textarea><div class="sheetrun"><button class="chip" data-in-act="paste">${esc(I.sheetApply)}</button> <span class="isub" data-in-paste-info>${esc(state.pasteResult || this._instPasteSeen())}</span></div></div></li>
       </ol></div>`;
     const colName = (f) => (f === "area" ? I.area : label(t, f));
-    const menu = `<details class="colmenu" ${state.colMenu ? "open" : ""}><summary class="chip">${esc(I.columns)}</summary><div class="items">${Object.entries(COLUMN_GROUPS).map(([g, fields]) => `<div class="colgroup"><b>${esc(I.columnGroups[g])}</b><button class="tag" data-in-colgroup="${g}|all">${esc(I.colAll)}</button><button class="tag" data-in-colgroup="${g}|none">${esc(I.colNone)}</button></div>${fields.map((f) => `<label><input type="checkbox" data-in-col="${f}" ${state.columns.has(f) ? "checked" : ""}>${esc(colName(f))}</label>`).join("")}`).join("")}<span class="isub">${esc(I.columnsHint)}</span></div></details>`;
+    const items = `${Object.entries(COLUMN_GROUPS).map(([g, fields]) => `<div class="colgroup"><b>${esc(I.columnGroups[g])}</b><button class="tag" data-in-colgroup="${g}|all">${esc(I.colAll)}</button><button class="tag" data-in-colgroup="${g}|none">${esc(I.colNone)}</button></div>${fields.map((f) => `<label><input type="checkbox" data-in-col="${f}" ${state.columns.has(f) ? "checked" : ""}>${esc(colName(f))}</label>`).join("")}`).join("")}<span class="isub">${esc(I.columnsHint)}</span>`;
     const present = gateways(state.doc).flatMap((gw) => [...gw.devices, ...psus(gw)]);
-    const kindList = kinds ?? ["bus", "sensor", "taster", "aktor", "virt", "psu"];
-    // the whole list has the views above it for coarse filtering; the finer kinds appear inside a view
-    const artChips = kindList.length > 1 && kinds
-      ? `<div class="chips"><button class="chip" data-in-art="all" aria-pressed="${state.art === "all"}">${esc(I.all)} <b>${present.filter((d) => !kinds || kinds.includes(kindOf(d))).length}</b></button>${kindList.filter((k) => state.art === k || present.some((d) => kindOf(d) === k)).map((k) => `<button class="chip" data-k="${k}" data-in-art="${k}" aria-pressed="${state.art === k}">${esc(I.kinds[k])} <b>${present.filter((d) => kindOf(d) === k).length}</b></button>`).join("")}</div>`
-      : "";
     const placeable = present.filter((d) => !isVirtual(d));
     const fusable = present.filter((d) => FUSE_KINDS.has(kindOf(d)));
-    const missTile = (name, list, field, text) => {
-      const miss = list.filter((d) => !d[field]).length;
-      return `<button class="stile ${miss ? "w" : "f"}" data-in-miss="${name}" aria-pressed="${state.miss[name]}"><b>${miss ? miss : "✓"}</b><span>${esc(text)}</span><small class="isub">${esc(I.recorded(list.length - miss, list.length))}</small></button>`;
+    const missing = (list, field) => list.filter((d) => !d[field]).length;
+    const missChip = (name, list, field, text) => {
+      const miss = missing(list, field);
+      return `<button class="ul-chip${miss ? " w" : ""}" data-in-miss="${name}" aria-pressed="${state.miss[name]}" title="${esc(I.recorded(list.length - miss, list.length))}">${esc(text)} <b>${miss || "✓"}</b></button>`;
     };
-    const missChips = state.view === "all"
-      ? `<div class="stiles quiet">${missTile("loc", placeable, "location", I.missPlace)}${missTile("fuse", fusable, "fuse", I.missFuse)}${placeable.some((d) => !d.location) ? `<button class="chip text" data-in-act="next-open" style="align-self:center">${esc(I.nextOpen)}</button>` : ""}</div>`
-      : "";
-    const group = state.view === "all"
-      ? `<label class="isub">${esc(I.groupBy)} <select data-in-groupsel aria-label="${esc(I.groupBy)}"><option value="">${esc(I.groupNone)}</option><option value="area" ${state.group === "area" ? "selected" : ""}>${esc(I.byArea)}</option><option value="location" ${state.group === "location" ? "selected" : ""}>${esc(I.byPlace)}</option><option value="gateway" ${state.group === "gateway" ? "selected" : ""}>${esc(I.byGateway)}</option></select></label>`
-      : "";
-    const search = `<input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(I.search)}" aria-label="${esc(I.search)}">`;
-    this._artChips = artChips;
-    return `<div class="itools" style="align-items:center">${search}${group}<span style="flex:1"></span><button class="chip" data-in-act="sheet" aria-pressed="${state.sheet}">${svg(ICON.table)}${esc(I.sheetButton)}</button>${menu}</div>${paste}${missChips}${bulk}${sections.join("")}`;
+    const chips = `${missChip("loc", placeable, "location", I.missPlace)}${missChip("fuse", fusable, "fuse", I.missFuse)}`;
+    // filtering by what is missing: how far it is, and a way to the next gap
+    const gap = (name, list, field, text, next) => (state.miss[name] ? this._ulHint(`${esc(text)}: ${esc(I.recorded(list.length - missing(list, field), list.length))}`, missing(list, field) ? `<button class="bv-tbtn" data-in-act="${next[0]}">${esc(next[1])}</button>` : "") : "");
+    const hint = `${gap("loc", placeable, "location", I.missPlace, ["next-open", I.nextOpen])}${gap("fuse", fusable, "fuse", I.missFuse, ["next-fuse", I.nextFuse])}`;
+    const option = (value, text) => `<option value="${value}"${state.group === value ? " selected" : ""}>${esc(`${I.sl.groupBy}: ${text}`)}</option>`;
+    const group = `<select data-in-groupsel aria-label="${esc(I.groupBy)}">${option("", I.groupNone)}${option("area", I.byArea)}${option("location", I.byPlace)}${option("gateway", I.byGateway)}</select>`;
+    const sorts = [["name", I.device], ...(showArea ? [["area", I.area]] : []), ...columns.map((f) => [f, label(t, f)])];
+    const phoneSort = `<span class="ul-sort"><select data-in-devsortsel aria-label="${esc(I.links.sort)}">${sorts.map(([f, text]) => `<option value="${f}"${state.devSort === f ? " selected" : ""}>${esc(`${I.links.sort}: ${text}`)}</option>`).join("")}</select><button class="ul-chip" data-in-devsort="${state.devSort}" title="${esc(I.links.reverse)}" aria-label="${esc(I.links.reverse)}">${state.devDir > 0 ? "↑" : "↓"}</button></span>`;
+    const sheet = `<button class="chip" data-in-act="sheet" aria-pressed="${state.sheet}">${svg(ICON.table)}${esc(I.sheetButton)}</button>`;
+    return {
+      chips,
+      selects: `${group}${phoneSort}`,
+      search: this._ulSearch(I.search),
+      second: `${this._ulColumns(items)}${sheet}`,
+      more: `${this._ulSub(I.columns, items)}<button data-in-act="sheet">${svg(ICON.table)}${esc(I.sheetButton)}</button>`,
+      hint,
+      body: `${paste}${bulk}${table}`,
+    };
   },
 
   _instLinks() {
-    // who is taught into which actuator: cards by actuator or by sender, or a matrix of both
+    // who is taught into which actuator: one table grouped by actuator, or a matrix of both
     const t = this._t;
     const state = this._in;
     const L = t.inst.links;
+    const list = gateways(state.doc);
+    const all = list.map((gw) => ({ gw, model: this._instLinkModel(gw) }));
+    const actuators = all.flatMap((x) => x.model.actuators);
+    const links = all.flatMap((x) => x.gw.links);
+    const info = `<span class="info" title="${esc(`${L.intro} ${L.honest}`)}">ⓘ</span>`;
+    const single = list.length === 1 ? ` · <button class="namelink" data-in-gwopen="${esc(list[0].entry_id)}" title="${esc(t.inst.openGateway)}">${esc(list[0].title)}</button> <span class="mono">${esc(list[0].base_id ?? "")}</span>` : "";
+    const sub = `<p>${esc(L.totals(actuators.length, links.length))}${single} ${info}</p>`;
     const seg = (view, text) => `<button data-in-linkview="${view}" aria-pressed="${state.linkView === view}">${esc(text)}</button>`;
-    const bar = this._instLinkFilters(`<span class="seg" role="group">${seg("actuator", L.byActuator)}${seg("matrix", L.matrix)}</span>`);
-    const sections = gateways(state.doc).map((gw) => `<section class="gw">${this._instGwHead(gw)}${this._instLinksOf2(gw)}</section>`);
-    return bar + (sections.join("") || `<div class="none">${esc(t.inst.noDevices)}</div>`) + this._instUnlinked();
+    const views = `<span class="seg" role="group">${seg("actuator", L.byActuator)}${seg("matrix", L.matrix)}</span>`;
+    const matrix = state.linkView === "matrix";
+    const learn = `<label><input type="checkbox" data-in-linklearn="1" ${state.linkLearn ? "checked" : ""}>${esc(L.learn)}</label><span class="isub">${esc(L.learnHint)}</span>`;
+    const filter = this._instLinkFilters(actuators, links, all);
+    const heading = (gw) => (list.length > 1 ? `<div class="ul-group gwrow"><button class="namelink" data-in-gwopen="${esc(gw.entry_id)}" title="${esc(t.inst.openGateway)}">${esc(gw.title)}</button> <span class="isub mono">${esc(gw.base_id ?? "")}</span></div>` : "");
+    let body;
+    if (matrix) {
+      body = list.map((gw) => `<section class="gw ul-matrix">${list.length > 1 ? this._instGwHead(gw) : ""}${this._instLinksOf2(gw)}</section>`).join("") || `<div class="none">${esc(t.inst.noDevices)}</div>`;
+    } else {
+      const columns = `<div class="lcols" aria-hidden="true"><span>${esc(t.doc.tbl.senderId)}</span><span>${esc(L.sender)}</span><span>${esc(L.role)}</span><span>${esc(L.source.title)}</span>${state.linkLearn ? `<span>${esc(L.learn)}</span>` : ""}<span>${esc(L.lastTest)}</span><span></span></div>`;
+      const groups = list.map((gw) => `${heading(gw)}${this._instLinksOf2(gw)}`).join("") || `<div class="ul-none">${esc(t.inst.noDevices)}</div>`;
+      body = this._ulCard(`${columns}${groups}`, this._ulFoot(L.totals(actuators.length, links.length)), `ul-links${state.linkLearn ? "" : " nolearn"}`);
+    }
+    return { sub, views, second: matrix ? "" : this._ulColumns(learn), more: matrix ? "" : this._ulSub(t.inst.columns, learn), body: `${filter}${body}${this._instUnlinked()}` };
   },
 
   _instUnlinked() {
@@ -1370,7 +1677,7 @@ export const installation = {
       const where = [bus, r.model || F.unknown, F.addressN(r.address)].filter(Boolean).join(" · ");
       return r.senders.map((s) => `<tr><td><b>${esc(r.name || where)}</b>${r.name ? `<div class="isub">${esc(where)}</div>` : ""}</td><td>${esc(s.name || fromLabel({ from_kind: "read", from_id: s.id }, L))}<div class="isub mono">${esc(s.id)}</div></td><td>${esc(this._bvFunction(r.model, s.function))}</td></tr>`);
     }).join("");
-    return `<section class="gw" data-in-unlinked><h3>${esc(L.unlinked)}</h3><p class="isub">${esc(L.unlinkedHint)}</p><div class="tablewrap"><table class="itable"><thead><tr><th>${esc(L.channel)}</th><th>${esc(F.senderHead)}</th><th>${esc(t.inst.busv.functionField)}</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+    return `<section class="ul-section" data-in-unlinked><h3>${esc(L.unlinked)}</h3><p class="isub">${esc(L.unlinkedHint)}</p>${this._ulCard(`<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(L.channel)}</th><th>${esc(F.senderHead)}</th><th>${esc(t.inst.busv.functionField)}</th></tr></thead><tbody>${body}</tbody></table></div>`)}</section>`;
   },
 
   _instLinkModel(gw) {
@@ -1394,28 +1701,26 @@ export const installation = {
     return { plain, byNote, byId, actuators: [...actuators.values()].sort((a, b) => a.name.localeCompare(b.name)), senders: [...senders.values()].sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id)) };
   },
 
-  _instLinkFilters(viewSwitch) {
-    // one row for all gateways: search, the two states that need work, and the rest as choices
+  _instLinkFilters(actuators, links, all) {
+    // one row for all gateways: the states that need work, the rest as choices, and the search
     const t = this._t;
     const L = t.inst.links;
     const state = this._in;
-    const all = gateways(state.doc).map((gw) => ({ gw, model: this._instLinkModel(gw) }));
-    const actuators = all.flatMap((x) => x.model.actuators);
-    const links = all.flatMap((x) => x.gw.links);
-    const info = `<span class="info" title="${esc(`${L.intro} ${L.honest}`)}">ⓘ</span>`;
-    const counts = `<span class="isub lcount">${esc(L.totals(actuators.length, links.length))} ${info}</span>`;
-    if (state.linkView === "matrix") return `<div class="itools lfilter">${viewSwitch}${counts}</div>`;
     const without = actuators.filter((a) => !a.links.length && a.device).length;
     const noAnswer = links.filter((l) => l.status === "no_answer").length;
     const notTested = all.flatMap((x) => x.model.actuators.filter((a) => this._instTestable(a)).flatMap((a) => a.links)).filter((l) => l.source === "assigned" && l.status === "unverified").length;
     const confirmed = links.filter((l) => l.status === "confirmed").length;
-    const chip = (value, text, count, tone) => `<button class="chip st ${count ? tone : ""}" data-in-linkfilter="${value}" aria-pressed="${state.linkFilter === value}">${esc(text)} <b>${count}</b></button>`;
+    const chip = (value, text, count, tone = "") => `<button class="ul-chip ${count ? tone : ""}" data-in-linkfilter="${value}" aria-pressed="${state.linkFilter === value}">${esc(text)} <b>${count}</b></button>`;
+    const chips = `${chip("all", L.filters.all, actuators.length)}${chip("none", L.tiles.none, without, "w")}${chip("noanswer", L.tiles.noAnswer, noAnswer, "w")}`;
+    const search = this._ulSearch(L.search);
+    if (state.linkView === "matrix") return this._ulFilter({ cls: "lfilter", chips, search });
     const option = (value, text, on) => `<option value="${value}"${on ? " selected" : ""}>${esc(text)}</option>`;
     const source = `<select data-in-linksource aria-label="${esc(L.source.title)}">${option("all", `${L.source.title}: ${L.allSources}`, state.linkSource === "all")}${["assigned", "declared", "entered", "read"].map((x) => option(x, `${L.source.title}: ${L.source[x]} (${links.filter((l) => l.source === x).length})`, state.linkSource === x)).join("")}</select>`;
     const status = `<select data-in-linkstatus aria-label="${esc(L.testResult)}">${option("all", `${L.testResult}: ${L.allSources}`, !["untested", "confirmed"].includes(state.linkFilter))}${option("untested", `${L.testResult}: ${L.filters.untested} (${notTested})`, state.linkFilter === "untested")}${option("confirmed", `${L.testResult}: ${L.tiles.answered} (${confirmed})`, state.linkFilter === "confirmed")}</select>`;
-    const sort = `<select data-in-linksortsel aria-label="${esc(L.sort)}">${["name", "status", "count", "id", "sender"].map((k) => option(k, `${L.sort}: ${L.sorts[k]}`, state.linkSort === k)).join("")}</select><button class="chip" data-in-linksort="${state.linkSort}" title="${esc(L.reverse)}" aria-label="${esc(L.reverse)}">${state.linkDir > 0 ? "↑" : "↓"}</button>`;
+    const sort = `<span class="ul-pair"><select data-in-linksortsel aria-label="${esc(L.sort)}">${["name", "status", "count", "id", "sender"].map((k) => option(k, `${L.sort}: ${L.sorts[k]}`, state.linkSort === k)).join("")}</select><button class="ul-chip" data-in-linksort="${state.linkSort}" title="${esc(L.reverse)}" aria-label="${esc(L.reverse)}">${state.linkDir > 0 ? "↑" : "↓"}</button></span>`;
     const filtered = state.linkFilter !== "all" || state.linkSource !== "all" || state.q;
-    return `<div class="itools lfilter"><input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}">${chip("none", L.tiles.none, without, "w")}${chip("noanswer", L.tiles.noAnswer, noAnswer, "d")}${source}${status}${sort}<button class="chip" data-in-linklearn="1" aria-pressed="${state.linkLearn}" title="${esc(L.learnHint)}">${esc(L.learn)}</button>${filtered ? `<button class="chip" data-in-linkreset="1">${esc(L.reset)}</button>` : ""}<span style="flex:1"></span>${viewSwitch}</div>${counts}`;
+    const reset = filtered ? `<button class="ul-chip" data-in-linkreset="1">${esc(L.reset)}</button>` : "";
+    return this._ulFilter({ cls: "lfilter", chips, selects: `${source}${status}${sort}${reset}`, search });
   },
 
   _instTestable(a) {
@@ -1423,15 +1728,25 @@ export const installation = {
   },
 
   _instLinksOf2(gw) {
-    const L = this._t.inst.links;
     const state = this._in;
     const model = this._instLinkModel(gw);
     const testable = (a) => this._instTestable(a);
     const untested = (l) => l.source === "assigned" && l.status === "unverified";
-    const columns = state.linkView === "matrix" ? "" : `<div class="lcols" aria-hidden="true"><span>${esc(L.sender)}</span><span>${esc(L.role)}</span><span>${esc(L.source.title)}</span>${state.linkLearn ? `<span>${esc(L.learn)}</span>` : ""}<span>${esc(L.lastTest)}</span><span></span></div>`;
     const passLink = (l) => (state.linkSource === "all" || l.source === state.linkSource) && (state.linkFilter !== "untested" || untested(l)) && (state.linkFilter !== "noanswer" || l.status === "no_answer") && (state.linkFilter !== "confirmed" || l.status === "confirmed");
-    const body = state.linkView === "matrix" ? this._instLinkMatrix(gw, model) : this._instLinkByActuator(gw, model, passLink, testable);
-    return `<div class="${state.linkLearn ? "" : "nolearn"}">${columns}${body}</div>`;
+    if (state.linkView !== "matrix") return this._instLinkByActuator(gw, model, passLink, testable);
+    // the matrix takes the search and the chips for its rows
+    const q = state.q.trim().toLowerCase();
+    const rows = model.actuators.filter((a) => this._instLinkFound(a, q)
+      && (state.linkFilter !== "none" || (!a.links.length && a.device))
+      && (state.linkFilter !== "noanswer" || a.links.some((l) => l.status === "no_answer")));
+    if (!rows.length && model.actuators.length) return `<div class="none">${esc(this._t.inst.links.noMatch)}</div>`;
+    return this._instLinkMatrix(gw, { ...model, actuators: rows });
+  },
+
+  _instLinkFound(a, q) {
+    // the search of list and matrix: the actuator, and name, ID and role of what is linked to it
+    const L = this._t.inst.links;
+    return !q || [a.name, a.id, a.device?.model, ...a.links.flatMap((l) => [l.from_name, l.from_kind === "entered" ? "" : fromLabel(l, L), l.from_id, l.role, this._instLinkRole(l, a.device?.model)])].join(" ").toLowerCase().includes(q);
   },
 
   _instLinkRole(l, model) {
@@ -1457,10 +1772,10 @@ export const installation = {
       const target = device ? device.key : manual ? `manual|${manual.id}` : "";
       const number = l.from_kind === "ha" && gw.base_id && l.from_id ? parseInt(plain(l.from_id), 16) - parseInt(plain(gw.base_id), 16) : null;
       const id = l.from_id ? (number != null && number >= 0 && number <= 127 ? `<button class="tag mono" data-in-snd="${esc(gw.entry_id)}|${number}" title="${esc(t.inst.senderTagHint)}">${esc(l.from_id)}</button>` : `<span class="tag mono">${esc(l.from_id)}</span>`) : "";
-      who = `<div class="nm">${goto(target, name)} ${id}</div>`;
+      who = `<div class="nm"><span class="lsid">${id}</span><span class="lname">${goto(target, name)}</span></div>`;
     } else {
       const target = model.byNote.get(l.to_key) ?? null;
-      who = `<div class="nm">${goto(target?.key, l.to_name)} ${l.to_id ? `<span class="tag mono">${esc(l.to_id)}</span>` : ""}</div>`;
+      who = `<div class="nm"><span class="lsid">${l.to_id ? `<span class="tag mono">${esc(l.to_id)}</span>` : ""}</span><span class="lname">${goto(target?.key, l.to_name)}</span></div>`;
     }
     const role = this._instLinkRole(l, model.byNote.get(l.to_key)?.model);
     const learn = l.source === "read" ? (this._in.linkLearn ? `<span></span>` : "") : l.source === "entered"
@@ -1513,7 +1828,8 @@ export const installation = {
   _instDialogClose() {
     // closed, the focus goes back to the button that opened it
     const state = this._in;
-    const opener = state.docForm ? '[data-in-act="doc-open"]' : `[data-in-linkadd="${CSS.escape(state.linkAdd)}"]`;
+    // the entry is written from the add button of the title row, or from its menu
+    const opener = state.docForm ? ".ul-acts details.ul-add summary, .ul-acts button.ul-add" : `[data-in-linkadd="${CSS.escape(state.linkAdd)}"]`;
     Object.assign(state, { docForm: false, docDraft: {}, linkAdd: "", linkDraft: {} });
     this._renderInstallation();
     this.shadowRoot.querySelector(`#installation ${opener}`)?.focus();
@@ -1555,7 +1871,7 @@ export const installation = {
     const sorters = { name: (a, b) => a.name.localeCompare(b.name), status: (a, b) => worst(a) - worst(b) || a.name.localeCompare(b.name), count: (a, b) => a.links.length - b.links.length || a.name.localeCompare(b.name),
       id: (a, b) => cmpId(a.id, b.id) || a.name.localeCompare(b.name),
       sender: (a, b) => senderNo(a) - senderNo(b) || cmpId(a.id, b.id) };
-    const actuators = model.actuators.filter((a) => !q || [a.name, a.id, a.device?.model, ...a.links.flatMap((l) => [l.from_name, l.from_id, l.role])].join(" ").toLowerCase().includes(q)).sort((a, b) => sorters[state.linkSort](a, b) * state.linkDir);
+    const actuators = model.actuators.filter((a) => this._instLinkFound(a, q)).sort((a, b) => sorters[state.linkSort](a, b) * state.linkDir);
     const cards = actuators.map((a) => {
       const shown = a.links.filter(pass);
       if (state.linkFilter === "none" ? a.links.length > 0 || !a.device : state.linkFilter !== "all" ? !shown.length : state.linkSource !== "all" && !shown.length) return "";
@@ -1574,7 +1890,7 @@ export const installation = {
     const t = this._t;
     const state = this._in;
     const L = t.inst.links;
-    if (!cards.length) return `<div class="none">${esc(L.none)}</div>`;
+    if (!cards.length) return `<div class="ul-none">${esc(L.none)}</div>`;
     const pages = Math.max(1, Math.ceil(cards.length / state.linkPs));
     // each gateway keeps its own page: paging one must not move the others
     const pg = Math.min(state.linkPgs[gw.entry_id] ?? 0, pages - 1);
@@ -1582,7 +1898,7 @@ export const installation = {
     const from = pg * state.linkPs;
     const page = cards.slice(from, from + state.linkPs);
     const sizes = [25, 50, 100].map((n) => `<option${state.linkPs === n ? " selected" : ""}>${n}</option>`).join("");
-    const pager = `<div class="spager" style="border:1px solid var(--line);border-radius:12px"><span>${esc(t.inst.sid.range(from + 1, from + page.length, cards.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-linkps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-linkpg="-1" data-in-linkgw="${esc(gw.entry_id)}"${pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(pg + 1, pages))}</span><button class="chip" data-in-linkpg="1" data-in-linkgw="${esc(gw.entry_id)}"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
+    const pager = !this._ulPaged(cards.length, state.linkPs) ? "" : `<div class="spager"><span>${esc(t.inst.sid.range(from + 1, from + page.length, cards.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-linkps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-linkpg="-1" data-in-linkgw="${esc(gw.entry_id)}"${pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(pg + 1, pages))}</span><button class="chip" data-in-linkpg="1" data-in-linkgw="${esc(gw.entry_id)}"${pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
     return page.join("") + pager;
   },
 
@@ -1646,18 +1962,19 @@ export const installation = {
     const v = this._in.log;
     const q = this._in.q.trim().toLowerCase();
     const all = this._instLogRows();
-    if (!all.length) return `<div class="none">${esc(t.inst.noLog)}</div>`;
+    if (!all.length) return { body: `<div class="none">${esc(t.inst.noLog)}</div>` };
     const now = Date.now();
     const midnight = new Date(now).setHours(0, 0, 0, 0);
-    const since = { all: 0, today: midnight, week: midnight - 6 * 864e5 }[v.period];
+    const since = { all: 0, today: midnight, week: midnight - 6 * 864e5 };
     const words = (e) => `${t.inst.events[e.kind] || e.kind} ${e.name} ${this._instLogText(e).map((p) => `${p.text} ${p.id ?? ""} ${p.result ?? ""}`).join(" ")}`.toLowerCase();
-    const base = all.filter((e) => e.ts >= since && (!q || words(e).includes(q)));
+    const found = all.filter((e) => !q || words(e).includes(q));
+    const base = found.filter((e) => e.ts >= since[v.period]);
     const kinds = Object.keys(t.inst.events);
     const count = (k) => base.filter((e) => e.kind === k).length;
     const [kind = ""] = v.kinds;
     const option = (value, text, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(text)}</option>`;
     const kindSelect = `<select data-in-logkind aria-label="${esc(t.inst.event)}">${option("", `${t.inst.event}: ${L.all}`, !kind)}${kinds.map((k) => option(k, `${t.inst.event}: ${t.inst.events[k]} (${count(k)})`, kind === k)).join("")}</select>`;
-    const periodSelect = `<select data-in-logperiod aria-label="${esc(L.period)}">${["all", "week", "today"].map((p) => option(p, `${L.period}: ${L.periods[p]}`, v.period === p)).join("")}</select>`;
+    const chips = ["all", "week", "today"].map((p) => `<button class="ul-chip" data-in-logperiod="${p}" aria-pressed="${v.period === p}">${esc(L.periods[p])} <b>${found.filter((e) => e.ts >= since[p]).length}</b></button>`).join("");
     const list = base.filter((e) => !v.kinds.size || v.kinds.has(e.kind)).sort((a, b) => (a.ts - b.ts) * v.dir);
     const pages = Math.max(1, Math.ceil(list.length / v.ps));
     v.pg = Math.min(v.pg, pages - 1);
@@ -1674,20 +1991,30 @@ export const installation = {
     let last = "";
     const body = page.map((e) => {
       const label = day(e.ts);
-      const sep = label === last ? "" : `<tr class="logday"><td colspan="3"><span>${esc(label)}</span><span class="isub">${perDay.get(label)}</span></td></tr>`;
+      const sep = label === last ? "" : `<tr class="logday"><td colspan="4">${esc(label)} · ${perDay.get(label)}</td></tr>`;
       last = label;
       const who = e.name ? (e.goto ? `<a data-in-goto="${esc(e.goto)}">${esc(e.name)}</a>` : esc(e.name)) : "";
+      const gw = multi ? ` <span class="isub">${esc(e.gateway)}</span>` : "";
       const parts = this._instLogText(e).map((p) => `${esc(p.text)}${p.id ? ` ${this._instSndLink(e.entry_id, p.id)}` : ""}${p.result ? ` <span class="lres ${p.tone}">${esc(p.result)}</span>` : ""}`).join(`<span class="isub"> · </span>`);
       const age = Math.max(0, Math.round((now - e.ts) / 1000));
       const when = age < 86400 ? t.ago(age) : new Date(e.ts).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
-      return `${sep}<tr><td class="logwhen" title="${esc(new Date(e.ts).toLocaleString(lang))}">${esc(when)}</td><td class="logkind"><span class="tag ev ev-${esc(e.kind)}">${esc(t.inst.events[e.kind] || e.kind)}</span></td><td class="logmain"><div class="logline">${who}${multi ? ` <span class="isub">${esc(e.gateway)}</span>` : ""}</div>${parts ? `<div class="logdetail">${parts}</div>` : ""}</td></tr>`;
+      return `${sep}<tr><td class="logwhen" title="${esc(new Date(e.ts).toLocaleString(lang))}">${esc(when)}</td><td class="logkind"><span class="tag ev ev-${esc(e.kind)}">${esc(t.inst.events[e.kind] || e.kind)}</span></td><td class="logmain lead${who || gw ? "" : " none"}">${who || "–"}${gw}</td><td class="logdetail${parts ? "" : " none"}">${parts || "–"}</td></tr>`;
     }).join("");
     const sizes = [25, 50, 100].map((n) => `<option${v.ps === n ? " selected" : ""}>${n}</option>`).join("");
-    const pager = `<div class="spager"><span>${esc(L.count(list.length, all.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-logps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-logpg="-1"${v.pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(v.pg + 1, pages))}</span><button class="chip" data-in-logpg="1"${v.pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
-    const search = `<input class="isearch" type="search" data-in-search value="${esc(this._in.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}">`;
-    const empty = `<tr><td colspan="3" class="none">${esc(L.none)}</td></tr>`;
-    const sort = `<button class="chip" data-in-logsort="1">${esc(v.dir < 0 ? L.newest : L.oldest)} ${v.dir < 0 ? "↓" : "↑"}</button>`;
-    return `<div class="itools logtools" style="align-items:center">${search}${periodSelect}${kindSelect}${sort}<span style="flex:1"></span><button class="chip" data-in-act="log-csv">${svg(ICON.download)}${esc(L.csv)}</button></div><div class="swrap"><div class="tablewrap"><table class="itable log"><tbody>${body || empty}</tbody></table></div>${pager}</div>`;
+    const pager = this._ulPaged(list.length, v.ps)
+      ? `<div class="spager"><span>${esc(L.count(list.length, all.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-logps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-logpg="-1"${v.pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(v.pg + 1, pages))}</span><button class="chip" data-in-logpg="1"${v.pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`
+      : this._ulFoot(L.count(list.length, all.length));
+    const order = v.dir < 0 ? L.newest : L.oldest;
+    const head = `<tr><th class="sortable" data-in-logsort="1" aria-sort="${v.dir < 0 ? "descending" : "ascending"}" title="${esc(order)}"><button class="ul-th-btn" data-in-logsort="1" aria-label="${esc(`${t.time}: ${order}`)}">${esc(t.time)}<i class="sarrow">${v.dir < 0 ? "↓" : "↑"}</i></button></th><th>${esc(t.inst.event)}</th><th>${esc(t.inst.device)}</th><th>${esc(t.inst.detail)}</th></tr>`;
+    // phones have no column heads: the order is a button there
+    const phoneSort = `<span class="ul-sort"><button class="ul-chip" data-in-logsort="1">${esc(order)} ${v.dir < 0 ? "↓" : "↑"}</button></span>`;
+    const table = this._ulCard(`<div class="tablewrap"><table class="itable log ul-t"><thead>${head}</thead><tbody>${body || `<tr><td colspan="4" class="none">${esc(L.none)}</td></tr>`}</tbody></table></div>`, pager, "swrap");
+    const first = new Date(Math.min(...all.map((e) => e.ts))).toLocaleDateString(lang, { day: "numeric", month: "long" });
+    return {
+      sub: `<p>${esc(L.since(all.length, first))}</p>`,
+      main: `<button class="chip primary" data-in-act="log-csv">${svg(ICON.download)}${esc(L.csv)}</button>`,
+      body: `${this._ulFilter({ cls: "logtools", chips, selects: `${kindSelect}${phoneSort}`, search: this._ulSearch(L.search) })}${table}`,
+    };
   },
 
   _instTabKey(e) {
@@ -1713,11 +2040,12 @@ export const installation = {
 
   _installationClick(e) {
     const state = this._in;
+    // the columns inside the menu of phones stay open while they are switched
+    const inSub = Boolean(e.target.closest(".ul-sub"));
+    state.moreOpen = inSub;
     for (const menu of this.shadowRoot.querySelectorAll("#installation details.imenu[open]")) {
-      // the menu of the cabinets stays open while they are switched
-      if (!menu.contains(e.target) || (e.target.closest(".items button") && !menu.classList.contains("bv-cabmenu"))) menu.removeAttribute("open");
+      if (!menu.contains(e.target) || (e.target.closest(".items button") && !inSub)) menu.removeAttribute("open");
     }
-    if (!e.target.closest("details.bv-cabmenu") || e.target.closest(".bv-onlyphone")) state.bus.cabMenu = false;
     // every way out of an open drawer asks first when it holds unsaved input; the guard clears
     // the flag on "discard", so the click is then handled again as usual
     if (state.bus.dirty && state.bus.drawer && e.target.closest("[data-in-goto], [data-in-snd], [data-in-back], [data-in-busgo], [data-bv-bus], [data-in-main], [data-in-view], [data-in-tab]")) {
@@ -1726,7 +2054,8 @@ export const installation = {
     }
     const main = e.target.closest("[data-in-main]");
     if (main) {
-      // one of the looks at the cabinets, or reading the bus
+      // one of the looks at the cabinets, or reading the bus; from another tab the way back is kept
+      if (state.tab !== "devices") state.back = { tab: state.tab, view: state.view, art: state.art, q: state.q, linkView: state.linkView, sub: state.bus.sub, drawer: state.bus.drawer };
       Object.assign(state, { tab: "devices", view: "bus" });
       Object.assign(state.bus, { sub: main.dataset.inMain, drawer: null, history: [], dirty: false });
       this._renderInstallation();
@@ -1817,6 +2146,12 @@ export const installation = {
     }
     const logsort = e.target.closest("[data-in-logsort]");
     const logpg = e.target.closest("[data-in-logpg]");
+    const period = e.target.closest("[data-in-logperiod]");
+    if (period) {
+      Object.assign(state.log, { period: period.dataset.inLogperiod, pg: 0 });
+      this._renderInstallation();
+      return;
+    }
     if (logsort || logpg) {
       const v = state.log;
       if (logsort) v.dir = -v.dir;
@@ -1859,6 +2194,8 @@ export const installation = {
     if (snd) {
       // the sender number of a device: its row in the Sender IDs tab
       state.tab = "gwsenders";
+      state.sidGw = snd.dataset.inSnd.split("|")[0];
+      this._sidSyncPool();
       state.hl = `snd|${snd.dataset.inSnd}`;
       this._renderInstallation();
       if (this._managing()) this._loadPools();
@@ -1877,7 +2214,11 @@ export const installation = {
       this._renderInstallation();
       return;
     }
-    for (const menu of this.shadowRoot.querySelectorAll("#installation details.supplymenu[open], #installation details.kindmenu[open], #installation details.rowmenu[open]")) if (!menu.contains(e.target) || e.target.closest("[data-copy-id]")) menu.removeAttribute("open");
+    for (const menu of this.shadowRoot.querySelectorAll("#installation details.supplymenu[open], #installation details.kindmenu[open], #installation details.rowmenu[open]")) if (!menu.contains(e.target) || e.target.closest("[data-copy-id], .items button")) {
+      // the focus goes back to the ⋮, where a cancelled dialog returns it
+      if (menu.contains(e.target)) menu.querySelector("summary").focus();
+      menu.removeAttribute("open");
+    }
     const nameEdit = e.target.closest("[data-in-nameedit]");
     if (nameEdit) {
       state.nameEdit = nameEdit.dataset.inNameedit;
@@ -1950,6 +2291,8 @@ export const installation = {
     const linkView = e.target.closest("[data-in-linkview]");
     if (linkView) {
       state.linkView = linkView.dataset.inLinkview;
+      // the matrix has no choice for the test result: a filter from there would act unseen
+      if (state.linkView === "matrix" && !["all", "none", "noanswer"].includes(state.linkFilter)) state.linkFilter = "all";
       state.linkAdd = "";
       this._renderInstallation();
       return;
@@ -1970,7 +2313,7 @@ export const installation = {
     if (linkMore) {
       const d = linkMore.dataset;
       if (d.inLinksort) Object.assign(state, state.linkSort === d.inLinksort ? { linkDir: -state.linkDir } : { linkSort: d.inLinksort, linkDir: 1 });
-      else if (d.inLinklearn) state.linkLearn = !state.linkLearn;
+      else if (d.inLinklearn) Object.assign(state, { linkLearn: !state.linkLearn, colMenu: true });
       else if (d.inLinkreset) Object.assign(state, { linkFilter: "all", linkSource: "all", q: "" });
       else state.linkPgs[d.inLinkgw] = Math.max(0, (state.linkPgs[d.inLinkgw] ?? 0) + Number(d.inLinkpg));
       this._renderInstallation();
@@ -2074,6 +2417,14 @@ export const installation = {
       state.selected.clear();
       this._renderInstallation();
     } else if (act === "bulk") this._instBulk();
+    else if (act === "next-fuse") {
+      // the devices without a fuse, the cursor in the first empty one
+      this._instList("all");
+      state.miss.fuse = true;
+      state.columns.add("fuse");
+      this._renderInstallation();
+      [...this.shadowRoot.querySelectorAll('#installation input[data-in-field="fuse"], #installation input[data-in-mfield="fuse"], #installation input[data-in-sfield="fuse"]')].find((i) => !i.value)?.focus();
+    }
     else if (act === "sheet") {
       state.sheet = !state.sheet;
       this._renderInstallation();
@@ -2092,8 +2443,14 @@ export const installation = {
       // the devices without a place, the cursor in the first one
       this._instList("all");
       state.miss.loc = true;
+      state.columns.add("location");
       this._renderInstallation();
-      this.shadowRoot.querySelector("#installation .place input")?.focus();
+      const empty = this.shadowRoot.querySelector("#installation button.placeadd[data-in-placeedit]");
+      if (empty) {
+        state.placeEdit = empty.dataset.inPlaceedit;
+        this._renderInstallation();
+      }
+      this.shadowRoot.querySelector("#installation [data-in-focus]")?.focus();
     }
     else if (act === "link-add") this._instLinkAdd(this.shadowRoot.querySelector("#installation [data-in-linkform]"));
     else if (act === "link-cancel") this._instDialogClose();
@@ -2129,15 +2486,31 @@ export const installation = {
       this._renderInstallation();
       return;
     }
-    const choice = e.target.closest("[data-in-logkind], [data-in-logperiod], select[data-in-sidfn], [data-in-linksource], [data-in-linksortsel], [data-in-linkstatus]");
+    if (e.target.matches("select[data-in-sidgw]")) {
+      this._in.sidGw = e.target.value;
+      // the map above follows the gateway that was chosen
+      this._sidSyncPool();
+      this._renderInstallation();
+      return;
+    }
+    if (e.target.matches("select[data-in-sidsort]")) {
+      Object.assign(this._in.sid[e.target.dataset.inSidsort] ?? {}, { sort: e.target.value, dir: 1 });
+      this._renderInstallation();
+      return;
+    }
+    if (e.target.matches("select[data-in-devsortsel]")) {
+      Object.assign(this._in, { devSort: e.target.value, devDir: 1 });
+      this._renderInstallation();
+      return;
+    }
+    const choice = e.target.closest("[data-in-logkind], select[data-in-sidfn], [data-in-linksource], [data-in-linksortsel], [data-in-linkstatus]");
     if (choice) {
       const d = choice.dataset;
       const value = choice.value;
       if ("inLogkind" in d) {
         this._in.log.kinds = new Set(value ? [value] : []);
         this._in.log.pg = 0;
-      } else if ("inLogperiod" in d) Object.assign(this._in.log, { period: value, pg: 0 });
-      else if (d.inSidfn) Object.assign(this._in.sid[d.inSidfn] ?? {}, { fn: value, pg: 0 });
+      } else if (d.inSidfn) Object.assign(this._in.sid[d.inSidfn] ?? {}, { fn: value, pg: 0 });
       else if ("inLinksource" in d) Object.assign(this._in, { linkSource: value, linkPgs: {} });
       else if ("inLinksortsel" in d) Object.assign(this._in, { linkSort: value, linkDir: 1, linkPgs: {} });
       else Object.assign(this._in, { linkFilter: value, linkPgs: {} });

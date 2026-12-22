@@ -483,21 +483,28 @@ tabs: **Cabinets**, **Device list**, **Buttons & senders**, **Links**, **Sender 
 tables are the same rows as in the printout. The **⋮** menu beside the tabs reloads, prints, exports
 and imports.
 
-With a documented Eltako bus and cabinets the Installation opens with **Cabinets**. Above the
-cabinets and the device list the bus stands in one line (master, place, base ID, access from Home
-Assistant) with the most serious finding of the checks and **Show**, and two menus: **Add** (**Add
-device**, **Add cabinet**) and **Bus** (**Edit bus**, **Read the bus**,
-**All checks**, **Print cabinets / PDF**).
+All tabs are built alike: a title row with a subline and at most one primary action, a hint strip
+when something is to do, one filter row (chips with counts, lists to choose from, the search on the
+right) and one table card, paged from 26 rows on. On phones the further actions of a tab sit in the
+**⋮** menu.
+
+With a documented Eltako bus and cabinets the Installation opens with **Cabinets**. Below the title
+of the cabinets the bus stands in one line (master, place, base ID, access from Home Assistant; on
+phones without the last two). The most serious finding of the checks stands with **Show** in the hint
+strip, in the device list too. The title row of the cabinets has **Arrange**, the menu **Bus**
+(**Edit bus**, **Read the bus**, **All checks**, **Print cabinets / PDF**) and **Add** (**Add
+device**, **Add cabinet**). The device list has the same **Add**, there also with **Document a
+device**.
 Every row of the device list names its **kind** as a tag
 (Eltako bus, radio sensor, radio button, radio actuator, virtual, power supply); a click on it opens
 the view of that kind, and a device with sender IDs from the pool carries **Sender 1, 2**, which
 jumps to the Sender IDs tab.
 
-**Cabinets** has a switch between three looks, **Layout**, **Addresses** and **Supplies** (a list
-to choose from on phones, where the search, the choice of cabinets, **Show state** and **Arrange**
-sit behind buttons):
+**Cabinets** has a switch between three looks, **Layout**, **Addresses** and **Supplies** (on
+phones **Arrange** sits in the **⋮** menu):
 
-- **Layout** shows all cabinets at once as DIN rails to scale; the **Cabinets** menu hides each one. Between two
+- **Layout** shows all cabinets at once as DIN rails to scale; its chip in the filter
+  row hides each one (**All** brings them back). Between two
   cabinets a piece of cable shows how the bus gets across (for instance FBA14 and the length); a tap
   on it changes the connection.
   Two **FBA14** are coupled at the device: **Other end** and **Cable length** then hold for both, and in the cabinet view
@@ -525,8 +532,9 @@ sit behind buttons):
   device, name and feedback ID.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load.
 
-**Bus → Read the bus** listens for answers and compares them with the documentation; with a
-FAM14 gateway it can also [read the device list from it](#reading-the-bus-through-the-fam14).
+**Bus → Read the bus** (tab Cabinets, on phones in the **⋮** menu) listens for answers and compares
+them with the documentation; with a FAM14 gateway it can also [read the device list from
+it](#reading-the-bus-through-the-fam14).
 
 **Device list** has a switch between four views, **All**, **Bus**, **Radio** and **Virtual**:
 
@@ -534,13 +542,14 @@ FAM14 gateway it can also [read the device list from it](#reading-the-bus-throug
   circuit, fuse, installation date, revision (the date code, as it decides the learn function),
   supply (mains, battery type) and a note. The **Columns** menu shows them in groups (place and
   fuse, bus, upkeep); the table of all kinds shows only the columns every kind has, the others (bus address,
-  supply, revision, part of) appear once you choose a kind above. The kind chips and the filters **Missing: Place** and **Missing:
-  Fuse** (with a count) narrow the rows, **Group by** orders them by area or place (the cabinet),
-  and **Next without a place** puts the cursor in the first field that is still empty. The
-  progress counts devices, power supplies and entries written down by hand, but not virtual
-  devices: they have no place. Select rows to set one field for all of them, or **paste from a
-  spreadsheet**: a header row, an Address column and columns named like the fields; empty cells
-  change nothing, and **Copy the table** gives the same layout to edit and paste back.
+  supply, revision, part of) appear once you choose a kind above. The kind chips and the filters
+  **without a place** and **without a fuse** (with a count) narrow the rows, **Group by** orders
+  them by area or place (the cabinet), and **Next without a place** (or **without a fuse**) in the
+  hint strip puts the cursor in the first field that is still empty. The counts cover devices, power
+  supplies and entries written down by hand, but not virtual devices: they have no place. Select
+  rows to set one field for all of them, or **paste from a spreadsheet**: a header row, an Address
+  column and columns named like the fields; empty cells change nothing, and **Copy the table** gives
+  the same layout to edit and paste back.
 - **Bus** lists the DIN rail devices of the bus with their channels: address, place, device in Home
   Assistant, senders, feedback ID and power, with filters for duplicate and missing addresses. A
   click on a device or channel opens its details for reading; for a bus device **Edit** swaps to the
@@ -550,7 +559,7 @@ FAM14 gateway it can also [read the device list from it](#reading-the-bus-throug
   IDs), what it sends, **supply** (battery type, mains), part of, **signal** and **link**. The
   signal is a dot with the time of the last telegram: green within a day, yellow within a week,
   red after that, plus the strength and "via repeater only". The link shows what a button or
-  sensor controls and what controls an actuator, each name a jump to the device. **Document a
+  sensor controls and what controls an actuator, each name a jump to the device. **Add → Document a
   device** adds, in a dialog, an entry by hand (name, ID, kind, function): a button taught in directly or a
   device of another system. It carries the tag **only written down**, also shows in the list of **All** and has place and supply like a device; Home Assistant creates nothing and teaches
   nothing in.
@@ -562,31 +571,36 @@ FAM14 gateway it can also [read the device list from it](#reading-the-bus-throug
 senders, senders on the bus (00-00-…) and Home Assistant's own sender IDs. Each row has the ID, the
 name and room, the kind, what the sender switches and where that is known from: **HA** (a sender ID
 of Home Assistant), **noted** (in the documentation) or **FAM14** (read from the actuator's memory, see
-**Read the bus**). Tiles filter by kind and **without a name**; the list is grouped by room or kind and
-searched by name, room, ID or actuator. A click on a row opens it as a dialog with the channels it
-switches and their function; a sender Home Assistant does not hold gets its name and room there.
-Every sender except Home Assistant's own takes a **note** there, e.g. where it is mounted (for a device
-in Home Assistant it is the device's note). They
-are kept as the entry of this ID under **Device list → Radio** (as made with **Document a device**);
-**Telegrams of this sender** filters the telegram list to it.
+**Read the bus**). Chips filter by kind and **without a name**, the primary action **Read the bus**
+opens the reading; the list is grouped by room or kind and searched by name, room, ID or actuator. A
+click on a row opens it as a dialog with the channels it switches and their function; a sender Home
+Assistant does not hold gets its name and room there. Every sender except Home Assistant's own takes
+a **note** there, e.g. where it is mounted (for a device in Home Assistant it is the device's note).
+They are kept as the entry of this ID under **Device list → Radio** (as made with **Document a
+device**); **Telegrams of this sender** filters the telegram list to it.
 
-**Sender IDs** is the table of the gateway senders: one row per sender (not per device; a device
-can hold several), number 0 to 127, the gateway's own ID as number 0, free numbers folded, blocked
-IDs first, and the sender ID pool above it. Above the table are the next free ID, the filters **In use**,
-**Blocked** and **Free**, the function and, for every blocked ID, what to do before **Free …**. The device names jump to the device.
-**Links** shows who is taught into which actuator, as a card per actuator or as a matrix
-(per sender: **Buttons & senders**). Every link names the other end, the role (a left or right rocker, say) and where it comes
-from: **assigned** (a sender Home Assistant holds for the actuator, with when its teach-in was
-sent and what the last sender test said), **declared** (the wall switch set in the device's
-options) or **entered** (written down by you: a button taught in directly, an actuator of another
-system; only these can be removed here). Each link has a field for its learn position. An actuator
-without a link is marked. The filter row shows those without a link or without an answer and lets
-you choose source, test result and order. **Test senders** runs the sender test from an actuator's card, **+ Link** and **+ Actuator**
-write a link down in a dialog (so does a **+** in the matrix), and a wall switch ID without a device gets
-**Write down as device**. What an actuator has really learned is stored in the actuator; it is
-known only where it was read through a FAM14 (**Read the bus**). A link that was never tested says "not tested". **Log** lists what
-happened: devices added or removed, senders assigned or removed, teach-ins, sender tests and
-imports, filtered by period and event. Print, the CSV and JSON exports and the notes import sit in the **⋮** menu of the tab.
+**Sender IDs** is the table of the gateway senders (with several gateways **Gateway** chooses one;
+**Copy the next free** is the primary action): one row per sender (not per device; a device can hold
+several), number 0 to 127, the gateway's own ID as number 0, free numbers folded, blocked IDs first,
+and the sender ID pool above it. The subline names the next free ID, the filters are **All**, **In
+use**, **Blocked**, **Free** and the function; **Free …** in the **⋮** menu of its row releases a
+blocked ID. The device names jump to the device. Every bus pool can be chosen under **Gateway** too;
+the choice names the number of blocked IDs, and table and pool map always show the same pool.
+**Links** shows who is taught into which actuator, as a card per actuator or as a matrix (per
+sender: **Buttons & senders**). Every link names the other end, the role (a left or right rocker,
+say) and where it comes from: **assigned** (a sender Home Assistant holds for the actuator, with
+when its teach-in was sent and what the last sender test said), **declared** (the wall switch set in
+the device's options) or **entered** (written down by you: a button taught in directly, an actuator
+of another system; only these can be removed here). Each link has a field for its learn position. An
+actuator without a link is marked. The filter row shows those without a link or without an answer
+and lets you choose source, test result and order. **Test senders** runs the sender test from an
+actuator's card, **+ Link** and **+ Actuator** write a link down in a dialog (so does a **+** in the
+matrix), and a wall switch ID without a device gets **Write down as device**. What an actuator has
+really learned is stored in the actuator; it is known only where it was read through a FAM14 (**Read
+the bus**). A link that was never tested says "not tested". **Log** lists what happened: devices
+added or removed, senders assigned or removed, teach-ins, sender tests and imports, filtered by
+period and event. Print, the CSV and JSON exports and the notes import sit in the **⋮** menu of the
+tab.
 
 **Outputs:** the buttons of the Installation tab (and the ⋮ menu of the Devices view) give:
 
@@ -698,11 +712,10 @@ assigned, blocked, used elsewhere; the legend below names the colours). The tool
 device, a click jumps to its row in the table below. Radio gateways hand out base ID + 1…127.
 
 After a device is deleted its ID stays **blocked** until it is taught out of every actuator. Blocked
-IDs stand first in the table, and the tab shows how many wait. **Free …** above the table releases one
-once the actuator has forgotten it, after a confirmation. **Free all** above the map frees every blocked ID of
-the pool, again after a confirmation.
-Do this only when every actuator has forgotten them: a new device that gets such an ID would
-switch the old actuator too.
+IDs stand first in the table, and the tab shows how many wait. **Free …** in the **⋮** menu of its
+row releases one once the actuator has forgotten it, after a confirmation. **Free all** above the
+map frees every blocked ID of the pool, again after a confirmation. Do this only when every actuator
+has forgotten them: a new device that gets such an ID would switch the old actuator too.
 
 ## Gateway settings and repairs
 

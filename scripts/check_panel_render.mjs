@@ -118,32 +118,28 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#view [data-view="installation"]').click();
     await settle();
     expect("with a bus and cabinets the documentation opens with them", root.querySelector('#installation [data-in-main="cabinets"]')?.getAttribute("aria-pressed") === "true" && root.querySelectorAll("#installation .bv-cab").length === 2, true);
-    expect("one switch for the looks at the cabinets and the first finding above them", root.querySelectorAll("#installation .bv-viewseg button").length === 3 && root.querySelectorAll("#installation .bv-viewsel option").length === 3 && !!root.querySelector("#installation .bv-hint.error [data-bv-go]") && !root.querySelector("#installation .fbar"), true);
+    expect("one switch for the looks at the cabinets in the title row and the first finding under it", root.querySelectorAll("#installation .ul-title .bv-viewseg button").length === 3 && !!root.querySelector("#installation .ul-top .bv-hint.error [data-bv-go]") && !root.querySelector("#installation .fbar"), true);
+    expect("one title row with one primary action", root.querySelectorAll("#installation .ul-title").length === 1 && root.querySelectorAll("#installation .ul-title .chip.primary").length === 1, true);
     expect("adding and working on the bus sit in two menus", [...root.querySelectorAll("#installation .bv-addmenu [data-bv-act]")].map((b) => b.dataset.bvAct).join() === "module-new,cabinet-new" && ["bus-edit", "print"].every((a) => root.querySelector(`#installation .bv-busmenu [data-bv-act="${a}"]`)) && !!root.querySelector('#installation .bv-busmenu [data-in-main="read"]') && !!root.querySelector('#installation .bv-busmenu [data-bv-sub="checks"]'), true);
     expect("six tabs, the cabinets first", [...root.querySelectorAll("#installation .groups .itab")].map((b) => b.dataset.inTab).join(), "cabinets,devices,senders,links,gwsenders,log");
     expect("the reload moved into the menu beside the tabs", !!root.querySelector('#instHead [data-in-act="refresh"]'), true);
-    // the menu of the cabinets stays open while cabinets are switched; an outside click closes it
-    const cabMenu = () => root.querySelector("#installation details.bv-cabmenu");
-    cabMenu().querySelector("summary").click();
+    // the cabinets are chips of the filter row: each shows or hides one, "All" brings them back
+    const cabChip = (id) => root.querySelector(`#installation .ul-filter [data-bv-cabshow="${id}"]`);
+    cabChip("c2").click();
     await settle();
-    cabMenu().querySelector('[data-bv-cabshow="c2"]').click();
+    expect("a cabinet is hidden by its chip", cabChip("c2").getAttribute("aria-pressed") === "false" && !!root.querySelector('#installation [data-bv-folded="c2"]'), true);
+    cabChip("*").click();
     await settle();
-    expect("a cabinet is hidden from the menu, which stays open", cabMenu().open && !!root.querySelector('#installation [data-bv-folded="c2"]'), true);
-    cabMenu().querySelector('[data-bv-cabshow="*"]').click();
-    await settle();
-    root.querySelector("#installation .bv-line p").click();
-    expect("an outside click closes the menu", cabMenu().open, false);
-    root.querySelector('#installation [data-bv-act="find-toggle"]').click();
-    await settle();
-    expect("the search opens by its button (phones)", !!root.querySelector("#installation .bv-find.open"), true);
-    root.querySelector('#installation [data-bv-act="find-toggle"]').click();
-    await settle();
+    expect("All shows every cabinet again", cabChip("*").getAttribute("aria-pressed") === "true" && root.querySelectorAll("#installation .bv-cab").length === 2, true);
+    expect("search and state switch stand in the filter row", !!root.querySelector("#installation .ul-filter [data-bv-find]") && !!root.querySelector('#installation .ul-filter [data-bv-act="live"]'), true);
+    // on phones the secondary actions sit in the menu beside the tabs
+    expect("the menu of phones holds arranging and the bus", ["arrange", "bus-edit", "print"].every((a) => root.querySelector(`#instHead .ul-onlyphone [data-bv-act="${a}"]`)), true);
     await view("installation");
     expect("the device list is a tab of its own", root.querySelector('#installation [data-in-tab="devices"]').getAttribute("aria-selected"), "true");
-    expect("the devices table names its device count", !!root.querySelector("#installation section.gw .gwhead .isub:last-child"), true);
-    expect("the list of all devices has the views only, no second row of kinds", root.querySelectorAll("#installation .fbar .seg button").length === 4 && root.querySelectorAll("#installation .fbar [data-in-art]").length === 0, true);
+    expect("the devices table names its device count", /\d/.test(root.querySelector("#installation .ul-card .ul-foot")?.textContent ?? ""), true);
+    expect("the list of all devices has the views only, no second row of kinds", root.querySelectorAll("#installation .fbar [data-in-view]").length === 4 && root.querySelectorAll("#installation .fbar [data-in-art]").length === 0, true);
     const artCount = (k) => Number(root.querySelector(`#installation .fbar [data-in-art="${k}"] b`)?.textContent);
-    const viewCount = (v) => Number(root.querySelector(`#installation .fbar [data-in-view="${v}"] .isub`)?.textContent);
+    const viewCount = (v) => Number(root.querySelector(`#installation .fbar [data-in-view="${v}"] b`)?.textContent);
     root.querySelector('#installation .fbar [data-in-view="funk"]').click();
     await settle();
     expect("inside a view the kinds are a filter, counted like the view", root.querySelectorAll("#installation .fbar [data-in-art]").length > 1 && viewCount("funk") === artCount("all"), true);
@@ -207,7 +203,7 @@ for (const lang of ["en", "de"]) {
     // the columns one by one, grouped, with all / none; a wrong value is named under the field and not sent
     const sentBefore = fake.sent.filter((m) => m.type === "enocean_eltako/set_fields").length;
     expect("the bus columns are hidden at first", root.querySelector('#installation [data-in-field="bus_address"]'), null);
-    expect("the column menu lists each column under its group", root.querySelectorAll("#installation [data-in-col]").length === 12 && root.querySelectorAll("#installation [data-in-colgroup]").length, 6);
+    expect("the column menu lists each column under its group", root.querySelectorAll("#installation .ul-acts [data-in-col]").length === 12 && root.querySelectorAll("#installation .ul-acts [data-in-colgroup]").length, 6);
     root.querySelector('#installation [data-in-col="bus_address"]').click();
     await settle();
     expect("a single column is shown, without choosing a kind", !!root.querySelector('#installation [data-in-field="bus_address"]') && !root.querySelector('#installation [data-in-field="feedback_id"]'), true);
@@ -224,7 +220,7 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-colgroup="upkeep|all"]').click();
     await settle();
     expect("a group of columns can be shown at once", !!root.querySelector('#installation [data-in-field="installed"]') && !!root.querySelector('#installation [data-in-field="note"]'), true);
-    expect("the tiles count the devices without a place", !!root.querySelector("#installation .stiles.quiet .stile[data-in-miss=\"loc\"]"), true);
+    expect("a chip counts the devices without a place", /\d/.test(root.querySelector('#installation .fbar [data-in-miss="loc"] b')?.textContent ?? ""), true);
     root.querySelector('#installation [data-in-colgroup="upkeep|none"]').click();
     await settle();
     expect("and hidden at once", root.querySelector('#installation [data-in-field="installed"]'), null);
@@ -280,7 +276,7 @@ for (const lang of ["en", "de"]) {
     expect("the sender ID pool sits above the table", root.querySelector("#poolBox").getBoundingClientRect !== undefined && root.querySelector("#poolBox").compareDocumentPosition(root.querySelector("#instBody")) & Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING);
     expect("gateway senders show 0 to 127 folded", root.querySelectorAll("#installation .itable tbody tr").length > 5, true);
     expect("sender IDs are written with dashes", /^FF-00-11-[0-9A-F]{2}$/.test(root.querySelector("#installation .stable tbody tr td:nth-child(2)")?.childNodes[0]?.textContent ?? ""), true);
-    expect("a blocked sender ID says what to do before it is freed", !!root.querySelector("#installation .sblocked [data-in-free]") && !root.querySelector("#installation .stable [data-in-free]"), true);
+    expect("the blocked warning appears once (the pool card), the row menu frees one ID", root.querySelectorAll("#installation .pnote").length === 1 && !root.querySelector("#installation .sblocked") && !!root.querySelector("#installation .stable td.rmenu [data-in-free]"), true);
     const fn = root.querySelector("#installation select[data-in-sidfn]");
     expect("the function filter is one choice", fn.options.length > 1, true);
     expect("the sender table ends every row in the menu column", [...root.querySelectorAll("#installation .itable tbody tr")].every((r) => r.lastElementChild.matches("td.rmenu")), true);
@@ -303,10 +299,10 @@ for (const lang of ["en", "de"]) {
     await settle();
     root.querySelector('#installation [data-in-view="funk"]').click();
     await settle();
-    expect("the radio table lists devices and the entries by hand", root.querySelectorAll("#installation .itable tbody tr").length > 3, true);
-    expect("the radio table: every row ends in the menu column, the menus of the entries by hand sit there", [...root.querySelectorAll("#installation .itable tbody tr")].every((r) => r.lastElementChild.matches("td.rmenu")) && root.querySelectorAll("#installation .itable td.rmenu details.rowmenu").length >= 2, true);
+    expect("the radio table lists devices and the entries by hand", root.querySelectorAll("#installation .itable tbody tr:not(.grp)").length > 3, true);
+    expect("the radio table: every row ends in the menu column, the menus of the entries by hand sit there", [...root.querySelectorAll("#installation .itable tbody tr:not(.grp)")].every((r) => r.lastElementChild.matches("td.rmenu")) && root.querySelectorAll("#installation .itable td.rmenu details.rowmenu").length >= 2, true);
     expect("the entries by hand without a bus address are rows with a name to click", root.querySelectorAll('#installation [data-in-nameedit]').length, 2);
-    expect("the radio tiles count devices, entries written down, silent ones and repeater-only ones", root.querySelectorAll("#installation .tile").length, 4);
+    expect("the radio tiles count devices, entries written down, silent ones and repeater-only ones", root.querySelectorAll("#instBody .tile").length, 4);
     root.querySelector('#installation [data-in-funkcol="grp"]').click();
     await settle();
     const groupCell = root.querySelector('#installation [data-in-field="group"][data-in-key="sub6"]');
@@ -334,8 +330,8 @@ for (const lang of ["en", "de"]) {
     // the virtual view: what Home Assistant sends, what it follows, and the jump to the sender number
     root.querySelector('#installation [data-in-view="virt"]').click();
     await settle();
-    expect("the virtual view lists the two virtual devices", root.querySelectorAll("#installation .itable tbody tr").length, 2);
-    expect("the virtual table ends every row in the menu column", [...root.querySelectorAll("#installation .itable tbody tr")].every((r) => r.lastElementChild.matches("td.rmenu")), true);
+    expect("the virtual view lists the two virtual devices", root.querySelectorAll("#installation .itable tbody tr:not(.grp)").length, 2);
+    expect("the virtual table ends every row in the menu column", [...root.querySelectorAll("#installation .itable tbody tr:not(.grp)")].every((r) => r.lastElementChild.matches("td.rmenu")), true);
     expect("a virtual sensor names what it follows", root.querySelector("#installation .itable tbody").textContent.includes("binary_sensor.fenster_bad"), true);
     root.querySelector("#installation .itable [data-in-snd]").click();
     await settle();
@@ -344,9 +340,13 @@ for (const lang of ["en", "de"]) {
     await settle();
     root.querySelector('#installation [data-in-view="bus"]').click();
     await settle();
-    // the bus by its master: who is master, how Home Assistant reaches it, modules with their channels
+    // the bus by its master stands under the title of the cabinets
+    root.querySelector('#installation [data-in-tab="cabinets"]').click();
+    await settle();
     const busText = () => root.querySelector("#instBody").textContent;
     expect("the bus line names the master and the radio gateway as access", !!root.querySelector("#installation .bv-line [data-bv-go='module|m_fam']") && root.querySelector("#installation .bv-line").textContent.includes("FAM-USB Keller"), true);
+    root.querySelector('#installation [data-in-tab="devices"]').click();
+    await settle();
     // a way into a list is remembered: from the cabinets the list tab comes back to it
     root.querySelector('#installation [data-in-tab="cabinets"]').click();
     await settle();
@@ -751,7 +751,7 @@ for (const lang of ["en", "de"]) {
     expect("the time of a proof is short, the full time its tooltip", [...root.querySelectorAll("#installation .lrow .lstate .isub")].every((x) => x.title && !/\d{4}/.test(x.textContent)), true);
     expect("an entry by hand as sender leads to its row", !!root.querySelector('#installation .lrow [data-in-goto^="manual|"]'), true);
     expect("a link says where it comes from", root.querySelectorAll('#installation .lrow .lsrc[class*="src-"]').length, 4);
-    expect("one filter row: the two states that need work, no tiles", [...root.querySelectorAll("#installation .lfilter [data-in-linkfilter]")].map((b) => b.dataset.inLinkfilter).join() === "none,noanswer" && !root.querySelector("#installation .stile"), true);
+    expect("one filter row: the two states that need work, no tiles", [...root.querySelectorAll("#installation .lfilter [data-in-linkfilter]")].map((b) => b.dataset.inLinkfilter).join() === "all,none,noanswer" && !root.querySelector("#installation .stile"), true);
     const test = root.querySelector("#installation [data-in-linkstatus]");
     test.value = "untested";
     test.dispatchEvent(new Event("change", { bubbles: true }));
@@ -786,6 +786,19 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-linkview="matrix"]').click();
     await settle();
     expect("the matrix has a row per actuator", root.querySelectorAll("#installation table.matrix tbody tr").length, 4);
+    const linkSearch = async (text) => {
+      const field = root.querySelector('#installation input[type="search"]');
+      field.value = text;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      // the search redraws after a short pause
+      await new Promise((done) => setTimeout(done, 320));
+      await settle();
+    };
+    await linkSearch("FF-00-11-81");
+    expect("the matrix finds an actuator by the ID of a sender linked to it", root.querySelectorAll("#installation table.matrix tbody tr").length, 1);
+    await linkSearch("zzzz");
+    expect("the matrix says when nothing matches", !root.querySelector("#installation table.matrix") && !!root.querySelector("#installation .ul-matrix .none")?.textContent, true);
+    await linkSearch("");
     root.querySelector('#installation [data-in-tab="log"]').click();
     await settle();
     expect("log rows", root.querySelectorAll("#installation .log tbody tr:not(.logday)").length, 4);
@@ -1405,7 +1418,7 @@ for (const lang of ["en", "de"]) {
   // what the FAM14 read: one list of the devices on the bus, each unfolding to its channels and senders
   await check(`lang=${lang}&fam14`, async ({ root, fake, view, expect }) => {
     await view("installation");
-    root.querySelector('#installation [data-in-view="bus"]').click();
+    root.querySelector('#installation [data-in-tab="cabinets"]').click();
     await settle();
     root.querySelector('#installation [data-in-main="read"]').click();
     await settle();
@@ -1470,6 +1483,41 @@ for (const lang of ["en", "de"]) {
     dialog().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect("Esc closes the dialog", !dialog(), true);
+  });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // "next without ..." opens the first empty cell and puts the cursor there
+    await view("installation");
+    root.querySelector('#installation [data-in-tab="devices"]').click();
+    await settle();
+    for (const [miss, act, at] of [["loc", "next-open", ".place [data-in-focus]"], ["fuse", "next-fuse", 'input[data-in-field="fuse"], input[data-in-mfield="fuse"], input[data-in-sfield="fuse"]']]) {
+      root.querySelector(`#installation [data-in-miss="${miss}"]`).click();
+      await settle();
+      root.querySelector(`#installation [data-in-act="${act}"]`).click();
+      await settle();
+      expect(`${act} focuses an empty field`, !!panel.shadowRoot.activeElement?.matches(at) && !panel.shadowRoot.activeElement.value, true);
+      root.querySelector(`#installation [data-in-miss="${miss}"]`).click();
+      await settle();
+    }
+    // two gateways: the table starts where blocked IDs wait, the choice names how many
+    const first = panel._in.doc.gateways[0];
+    const clean = { ...first, pools: first.pools.map((p) => ({ ...p, senders: p.senders.filter((x) => x.device) })) };
+    const second = { ...first, entry_id: "gw2", title: "MGW Garage", pools: [...first.pools.map((p) => ({ ...p, id: "radio:gw2" })), { id: "bus:g", kind: "bus", start: "00-00-B0-01", end: "00-00-B0-10", senders: [{ id: "00-00-B0-02", device: null, ref: "x", profile: "central", state: "blocked" }] }] };
+    panel._in.doc.gateways = [clean, second];
+    panel._in.sidGw = "";
+    root.querySelector('#installation [data-in-tab="gwsenders"]').click();
+    await settle();
+    const select = () => root.querySelector("#installation [data-in-sidgw]");
+    expect("the sender IDs start on the gateway with blocked IDs", select().value, "gw2");
+    expect("the choice counts the blocked IDs of each pool", [...select().options].map((o) => `${o.value}:${/\(1 /.test(o.textContent)}`).join(), "gw1:false,gw2:true,bus:g:true");
+    select().value = "bus:g";
+    select().dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect("a bus pool has its own table", root.querySelector("#installation .stable tr.s-w .lead")?.textContent, "00-00-B0-02");
+    panel._pools = [...panel._pools, { ...panel._pools[0], id: "radio:gw2" }];
+    panel._pool = "radio:gw2";
+    panel._sidFollowPool();
+    await settle();
+    expect("the table follows the pool chosen at the map", select().value, "gw2");
   });
 }
 

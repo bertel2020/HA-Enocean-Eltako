@@ -53,6 +53,23 @@
 
 ### Geändert
 
+- **Einheitliches Layout für die sechs Reiter der Ansicht Anlage**
+  - Jeder Reiter hat eine Titelzeile mit einer Hauptaktion, einen Hinweisstreifen nur, wenn etwas zu
+    tun ist, eine Filterzeile und eine Tabellenkarte mit gleichem Kopf, gleichen Gruppenzeilen und
+    gleicher Fußzeile; geblättert wird erst ab 26 Zeilen, und am Handy stehen die weiteren Aktionen
+    im **⋮**-Menü
+  - **Schränke:** die Schränke sind Chips zum Ein- und Ausblenden, die Suche ist immer sichtbar; die
+    Buszeile steht unter dem Titel
+  - **Geräteliste:** Ansichten und fehlende Angaben sind Chips, eine neue Spalte nennt die Art, ein
+    Menü **Hinzufügen**; Funk- und virtuelle Geräte stehen in einer Tabelle, nach Gateway
+    gruppiert. Buszeile und Menü **Bus** sind unter **Schränke**
+  - **Taster & Sender:** **Bus lesen** ist die Hauptaktion
+  - **Verbindungen:** Quelle, Testergebnis und Sortierung sind Auswahllisten; die Matrix folgt Suche
+    und Filtern
+  - **Sender-IDs:** ein Gateway auf einmal, **Nächste freie kopieren** als Hauptaktion,
+    **Freigeben …** im Menü der gesperrten Zeile; die Pool-Karte bleibt wie bisher. Bus-Pools haben
+    eine eigene Tabelle, die Auswahl zählt die gesperrten IDs, Tabelle und Karte folgen einander
+  - **Protokoll:** der Zeitraum wird mit Chips gewählt
 - **BBV14 und Busleitung zwischen Reihen**
   - Eine durchgezogene Leitung zeigt, wohin der Bus aus einer Reihe weiterführt; das Schild darauf
     öffnet mit einem Klick die Auswahl (BBV14) oder die Länge (Busleitung)

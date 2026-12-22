@@ -511,48 +511,55 @@ in sechs Reitern: **Schränke**, **Geräteliste**, **Taster & Sender**, **Verbin
 **Protokoll**. Die Tabellen sind dieselben Zeilen wie im Ausdruck. Das **⋮**-Menü neben den Reitern
 aktualisiert, druckt, exportiert und importiert.
 
-Mit dokumentiertem Eltako-Bus und Schränken öffnet die Anlage mit **Schränke**. Über den Schränken
-und der Geräteliste steht der Bus in einer Zeile (Master, Einbauort, Basis-ID, Zugang aus Home
-Assistant) mit dem schwerwiegendsten Befund der Prüfungen und **Ansehen**, dazu zwei Menüs:
-**Hinzufügen** (**Gerät hinzufügen**, **Schrank anlegen**) und **Bus**
-(**Bus bearbeiten**, **Bus lesen**, **Alle Prüfungen**, **Schaltschrank drucken / PDF**).
-Jede Zeile der Geräteliste nennt ihre **Art** als
-Kennzeichen (Eltako-Bus, Funk Sensor, Funk Taster, Funk Aktor, Virtuell, Netzteil); ein Klick darauf
-öffnet die Ansicht dieser Art, und ein Gerät mit Sender-IDs aus dem Pool trägt **Sender 1, 2**, das
-in den Reiter Sender-IDs springt.
+Alle Reiter sind gleich aufgebaut: eine Titelzeile mit Unterzeile und höchstens einer
+Hauptaktion, ein Hinweisstreifen, wenn etwas zu tun ist, eine Filterzeile (Chips mit Zähler,
+Auswahllisten, rechts die Suche) und eine Tabellenkarte, bei mehr als 25 Zeilen seitenweise. Am
+Handy stehen die weiteren Aktionen des Reiters im **⋮**-Menü.
+
+Mit dokumentiertem Eltako-Bus und Schränken öffnet die Anlage mit **Schränke**. Unter dem Titel der
+Schränke steht der Bus in einer Zeile (Master, Einbauort, Basis-ID, Zugang aus Home Assistant; am
+Handy ohne die letzten beiden). Der schwerwiegendste Befund der Prüfungen steht mit **Ansehen** im
+Hinweisstreifen, auch in der Geräteliste. Die Titelzeile der Schränke hat **Anordnen** und das Menü
+**Bus** (**Bus bearbeiten**, **Bus lesen**, **Alle Prüfungen**, **Schaltschrank drucken / PDF**)
+sowie **Hinzufügen** (**Gerät hinzufügen**, **Schrank anlegen**). Die Geräteliste hat dasselbe
+**Hinzufügen**, dort auch mit **Gerät dokumentieren**. Jede Zeile der Geräteliste nennt ihre **Art**
+als Kennzeichen (Eltako-Bus, Funk Sensor, Funk Taster, Funk Aktor, Virtuell, Netzteil); ein Klick
+darauf öffnet die Ansicht dieser Art, und ein Gerät mit Sender-IDs aus dem Pool trägt **Sender 1,
+2**, das in den Reiter Sender-IDs springt.
 
 **Schränke** hat einen Umschalter zwischen drei Blicken, **Einbau**, **Adressen** und **Netzteile** (am
-Handy eine Auswahlliste; Suche, Schrankauswahl, **Zustand zeigen** und **Anordnen** liegen dort
-hinter Knöpfen):
+Handy liegt **Anordnen** im **⋮**-Menü):
 
-- **Einbau** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich im
-  Menü **Schränke** ausblenden. Zwischen zwei Schränken zeigt ein Kabelstück, wie der Bus hinüberkommt (etwa FBA14 und
-  Länge); ein Tipp darauf ändert die Verbindung. Zwei **FBA14** koppelst du am Gerät: **Gegenstück** und **Leitungslänge** gelten dann für
-  beide Enden, und in der Schrankansicht
-  verbindet sie das Kabelstück zwischen den Schränken (liegen sie nicht direkt untereinander, eine Linie). Die **Suche** hebt Geräte nach Name, Typ, Ort, ID oder Adresse hervor, auch mit Treffern in
-  ausgeblendeten Schränken; **Zustand zeigen** bringt den Zustand der Kanäle auf die Module, wobei
-  Form und Farbe ihn unterscheiden; Kanäle, deren Gerät noch keinen Zustand hat, bleiben abgeblendet. Bearbeitet wird in einem Fenster: **Schrank bearbeiten** an der Überschrift (Name, Notiz,
-  Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,
-  Reihenfolge) und **Ändern** bei **Bus weiter** oder das Kabelstück zwischen zwei Schränken.
-  Auf den oberen Klemmen liegen die Busverbinder: Steckbrücken, Trennbrücke TB14 (**+12V**) und
-  Abschlusswiderstand (**Ω**), einer davon links am FAM14, am Busanfang. Ein Doppelklick (Doppeltipp, Enter) auf eine Brücke wählt
+- **Einbau** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich mit
+  seinem Chip in der Filterzeile ausblenden (**Alle** zeigt wieder alle). Zwischen zwei Schränken
+  zeigt ein Kabelstück, wie der Bus hinüberkommt (etwa FBA14 und Länge); ein Tipp darauf ändert die
+  Verbindung. Zwei **FBA14** koppelst du am Gerät: **Gegenstück** und **Leitungslänge** gelten dann
+  für beide Enden, und in der Schrankansicht verbindet sie das Kabelstück zwischen den Schränken
+  (liegen sie nicht direkt untereinander, eine Linie). Die **Suche** hebt Geräte nach Name, Typ,
+  Ort, ID oder Adresse hervor, auch mit Treffern in ausgeblendeten Schränken; **Zustand zeigen**
+  bringt den Zustand der Kanäle auf die Module, wobei Form und Farbe ihn unterscheiden; Kanäle,
+  deren Gerät noch keinen Zustand hat, bleiben abgeblendet. Bearbeitet wird in einem Fenster:
+  **Schrank bearbeiten** an der Überschrift (Name, Notiz, Reihenfolge, die zugleich die
+  Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite, Reihenfolge) und **Ändern** bei
+  **Bus weiter** oder das Kabelstück zwischen zwei Schränken. Auf den oberen Klemmen liegen die
+  Busverbinder: Steckbrücken, Trennbrücke TB14 (**+12V**) und Abschlusswiderstand (**Ω**), einer
+  davon links am FAM14, am Busanfang. Ein Doppelklick (Doppeltipp, Enter) auf eine Brücke wählt
   Steckbrücke, TB14 oder keine Verbindung, am Reihenende Abschlusswiderstand, BBV14 45 oder 100 cm,
   Busleitung oder nichts, am Busanfang, ob dort der Widerstand sitzt; die Auswahl öffnet sich als
-  Dialog.
-  Führt der Bus in die nächste Reihe weiter, ist die Leitung dorthin gezeichnet. Ein Klick auf ihr
-  Schild öffnet die **Busverbindung**: Typ (BBV14 45 cm oder 100 cm, Busleitung, keine), Von und
-  Nach (Schrank, Reihe, Gerät) und die Länge. Derselbe Dialog öffnet sich am Reihenende und im
+  Dialog. Führt der Bus in die nächste Reihe weiter, ist die Leitung dorthin gezeichnet. Ein Klick
+  auf ihr Schild öffnet die **Busverbindung**: Typ (BBV14 45 cm oder 100 cm, Busleitung, keine), Von
+  und Nach (Schrank, Reihe, Gerät) und die Länge. Derselbe Dialog öffnet sich am Reihenende und im
   Dialog des letzten Geräts einer Reihe. Zwei FBA14 an den Enden einer Busleitung werden dabei
-  gekoppelt; die Leitung geht unten von ihnen ab.
-  Der Dialog eines Geräts fragt zuerst die **Art**, dann einen Typ dieser Art, dann den Namen; Breite,
-  Adressen, Kanäle und Leistung folgen daraus. Geräte ohne Bus (LS-Schalter, FI, Schütz …) haben eine
-  Typliste mit üblicher Breite. Ein neues Gerät hat keinen Einbauort, bis du eine Reihe wählst: dann
-  bekommt es den nächsten freien Platz, und Reihen ohne Platz sind ausgegraut.
-  **Verbindung nach rechts** sagt, wie es am nächsten Gerät hängt. Der Dialog eines Kanals ändert
-  dessen Gerät, Name und Rückmelde-ID.
+  gekoppelt; die Leitung geht unten von ihnen ab. Der Dialog eines Geräts fragt zuerst die **Art**,
+  dann einen Typ dieser Art, dann den Namen; Breite, Adressen, Kanäle und Leistung folgen daraus.
+  Geräte ohne Bus (LS-Schalter, FI, Schütz …) haben eine Typliste mit üblicher Breite. Ein neues
+  Gerät hat keinen Einbauort, bis du eine Reihe wählst: dann bekommt es den nächsten freien Platz,
+  und Reihen ohne Platz sind ausgegraut. **Verbindung nach rechts** sagt, wie es am nächsten Gerät
+  hängt. Der Dialog eines Kanals ändert dessen Gerät, Name und Rückmelde-ID.
 - **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
 
-**Bus → Bus lesen** kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem
+**Bus → Bus lesen** (Reiter Schränke, am Handy im **⋮**-Menü) kann mithören: Es hört auf Antworten
+und vergleicht sie mit der Dokumentation; mit einem
   FAM14-Gateway kann es auch [die Geräteliste aus ihm lesen](#den-bus-über-den-fam14-lesen).
 
 Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **Bus**, **Funk** und **Virtuell**:
@@ -561,10 +568,11 @@ Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **B
   Reihe, Platz), Stromkreis, Sicherung, Einbaudatum, Revision (der Datumscode, denn er bestimmt die
   Lernfunktion), Versorgung (Netz, Batterietyp) und eine Notiz. Die Spalten zeigst du über das
   Menü **Spalten** in Gruppen (Ort und Sicherung, Bus, Wartung); die Tabelle aller Arten zeigt nur Spalten, die jede Art hat, die übrigen (Bus-Adresse, Versorgung, Revision, Gehört zu) erscheinen, sobald du oben eine Art wählst. Die Art-Chips und die
-  Filter **Fehlt: Ort** und **Fehlt: Sicherung** (mit Zähler) grenzen die Zeilen ein, **Gruppieren**
-  ordnet sie nach Bereich oder Ort (der Schrank), und **Nächstes ohne Ort** setzt den Cursor ins
-  erste Feld, das noch leer ist. Der Fortschritt zählt Geräte, Netzteile und von Hand notierte
-  Einträge, aber keine virtuellen Geräte: für sie gibt es keinen Ort. Mit markierten Zeilen setzt
+  Filter **ohne Ort** und **ohne Sicherung** (mit Zähler) grenzen die Zeilen ein, **Gruppieren**
+  ordnet sie nach Bereich oder Ort (der Schrank), und **Nächstes ohne Ort** (oder
+  **ohne Sicherung**) im Hinweisstreifen setzt den Cursor ins erste Feld, das noch leer ist. Die
+  Zähler umfassen Geräte, Netzteile und von Hand notierte Einträge, aber keine virtuellen Geräte:
+  für sie gibt es keinen Ort. Mit markierten Zeilen setzt
   du ein Feld für alle auf einmal, oder du **fügst aus einer Tabellenkalkulation ein**: eine
   Kopfzeile, eine Spalte Adresse und Spalten, die wie die Felder heißen; leere Zellen ändern
   nichts, und **Tabelle kopieren** liefert dasselbe Layout zum Bearbeiten und Zurückfügen.
@@ -578,10 +586,10 @@ Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **B
   Punkt mit der Zeit des letzten Telegramms: grün innerhalb eines Tages, gelb innerhalb einer
   Woche, danach rot; dazu die Stärke und „nur über Repeater“. Die Verbindung zeigt, was ein
   Taster oder Sensor steuert und was einen Aktor steuert, jeder Name ein Sprung zum Gerät.
-  **Gerät dokumentieren** legt in einem Dialog einen Eintrag von Hand an (Name, ID, Art, Funktion): ein direkt
-  eingelernter Taster oder ein Gerät eines anderen Systems. Er trägt das Kennzeichen **nur
-  dokumentiert**, steht auch unter **Alle** und hat Ort und Versorgung wie ein Gerät; Home
-  Assistant legt nichts an und lernt nichts ein.
+  **Hinzufügen → Gerät dokumentieren** legt in einem Dialog einen Eintrag von Hand an (Name, ID,
+  Art, Funktion): ein direkt eingelernter Taster oder ein Gerät eines anderen Systems. Er trägt das
+  Kennzeichen **nur dokumentiert**, steht auch unter **Alle** und hat Ort und Versorgung wie ein
+  Gerät; Home Assistant legt nichts an und lernt nichts ein.
 - **Virtuell** zeigt, was Home Assistant sendet: Pool-Nummer, Sender-ID, die Entitäten, denen ein
   virtuelles Gerät folgt, und die Aktoren, in die es laut Notiz eingelernt ist. Bei einem Gateway
   mit anderer Basis-ID muss jeder dieser Sender neu eingelernt werden.
@@ -590,33 +598,38 @@ Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **B
 Funksender, Sender am Bus (00-00-…) und die eigenen Sender-IDs von Home Assistant. Jede Zeile hat die
 ID, Name und Raum, die Art, was der Sender schaltet und woher das bekannt ist: **HA** (eine Sender-ID
 von Home Assistant), **notiert** (in der Dokumentation) oder **FAM14** (aus dem Speicher des Aktors
-gelesen, siehe **Bus lesen**). Kacheln filtern nach Art und **ohne Namen**; die Liste ist nach Raum oder
-Art gruppiert und nach Name, Raum, ID oder Aktor durchsuchbar. Ein Klick auf eine Zeile öffnet sie als
-Dialog mit den Kanälen, die sie schaltet, und deren Funktion; ein Sender, den Home Assistant nicht hält,
-bekommt dort Name und Raum. Jeder Sender außer den eigenen von Home Assistant nimmt dort eine
-**Notiz** auf, etwa den Einbauort (bei einem Gerät in Home Assistant ist es die Gerätenotiz). Sie stehen im Eintrag dieser ID unter **Geräteliste → Funk** (wie bei
-**Gerät dokumentieren**); **Telegramme dieses Senders** filtert die Telegrammliste auf ihn.
+gelesen, siehe **Bus lesen**). Chips
+filtern nach Art und **ohne Namen**, die Hauptaktion **Bus lesen** öffnet das Auslesen; die Liste
+ist nach Raum oder Art gruppiert und nach Name, Raum, ID oder Aktor durchsuchbar. Ein Klick auf eine
+Zeile öffnet sie als Dialog mit den Kanälen, die sie schaltet, und deren Funktion; ein Sender, den
+Home Assistant nicht hält, bekommt dort Name und Raum. Jeder Sender außer den eigenen von Home
+Assistant nimmt dort eine **Notiz** auf, etwa den Einbauort (bei einem Gerät in Home Assistant ist
+es die Gerätenotiz). Sie stehen im Eintrag dieser ID unter **Geräteliste → Funk** (wie bei **Gerät
+dokumentieren**); **Telegramme dieses Senders** filtert die Telegrammliste auf ihn.
 
-**Sender-IDs** ist die Tabelle der Gateway-Sender: eine Zeile je Sender (nicht je Gerät; ein Gerät
-kann mehrere halten), Nummer 0 bis 127, die Gateway-ID selbst als Nummer 0, freie Nummern
-zusammengefasst, blockierte IDs zuerst, dazu der Sender-ID-Pool darüber. Über der Tabelle stehen die
-nächste freie ID, die Filter **In Gebrauch**, **Gesperrt** und **Frei**, die Funktion und zu jeder
-gesperrten ID, was vor **Freigeben …** zu tun ist. Die Gerätenamen
-springen zum Gerät. **Verbindungen** zeigt, wer in welchen Aktor eingelernt ist, als Karte je
-Aktor oder als Matrix (je Sender: **Taster & Sender**). Jede Verbindung nennt das andere Ende, die Rolle (etwa linke
-oder rechte Wippe) und woher sie kommt: **vergeben** (ein Sender, den Home Assistant für den
-Aktor hält, mit dem Zeitpunkt seines Einlernens und dem Ergebnis des letzten Sendertests),
-**angegeben** (der Wandschalter aus den Optionen des Geräts) oder **eingetragen** (von dir
-notiert: ein direkt eingelernter Taster, ein Aktor eines anderen Systems; nur diese lassen sich
-hier entfernen). Jede Verbindung hat ein Feld für ihre Lernposition. Ein Aktor ohne Verbindung
-ist markiert. Die Filterzeile zeigt die ohne Verbindung oder ohne Antwort und lässt Quelle,
-Testergebnis und Sortierung wählen. **Sender testen** startet den Sendertest von der Karte eines Aktors, **+ Verbindung**
-und **+ Aktor** notieren in einem Dialog eine Verbindung (ebenso ein **+** in der Matrix), und eine
-Wandtaster-ID ohne Gerät bekommt **Als Gerät notieren**. Was ein Aktor wirklich gelernt hat,
-steckt im Aktor; bekannt ist es nur, wo er über einen FAM14 gelesen wurde (**Bus lesen**). Eine nie
-getestete Verbindung heißt „nicht getestet“. **Protokoll** listet, was passiert ist: Geräte hinzugefügt
-oder entfernt, Sender vergeben oder entfernt, Einlernen, Sendertests und Importe, wählbar nach
-Zeitraum und Ereignis. Drucken, die Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **⋮** des Reiters.
+**Sender-IDs** ist die Tabelle der Gateway-Sender (bei mehreren Gateways wählt **Gateway** eines
+aus; **Nächste freie kopieren** ist die Hauptaktion): eine Zeile je Sender (nicht je Gerät; ein
+Gerät kann mehrere halten), Nummer 0 bis 127, die Gateway-ID selbst als Nummer 0, freie Nummern
+zusammengefasst, blockierte IDs zuerst, dazu der Sender-ID-Pool darüber. Die Unterzeile nennt die
+nächste freie ID, die Filter sind **Alle**, **In Gebrauch**, **Gesperrt**, **Frei** und die
+Funktion; eine gesperrte ID gibt **Freigeben …** im **⋮**-Menü ihrer Zeile frei. Die Gerätenamen
+springen zum Gerät. Auch jeder Bus-Pool ist unter **Gateway** wählbar; die Auswahl nennt die Zahl
+der gesperrten IDs, und Tabelle und Pool-Karte zeigen immer denselben Pool. **Verbindungen** zeigt,
+wer in welchen Aktor eingelernt ist, als Karte je Aktor oder als Matrix (je Sender: **Taster &
+Sender**). Jede Verbindung nennt das andere Ende, die Rolle (etwa linke oder rechte Wippe) und woher
+sie kommt: **vergeben** (ein Sender, den Home Assistant für den Aktor hält, mit dem Zeitpunkt seines
+Einlernens und dem Ergebnis des letzten Sendertests), **angegeben** (der Wandschalter aus den
+Optionen des Geräts) oder **eingetragen** (von dir notiert: ein direkt eingelernter Taster, ein
+Aktor eines anderen Systems; nur diese lassen sich hier entfernen). Jede Verbindung hat ein Feld für
+ihre Lernposition. Ein Aktor ohne Verbindung ist markiert. Die Filterzeile zeigt die ohne Verbindung
+oder ohne Antwort und lässt Quelle, Testergebnis und Sortierung wählen. **Sender testen** startet
+den Sendertest von der Karte eines Aktors, **+ Verbindung** und **+ Aktor** notieren in einem Dialog
+eine Verbindung (ebenso ein **+** in der Matrix), und eine Wandtaster-ID ohne Gerät bekommt **Als
+Gerät notieren**. Was ein Aktor wirklich gelernt hat, steckt im Aktor; bekannt ist es nur, wo er
+über einen FAM14 gelesen wurde (**Bus lesen**). Eine nie getestete Verbindung heißt „nicht
+getestet“. **Protokoll** listet, was passiert ist: Geräte hinzugefügt oder entfernt, Sender vergeben
+oder entfernt, Einlernen, Sendertests und Importe, wählbar nach Zeitraum und Ereignis. Drucken, die
+Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **⋮** des Reiters.
 
 **Ausgaben:** Die Knöpfe des Reiters Anlage (und das ⋮-Menü der Geräteansicht) liefern:
 
@@ -739,11 +752,11 @@ gesperrt, anderweitig belegt; die Legende darunter nennt die Farben). Der Toolti
 Gerät, ein Klick springt zur Zeile in der Tabelle darunter. Funkgateways vergeben Basis-ID + 1…127.
 
 Nach dem Löschen eines Geräts bleibt seine ID **gesperrt**, bis sie aus allen Aktoren abgelernt
-ist. Gesperrte IDs stehen in der Tabelle zuerst, der Reiter zeigt, wie viele warten. **Freigeben …** über der Tabelle
-gibt eine nach einer Rückfrage frei, sobald der Aktor sie verlernt hat (Auslernen). **Alle
-freigeben** über der Karte gibt jede gesperrte ID des Pools frei, ebenfalls nach einer Rückfrage.
-Nur tun, wenn jeder Aktor sie verlernt
-hat: Ein neues Gerät mit einer solchen ID würde den alten Aktor sonst mitsteuern.
+ist. Gesperrte IDs stehen in der Tabelle zuerst, der Reiter zeigt, wie viele warten. **Freigeben …**
+im **⋮**-Menü ihrer Zeile gibt eine nach einer Rückfrage frei, sobald der Aktor sie verlernt hat
+(Auslernen). **Alle freigeben** über der Karte gibt jede gesperrte ID des Pools frei, ebenfalls nach
+einer Rückfrage. Nur tun, wenn jeder Aktor sie verlernt hat: Ein neues Gerät mit einer solchen ID
+würde den alten Aktor sonst mitsteuern.
 
 ## Gateway-Einstellungen und Reparaturen
 
