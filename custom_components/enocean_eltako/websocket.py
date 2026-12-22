@@ -1643,7 +1643,7 @@ LISTEN_PROGRESS = 5  # seconds between progress events
         vol.Required("type"): "enocean_eltako/installation/listen",
         vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
         vol.Required("seconds"): vol.All(int, vol.Range(min=0, max=MAX_LISTEN)),
-        # experimental: the panel asks for an explicit yes before it reads the bus
+        # the panel asks for an explicit yes before it reads the bus
         vol.Required("opt_in"): True,
     }
 )
@@ -1652,7 +1652,7 @@ LISTEN_PROGRESS = 5  # seconds between progress events
 async def ws_installation_listen(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Read the bus on demand, only by listening (experimental, not checked with a FAM14).
+    """Read the bus on demand, only by listening.
 
     Nothing is sent: the FAM14 itself queries the confirmation telegrams of the actuators and
     sends them with its base ID plus the device address. The session takes what the gateways of
@@ -1718,7 +1718,7 @@ async def ws_installation_listen(
     {
         vol.Required("type"): "enocean_eltako/installation/read_fam14",
         vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
-        # experimental: the panel asks for an explicit yes before it locks the bus
+        # the panel asks for an explicit yes before it locks the bus
         vol.Required("opt_in"): True,
         # also what is taught into the actuators: the bus stays locked far longer
         vol.Optional("senders", default=False): bool,
@@ -1729,9 +1729,9 @@ async def ws_installation_listen(
 async def ws_installation_read_fam14(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Base ID and device list, asked from the FAM14 over its USB port (experimental, not
-    checked with a FAM14). The bus is locked meanwhile and nothing is sent to it. Events
-    "progress", then "done" or "failed"; unsubscribing cancels and unlocks the bus."""
+    """Base ID and device list, asked from the FAM14 over its USB port. The bus is locked
+    meanwhile and nothing is sent to it. Events "progress", then "done" or "failed";
+    unsubscribing cancels and unlocks the bus."""
     installation = await async_get_installation(hass)
     entry_id = installation.fam14_gateways().get(msg["bus_id"])
     entry = hass.config_entries.async_get_entry(entry_id) if entry_id else None

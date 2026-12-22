@@ -216,7 +216,7 @@ export const sendersView = {
       const toggle = `<button class="chip" data-bv-uall>${esc(all ? F.collapseAll : F.expandAll)}</button>`;
       toolbar = `${tiles}${skipped}<div class="bv-bar"><button class="chip text" data-in-jump="senders">${esc(F.allSenders)}</button><span class="bv-grow"></span><input type="search" class="bv-sfind" data-bv-famfind value="${esc(state.famFind)}" placeholder="${esc(F.find)}" aria-label="${esc(F.find)}">${toggle}</div>`;
     }
-    const body = this._bvByDevice(v, devices, running, docOf);
+    const body = this._bvByDevice(v, devices, running, docOf, this._bvFamMaster(v, seen));
     return `<div class="bv-box" data-bv-overview><div class="bv-bar"><b>${esc(F.devicesHead)}</b>${partial}</div>${toolbar}
       ${body}<p class="isub" data-bv-fnone hidden style="margin:0">${esc(F.noneFound)}</p></div>`;
   },
@@ -227,7 +227,18 @@ export const sendersView = {
     return this._in.bus.famOpen[x.d.address] ?? attention;
   },
 
-  _bvByDevice(v, devices, running, docOf) {
+  // the FAM14 itself: the reading lists the devices behind it, so it gets a row of its own
+  _bvFamMaster(v, seen) {
+    if (!seen.version) return "";
+    const F = this._t.inst.busv.fam;
+    const B = this._t.inst.busv;
+    const m = v.byId.get(v.bus.master);
+    const as = m ? this._bvL("module", m.id, esc(m.name || m.type)) : "";
+    const find = ["fam14", m?.name].join(" ").toLowerCase();
+    return `<div class="bv-udev" data-bv-fgroup data-bv-fmaster><div class="bv-urow" data-bv-find-text="${esc(find)}"><span class="bv-uaddr mono">–</span><span class="bv-utype"><b>FAM14</b></span><span class="bv-uver isub">${esc(seen.version)}</span><span class="bv-udoc">${as}</span><span class="bv-ustate"><span class="tag">${esc(B.roles.master)}</span></span><span class="bv-utog"></span></div></div>`;
+  },
+
+  _bvByDevice(v, devices, running, docOf, master) {
     const F = this._t.inst.busv.fam;
     const B = this._t.inst.busv;
     const chevron = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 5.6 7.2 7l5 5-5 5 1.4 1.4L15 12z"/></svg>`;
@@ -258,7 +269,7 @@ export const sendersView = {
       ? `<div class="bv-legend isub"><span><span class="bv-s ha"></span>${esc(F.legendHa)}</span><span><span class="bv-s"></span>${esc(F.legendOther)}</span><span><span class="bv-s miss"></span>${esc(F.legendMiss)}</span></div>`
       : "";
     const cols = `<div class="bv-ucols" aria-hidden="true"><span>${esc(B.cols.address)}</span><span>${esc(F.type)}</span><span class="bv-uver">${esc(F.version)}</span><span>${esc(B.documentedAs)}</span><span class="bv-ustate">${esc(F.senderHead)}</span><span></span></div>`;
-    return `${legend}<div class="bv-ulist">${cols}${list || `<p class="isub" style="margin:0;padding:10px 12px">${esc(F.none)}</p>`}</div>`;
+    return `${legend}<div class="bv-ulist">${cols}${master}${list || `<p class="isub" style="margin:0;padding:10px 12px">${esc(F.none)}</p>`}</div>`;
   },
 
   _bvTakeDoc(res) {

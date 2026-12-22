@@ -558,6 +558,9 @@ async def test_what_was_read_is_matched_kept_and_documented(
     memory = (await async_get_config_entry_diagnostics(hass, e_fam))["bus_memory"][bus_id]
     assert memory["7"]["rows"] == {"7": "0000990105030100"}
     assert memory["1"]["rows"] == {"8": "0000173B05030100"}
+    # the FAM14's own rows: where its feedback list may be found
+    assert (memory["255"]["model"], memory["255"]["complete"]) == ("FAM14", True)
+    assert memory["255"]["rows"] == {"1": "FF9A1C8000000000"}
 
     # a gateway commands this bus when a device of it answers with one of the bus's IDs
     assert installation.commands_bus(e_fgw, bus_id, "FF-9A-1C-80")

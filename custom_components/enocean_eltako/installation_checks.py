@@ -330,8 +330,8 @@ def run_checks(
 def _observed_checks(
     data: dict[str, Any], bus: dict[str, Any], seen: dict[str, Any]
 ) -> list[dict[str, Any]]:
-    """Heard on the bus versus documented. Experimental: the reading rests on Eltako's
-    description of the confirmation telegrams, not on a test with a FAM14 (assumed=True)."""
+    """Heard on the bus versus documented. The reading rests on Eltako's description of the
+    confirmation telegrams."""
     items: list[dict[str, Any]] = []
     documented: dict[int, list[tuple[dict[str, Any], int]]] = {}
     for module in (m for m in data["modules"] if m["bus"] == bus["id"]):

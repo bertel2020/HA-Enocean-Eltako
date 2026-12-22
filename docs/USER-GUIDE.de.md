@@ -133,7 +133,7 @@ FGW14-USB. Aktoren am Bus (FSR14, FUD14, ...) sind Geräte dieses Gateways.
 
 #### Den Bus über den FAM14 lesen
 
-Experimentell, nicht mit einem FAM14 geprüft. Home Assistant fragt den FAM14 nach seiner Basis-ID
+Home Assistant fragt den FAM14 nach seiner Basis-ID
 und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 
 1. Den Mini-USB-Port des FAM14 mit Home Assistant verbinden und das Gateway **Eltako FAM14**
@@ -169,6 +169,10 @@ Home-Assistant-Gerät stehen darunter in einer eigenen Liste (nicht in der Matri
 **Dokumentieren** schreibt die gelesenen Sender an die Geräte der Dokumentation. Sie stehen dann
 beim Gerät unter **Im Aktor eingelernt** und im Ausdruck. Ein neues Lesen ändert sie erst, wenn du
 wieder dokumentierst; eine unvollständige Liste ersetzt dabei keine vollständige.
+
+**Speicher des FAM14.** Mit demselben Häkchen liest Home Assistant auch alle Speicherzeilen des
+FAM14, nur lesend. Ausgewertet werden sie noch nicht: Sie stehen bis zum nächsten Neustart in der
+Diagnose des Gateways (`bus_memory`, Adresse 255) und sollen helfen, die Rückmeldeliste zu finden.
 
 Mit den Sendern ist der Bus deutlich länger gesperrt (bei einem großen Bus einige Minuten). Befehle,
 die länger als 30 Sekunden zurückgehalten wurden, werden nicht mehr gesendet (mit einer Warnung im
@@ -529,7 +533,7 @@ hinter Knöpfen):
   Reihenfolge) und **Ändern** bei **Bus weiter**.
 - **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
 
-**Bus → Bus lesen** (experimentell) kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem
+**Bus → Bus lesen** kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem
   FAM14-Gateway kann es auch [die Geräteliste aus ihm lesen](#den-bus-über-den-fam14-lesen).
 
 Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **Bus**, **Funk** und **Virtuell**:
@@ -926,7 +930,7 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 
 ## Bekannte Einschränkungen
 
-- **Bus-Speicher:** Aus dem FAM14 werden nur Basis-ID, Geräteliste und auf Wunsch die eingelernten Sender gelesen (experimentell).
+- **Bus-Speicher:** Aus dem FAM14 werden nur Basis-ID, Geräteliste und auf Wunsch die eingelernten Sender gelesen.
   Geschrieben wird nichts (Aktor-Konfiguration).
 - **Netzwerk-Gateways bedienen eine Verbindung:** Das PioTek MGW-ETH nimmt weitere
   Verbindungen an, antwortet ihnen aber nicht; eine hängende Verbindung bleibt, bis das Gateway

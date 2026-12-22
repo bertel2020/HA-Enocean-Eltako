@@ -35,6 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 FAM_ADDRESS = 255
 LAST_ADDRESS = 126
 BASE_ID_ROW = 1
+FAM_MISSES = 3  # rows of the FAM14 in a row without an answer before giving up on the rest
 
 LOCK_ATTEMPTS = 20  # not counting those during which the FAM14 is seen scanning the bus
 UNLOCK_ATTEMPTS = 5
@@ -189,6 +190,10 @@ class Inventory:
     # by device address: row -> the bytes of every row read that is not empty, also the rows
     # before the first sender row (for diagnostics: the layouts are not confirmed)
     memory: Mapping[int, Mapping[int, bytes]] = field(default_factory=dict)
+    # the FAM14's own rows that are not empty, read with the senders (for diagnostics only:
+    # where it keeps its feedback list is not known)
+    fam_memory: Mapping[int, bytes] = field(default_factory=dict)
+    fam_complete: bool = True  # False: rows of the FAM14 were not answered
 
 
 def _request(org: int, address: int, payload: bytes = bytes(8)) -> bytes:
@@ -334,6 +339,32 @@ async def _read_senders(
     return tuple(senders), memory, True
 
 
+async def _read_fam_memory(request: Request, rows: int) -> tuple[dict[int, bytes], bool]:
+    """(the FAM14's memory rows that are not empty, whether every row was answered)."""
+    memory: dict[int, bytes] = {}
+    complete = True
+    missed = 0
+    for row in range(min(rows, 0xFF) + 1):
+
+        def match(frame: esp2.Esp2Frame, row: int = row) -> bool:
+            return (
+                frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_MEMORY and frame.status == row
+            )
+
+        answer = await _ask(request, memory_request(FAM_ADDRESS, row), match)
+        if answer is None:
+            complete = False
+            missed += 1
+            if missed == FAM_MISSES:  # the bus stays locked meanwhile
+                break
+            continue
+        missed = 0
+        value = _payload(answer)
+        if any(value):
+            memory[row] = bytes(value)
+    return memory, complete
+
+
 async def read_bus(
     request: Request,
     *,
@@ -344,8 +375,9 @@ async def read_bus(
     sender_progress: SenderProgress | None = None,
 ) -> Inventory:
     """Lock the bus, read the base ID and the device list (with_senders: also what is taught
-    into the actuators, which takes far longer), and unlock it again (also on errors and on
-    cancellation). No radio command is executed while the bus is locked."""
+    into the actuators and every memory row of the FAM14, which takes far longer), and unlock it
+    again (also on errors and on cancellation). No radio command is executed while the bus is
+    locked."""
     try:
         await _lock(request)
 
@@ -377,6 +409,9 @@ async def read_bus(
         found_all = Inventory(int.from_bytes(_payload(row)[:4], "big"), fam, tuple(devices), silent)
         if not with_senders:
             return found_all
+        if fam is not None:
+            own, complete = await _read_fam_memory(request, fam.memory_rows)
+            found_all = replace(found_all, fam_memory=own, fam_complete=complete)
         if on_devices is not None:
             on_devices(found_all)  # kept also when reading the senders is stopped or fails
         readable = [(d, _SENDER_ROWS[d.model[1]]) for d in devices if d.reads_senders]

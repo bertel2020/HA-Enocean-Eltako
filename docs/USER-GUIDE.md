@@ -125,7 +125,7 @@ FGW14-USB. Actuators on the bus (FSR14, FUD14, ...) are devices of that gateway.
 
 #### Reading the bus through the FAM14
 
-Experimental, not checked with a FAM14. Home Assistant asks the FAM14 for its base ID and the
+Home Assistant asks the FAM14 for its base ID and the
 devices on the bus (address, number of channels, type, version).
 
 1. Connect the mini USB port of the FAM14 to Home Assistant and add the gateway **Eltako FAM14**.
@@ -161,6 +161,10 @@ Assistant device are listed below on their own (not in the matrix).
 **Documenting** writes the senders read to the devices of the documentation. They are then listed
 with the device under **Taught into the actuator** and in the printout. A new reading changes them
 only when you document again; an incomplete list never replaces a complete one.
+
+**Memory of the FAM14.** With the same box, Home Assistant also reads every memory row of the
+FAM14, read only. They are not evaluated yet: until the next restart they are in the diagnostics of
+the gateway (`bus_memory`, address 255), to help find the feedback list.
 
 With the senders the bus stays locked much longer (some minutes on a large bus). Commands held back
 for more than 30 seconds are not sent any more (with a warning in the log); younger ones follow after
@@ -501,7 +505,7 @@ sit behind buttons):
   bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues**.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,
 
-**Bus → Read the bus** (experimental) listens for answers and compares them with the documentation; with a
+**Bus → Read the bus** listens for answers and compares them with the documentation; with a
 FAM14 gateway it can also [read the device list from it](#reading-the-bus-through-the-fam14).
 
 **Device list** has a switch between four views, **All**, **Bus**, **Radio** and **Virtual**:
@@ -868,7 +872,7 @@ second Home Assistant (a test system, for example).
 
 ## Known limitations
 
-- **Bus memory:** only the base ID, the device list and, when asked, the taught-in senders are read from the FAM14 (experimental).
+- **Bus memory:** only the base ID, the device list and, when asked, the taught-in senders are read from the FAM14.
   Nothing is written (actuator configuration).
 - **Network gateways serve one connection:** the PioTek MGW-ETH accepts further connections
   but does not answer them; a stuck connection stays until the gateway is restarted. HA then

@@ -1328,9 +1328,13 @@ export const busView = {
         : c.unused || info.hand ? "" : `<button class="chip small" data-open-integration="${esc(c.entry_id || access)}">${esc(B.setUpCh)}</button>`;
       return `<div class="bv-chline"><button class="bv-chrow" data-bv-go="channel|${esc(m.id)}:${c.n}"><span class="no">${a ?? "–"}</span><span><span class="nm">${esc(B.channelShort(c.n))} · ${esc(info.name)}</span><div class="isub">${esc(sub)}</div></span></button>${act}</div>`;
     }).join("");
+    // what the last reading through the FAM14 says about this device (the FAM14 itself included)
+    const seen = this._in.doc.installation_fam14?.[m.bus];
+    const read = role === "master" ? seen : seen?.devices.find((d) => d.module === m.id && d.address === m.first_address);
+    const version = read?.version ? `<dt>${esc(B.fam.version)}</dt><dd>${esc(read.version)} <span class="isub">${esc([read.code, B.fam.readAgo(this._t.ago(Math.max(0, Math.round(this._now() / 1000 - seen.time))))].filter(Boolean).join(" · "))}</span></dd>` : "";
     const kv = isNew ? "" : `<dl class="bv-kv">
       <dt>${esc(B.place)}</dt><dd>${found ? `${this._bvL("cabinet", found.cab.id, esc(found.cab.name))} · ${this._bvL("row", found.row.id, esc(found.row.name))} · ${this._bvL("place", m.id, esc(`${B.slot} ${this._bvSlot(v, m)}`))}` : `<span class="tag warn">${esc(B.noPlace)}</span>${m.legacy_location ? ` <span class="isub">${esc(B.before)} „${esc(m.legacy_location)}“</span>` : ""}`}</dd>
-      <dt>${esc(B.width)}</dt><dd>${esc(B.te(fmtNum(this._bvTe(v, m))))}${m.spacer_before ? ` · ${esc(B.spacerShort)}` : ""}${m.separator_after ? ` · ${esc(B.separatorShort)}` : ""}</dd>${m.terminator ? `<dt>${esc(B.busEnd)}</dt><dd><span class="bv-term">${RESISTOR}${esc(B.terminatorShort)}</span></dd>` : ""}
+      <dt>${esc(B.width)}</dt><dd>${esc(B.te(fmtNum(this._bvTe(v, m))))}${m.spacer_before ? ` · ${esc(B.spacerShort)}` : ""}${m.separator_after ? ` · ${esc(B.separatorShort)}` : ""}</dd>${version}${m.terminator ? `<dt>${esc(B.busEnd)}</dt><dd><span class="bv-term">${RESISTOR}${esc(B.terminatorShort)}</span></dd>` : ""}
       ${this._bvCount(v, m) ? `<dt>${esc(B.addresses)}</dt><dd class="mono">${esc(this._bvRange(v, m) ?? B.none)} <span class="isub">(${esc(B.consecutive(this._bvCount(v, m)))})</span></dd>` : ""}
       ${role === "master" ? `<dt>${esc(B.baseId)}</dt><dd class="mono">${esc(v.buses.find((b) => b.id === m.bus)?.base_id || "–")}</dd>` : ""}
       <dt>${esc(B.power)}</dt><dd>${role === "master" ? esc(this._bvMasterText(v, m, true)) : role === "supply" ? esc(B.delivers(fmtNum(watts(m.supply_watts) ?? typeInfo?.supply ?? 12))) : p.w != null ? `${esc(fmtNum(p.w))} W <span class="isub">${esc(p.from === "user" ? B.entered : B.fromTable)}</span>` : `<span class="tag warn">${esc(B.noValue)}</span>`}</dd>
@@ -1483,7 +1487,7 @@ export const busView = {
     return same ? ` <span class="tag ok">${esc(B.feedbackMatches)}</span>` : `<div class="isub">${esc(B.feedbackSuggest(hint))} <button class="chip small" data-bv-feedback="${esc(m.id)}:${c.n}|${esc(hint)}">${esc(B.take)}</button></div>`;
   },
 
-  // ---- reading the bus through the FAM14 (experimental): locks the bus, writes nothing to it --------
+  // ---- reading the bus through the FAM14: locks the bus, writes nothing to it --------
 
   _bvFam(v) {
     const B = this._t.inst.busv;
@@ -1500,7 +1504,7 @@ export const busView = {
     const why = running ? ""
       : !gateway ? `<p class="bv-note">${esc(F.noGateway)} <button class="chip small" data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}">${esc(B.editBus)}</button></p>`
       : state.listening ? `<p class="bv-note">${esc(F.whileListening)}</p>` : "";
-    const control = `<div class="bv-box edit"><div class="bv-bar"><span class="tag warn">${esc(B.experimental)}</span><b>${esc(F.title)}</b></div><p class="bv-note">${esc(F.note)}</p>
+    const control = `<div class="bv-box edit"><div class="bv-bar"><b>${esc(F.title)}</b></div><p class="bv-note">${esc(F.note)}</p>
       <label class="bv-optin"><input type="checkbox" data-bv-famok${state.famOk ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.optIn)}</label>
       <label class="bv-optin"><input type="checkbox" data-bv-famsenders${state.famSenders ? " checked" : ""}${running ? " disabled" : ""}>${esc(F.withSenders)}</label>
       ${running ? this._bvProgress(state.fam, seen) : ""}<div class="bv-bar">${button}</div>${why}${state.famError ? `<div class="bv-err" role="alert">${esc(state.famError)}</div>` : ""}</div>`;
@@ -1632,7 +1636,7 @@ export const busView = {
     }
   },
 
-  // ---- reading the bus (experimental): only listening, the server sends nothing -------------------
+  // ---- reading the bus: only listening, the server sends nothing -------------------
 
   _bvRead(v) {
     return `${this._bvFam(v)}${this._bvListenView(v)}`;
@@ -1646,7 +1650,7 @@ export const busView = {
     const options = LISTEN.map((n) => `<option value="${n}"${state.seconds === n ? " selected" : ""}>${esc(B.listenFor(n))}</option>`).join("");
     // with the FAM14 box above, listening is the second way and stays folded until it is wanted
     const folded = Boolean(this._in.doc.installation_fam14_gateways?.[v.bus.id] || this._in.doc.installation_fam14?.[v.bus.id]);
-    const head = `<span class="tag warn">${esc(B.experimental)}</span><b>${esc(B.readTitle)}</b>`;
+    const head = `<b>${esc(B.readTitle)}</b>`;
     const fold = (content) => (folded ? `<details class="bv-listen"${state.listenOpen || running || state.error ? " open" : ""}><summary>${head}</summary>${content}</details>` : content);
     const control = `<div class="bv-box edit">${folded ? "" : `<div class="bv-bar">${head}</div>`}<p class="bv-note">${esc(B.readNote)}</p>
       <label class="bv-optin"><input type="checkbox" data-bv-optin${state.optIn ? " checked" : ""}${running ? " disabled" : ""}>${esc(B.optIn)}</label>

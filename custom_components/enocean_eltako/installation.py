@@ -58,7 +58,7 @@ from .installation_data import (
     sync_supplies,
 )
 from .notes import FIELDS, SAVE_DELAY, Notes, device_key
-from .protocol.bus.fam import LAST_ADDRESS, Inventory
+from .protocol.bus.fam import FAM_ADDRESS, LAST_ADDRESS, Inventory
 from .protocol.bus.observe import Heard, answers, base_candidates
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
@@ -847,20 +847,25 @@ class Installation:
 
     def record_fam14(self, bus_id: str, inventory: Inventory) -> None:
         self.fam14_memory.pop(bus_id, None)  # never older than the reading shown
-        if inventory.memory:  # the raw rows are for diagnostics only and not stored
+        # the raw rows are for diagnostics only and not stored
+        rows_of = [
+            (d.address, d, inventory.memory[d.address], d.address not in inventory.incomplete)
+            for d in inventory.devices
+            if d.address in inventory.memory
+        ]
+        if inventory.fam is not None and inventory.fam_memory:
+            fam = inventory.fam
+            rows_of.append((FAM_ADDRESS, fam, inventory.fam_memory, inventory.fam_complete))
+        if rows_of:
             self.fam14_memory[bus_id] = {
-                str(d.address): {
+                str(address): {
                     "model": d.model_name,
                     "code": d.model_code,
                     "memory_rows": d.memory_rows,
-                    "complete": d.address not in inventory.incomplete,
-                    "rows": {
-                        str(row): value.hex().upper()
-                        for row, value in inventory.memory[d.address].items()
-                    },
+                    "complete": complete,
+                    "rows": {str(row): value.hex().upper() for row, value in rows.items()},
                 }
-                for d in inventory.devices
-                if d.address in inventory.memory
+                for address, d, rows, complete in rows_of
             }
         self.fam14_read[bus_id] = {
             "time": time.time(),

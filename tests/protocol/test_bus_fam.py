@@ -255,3 +255,36 @@ async def test_an_fmz14_is_read_only_up_to_its_last_sender_row() -> None:
     inventory = await fam.read_bus(bus.request, with_senders=True)
 
     assert [s.row for s in inventory.senders[1]] == [54]
+
+
+async def test_the_memory_of_the_fam14_is_read_with_the_senders() -> None:
+    bus = FakeBus()  # its FAM14 reports 8 memory rows
+    bus.memory[255, 0] = bytes((1, 2, 3, 4, 5, 6, 7, 8))
+    bus.memory[255, 8] = bytes((0, 62, 0, 0, 0, 0, 0, 0))
+    bus.memory[255, 9] = bytes((9,) * 8)  # beyond the rows it reports
+
+    assert (await fam.read_bus(bus.request)).fam_memory == {}
+
+    listed: list[fam.Inventory] = []
+    inventory = await fam.read_bus(bus.request, with_senders=True, on_devices=listed.append)
+    assert inventory.fam_memory == {
+        0: bytes((1, 2, 3, 4, 5, 6, 7, 8)),
+        1: BASE_ID.to_bytes(4, "big") + bytes(4),
+        8: bytes((0, 62, 0, 0, 0, 0, 0, 0)),
+    }
+    assert inventory.fam_complete
+    assert listed[0].fam_memory == inventory.fam_memory  # kept when reading senders is stopped
+
+
+async def test_unanswered_fam14_rows_are_noted_and_do_not_stop_the_reading() -> None:
+    bus = FakeBus()
+    bus.memory[1, 8] = _entry(0xFFB74481, 0, 51, 1)
+    bus.dead_rows.update((255, row) for row in range(3, 9))
+
+    inventory = await fam.read_bus(bus.request, with_senders=True)
+
+    assert not inventory.fam_complete
+    assert inventory.senders[1] == (fam.Sender(8, 0xFFB74481, 0, 51, 1),)
+    # given up after some rows in a row, not every row is waited for with the bus locked
+    asked = {f.sender & 0xFF for f in bus.requests if f.org == esp2.BUS_MEMORY and f.status == 255}
+    assert max(asked) == 2 + fam.FAM_MISSES
