@@ -543,7 +543,8 @@ Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **B
   nichts, und **Tabelle kopieren** liefert dasselbe Layout zum Bearbeiten und Zurückfügen.
 - **Bus** listet die Reiheneinbaugeräte des Busses mit ihren Kanälen: Adresse, Einbauort, Gerät in
   Home Assistant, Sender, Rückmelde-ID und Leistung, mit Filtern für doppelte und fehlende
-  Adressen. Ein Klick auf ein Gerät oder einen Kanal öffnet seine Details zum Bearbeiten.
+  Adressen. Ein Klick auf ein Gerät oder einen Kanal öffnet seine Details zum Lesen;
+  bei einem Bus-Gerät schaltet **Bearbeiten** auf das Formular um, mit **Speichern** und **Abbrechen** fest darunter.
 - **Funk** listet die Funk-Geräte (Taster, Sensoren, Aktoren) und die von Hand notierten Einträge.
   Die Spalten (Menü **Spalten**): Ort, Sender-ID (bei mehreren IDs eines Geräts alle), Sendet,
   **Versorgung** (Batterietyp, Netz), Gehört zu, **Signal** und **Verbindung**. Das Signal ist ein
@@ -570,7 +571,9 @@ bekommt dort Name und Raum. Sie stehen im Eintrag dieser ID unter **Geräteliste
 
 **Sender-IDs** ist die Tabelle der Gateway-Sender: eine Zeile je Sender (nicht je Gerät; ein Gerät
 kann mehrere halten), Nummer 0 bis 127, die Gateway-ID selbst als Nummer 0, freie Nummern
-zusammengefasst, blockierte IDs zuerst, mit der Freigabe, dazu der Sender-ID-Pool darüber. Die Gerätenamen
+zusammengefasst, blockierte IDs zuerst, dazu der Sender-ID-Pool darüber. Über der Tabelle stehen die
+nächste freie ID, die Filter **In Gebrauch**, **Gesperrt** und **Frei**, die Funktion und zu jeder
+gesperrten ID, was vor **Freigeben …** zu tun ist. Die Gerätenamen
 springen zum Gerät. **Verbindungen** zeigt, wer in welchen Aktor eingelernt ist, als Karte je
 Aktor oder als Matrix (je Sender: **Taster & Sender**). Jede Verbindung nennt das andere Ende, die Rolle (etwa linke
 oder rechte Wippe) und woher sie kommt: **vergeben** (ein Sender, den Home Assistant für den
@@ -578,13 +581,14 @@ Aktor hält, mit dem Zeitpunkt seines Einlernens und dem Ergebnis des letzten Se
 **angegeben** (der Wandschalter aus den Optionen des Geräts) oder **eingetragen** (von dir
 notiert: ein direkt eingelernter Taster, ein Aktor eines anderen Systems; nur diese lassen sich
 hier entfernen). Jede Verbindung hat ein Feld für ihre Lernposition. Ein Aktor ohne Verbindung
-ist markiert; Filter und Kacheln zeigen die ohne Verbindung, die nicht getesteten und die ohne
-Antwort. **Sender testen** startet den Sendertest von der Karte eines Aktors, **+ Verbindung**
+ist markiert. Die Filterzeile zeigt die ohne Verbindung oder ohne Antwort und lässt Quelle,
+Testergebnis und Sortierung wählen. **Sender testen** startet den Sendertest von der Karte eines Aktors, **+ Verbindung**
 und **+ Aktor** notieren eine Verbindung (ebenso ein **+** in der Matrix), und eine
 Wandtaster-ID ohne Gerät bekommt **Als Gerät notieren**. Was ein Aktor wirklich gelernt hat,
 steckt im Aktor; bekannt ist es nur, wo er über einen FAM14 gelesen wurde (**Bus lesen**). Eine nie
 getestete Verbindung heißt „nicht getestet“. **Protokoll** listet, was passiert ist: Geräte hinzugefügt
-oder entfernt, Sender vergeben oder entfernt, Einlernen, Sendertests und Importe. Drucken, die Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **⋮** des Reiters.
+oder entfernt, Sender vergeben oder entfernt, Einlernen, Sendertests und Importe, wählbar nach
+Zeitraum und Ereignis. Drucken, die Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **⋮** des Reiters.
 
 **Ausgaben:** Die Knöpfe des Reiters Anlage (und das ⋮-Menü der Geräteansicht) liefern:
 
@@ -707,7 +711,7 @@ gesperrt, anderweitig belegt; die Legende darunter nennt die Farben). Der Toolti
 Gerät, ein Klick springt zur Zeile in der Tabelle darunter. Funkgateways vergeben Base-ID + 1…127.
 
 Nach dem Löschen eines Geräts bleibt seine ID **gesperrt**, bis sie aus allen Aktoren abgelernt
-ist. Gesperrte IDs stehen in der Tabelle zuerst, der Reiter zeigt, wie viele warten. **Freigeben**
+ist. Gesperrte IDs stehen in der Tabelle zuerst, der Reiter zeigt, wie viele warten. **Freigeben …** über der Tabelle
 gibt eine nach einer Rückfrage frei, sobald der Aktor sie verlernt hat (Teach-out). **Alle
 freigeben** über der Karte gibt jede gesperrte ID des Pools frei, ebenfalls nach einer Rückfrage.
 Nur tun, wenn jeder Aktor sie verlernt

@@ -247,7 +247,7 @@ export function docTables(gw, t, profile) {
     }
     for (let n = 0; n <= 127; n++) {
       const s = taken.get(n);
-      const id = (base + n).toString(16).toUpperCase().padStart(8, "0");
+      const id = (base + n).toString(16).toUpperCase().padStart(8, "0").match(/../g).join("-");
       const row = { nr: n, id, free: false };
       if (n === 0) Object.assign(row, { gateway: true });
       else if (!s) row.free = true;

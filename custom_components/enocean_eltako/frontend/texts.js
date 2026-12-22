@@ -93,7 +93,7 @@ export const TEXT = {
     inst: {
       log: {
         all: "All", search: "Search device, sender ID or text", csv: "As CSV", file: "installation-log.csv", none: "No events found. Reset the search or the period.",
-        periods: { today: "Today", week: "7 days", all: "All" }, today: "Today", yesterday: "Yesterday", newest: "newest first", oldest: "oldest first",
+        periods: { today: "Today", week: "7 days", all: "All" }, today: "Today", yesterday: "Yesterday", newest: "Newest first", oldest: "Oldest first", period: "Period",
         count: (n, m) => (n === m ? `${n} events` : `${n} of ${m} events`),
         sender: "Sender ID", blocked: "blocked until the teach-out is confirmed",
         taughtIn: (p) => `Profile ${p} taught in, the actuator was expected to be in learn mode`,
@@ -103,7 +103,7 @@ export const TEXT = {
       sid: {
         used: "In use", blocked: "Blocked", free: "Free", all: "All", nr: "No.", device: "Device", role: "Role", status: "Status",
         state: { u: "in use", w: "blocked", f: "free", g: "gateway", x: "outside" },
-        next: "Next free ID:", copy: "Copy ID", full: "No free sender ID left in this pool.",
+        next: "Next free:", copy: "Copy", fnAll: "all", baseRange: "Base ID plus number 1 to 127", blockedHint: (n) => `${n === 1 ? "This sender ID is" : "These sender IDs are"} blocked: the device was deleted, but the actuator may still know the ID. Teach it out there first, then free it.`, full: "No free sender ID left in this pool.",
         intro: "Every sender ID is the gateway's base ID plus a number from 1 to 127. Home Assistant sends with them to the actuators.",
         search: "Search device, place or ID", none: "No sender IDs found. Reset the filter or the search.",
         perPage: "Per page", prev: "Previous page", next2: "Next page",
@@ -164,7 +164,7 @@ export const TEXT = {
         addModule: "Document a bus device", newModule: "New bus device", edit: "Edit", save: "Save", remove: "Remove", removeConfirm: "Remove this device from the bus documentation?", discardTitle: "Discard changes?", discardText: "This form has unsaved changes.", discard: "Discard changes", keepEditing: "Keep editing", cancel: "Cancel",
         cols: { place: "Place", module: "Device", device: "Device / channel", address: "Address", ha: "Home Assistant", senders: "Senders", feedback: "Feedback ID", power: "Power", supply: "Power supply" },
         channelN: (n) => `Channel ${n}`, channelShort: (n) => `Ch${n}`, free: "free", freeShort: "free", freeRange: (r) => `free: ${r}`, none: "none", twice: "twice", withoutAddress: "Without bus address",
-        haMissing: "not in Home Assistant any more", byHand: "entry by hand", documented: "only written down", notInHa: "not in Home Assistant", inHa: "Home Assistant", openDevice: "Open the device",
+        haMissing: "not in Home Assistant any more", editAction: "Edit", cancelEdit: "Cancel", openHa: "Open device", setUpCh: "Set up", dupTag: "Address twice", dupHere: (a, b, n) => `${a} and ${b} are both on address ${n}.`, openNamed: (x) => `Open ${x}`, installSupply: "Installation and supply", byHand: "entry by hand", documented: "only written down", notInHa: "not in Home Assistant", inHa: "Home Assistant", openDevice: "Open the device",
         delivers: (w) => `delivers ${w} W`, entered: "entered", fromTable: "planning guide", noValue: "no value",
         unassignedTitle: (n) => `${n} bus devices of Home Assistant without a module`, unassignedHint: "Their type is one of the series 14. Add to give each a module of its own (one channel); join channels in the details of a device.",
         listFilters: { all: "All", dup: "Twice", noaddr: "Without address", ha: "In Home Assistant", doc: "Only written down" }, listReset: "Reset filters", sortType: "Type", colsHint: "Address and device / channel always stay. The choice is kept in this browser.", search: "Search: name, type, ID …", nothing: "Nothing found.",
@@ -264,7 +264,7 @@ export const TEXT = {
         teachIn: (when) => `taught in ${when}`, tested: (when) => `tested ${when}`, when: { tested: (ago) => `tested ${ago}`, taught: (ago) => `taught in ${ago}` },
         matrix: "Matrix", show: "Show", filters: { all: "All", none: "Without link", untested: "Not tested", noanswer: "No answer" },
         tiles: { actuators: "Actuators", links: "Links", none: "Without link", noAnswer: "No answer", untested: "Not tested", answered: "Answered" },
-        intro: "Links that were written down, and what was read from the actuators through a FAM14.", reset: "Reset filters", search: "Search actuator, sender or ID", sort: "Sort", sorts: { name: "Name", status: "Status", count: "Number", id: "Device ID", sender: "Sender no." }, learnHint: "Show the learn position of every link for editing",
+        intro: "Links that were written down, and what was read from the actuators through a FAM14.", reset: "Reset filters", search: "Search actuator, sender or ID", sort: "Sort", sorts: { name: "Name", status: "Status", count: "Number", id: "Device ID", sender: "Sender no." }, learnHint: "Show the learn position of every link for editing", sender: "Sender", lastTest: "Last test", testResult: "Test", allSources: "all", testShort: "Test", noLinkShort: "No link written down", reverse: "Reverse the order", totals: (a, l) => `${a === 1 ? "1 actuator" : `${a} actuators`} · ${l === 1 ? "1 link" : `${l} links`}`,
         noLink: "No link written down. Who switches this actuator?", count: (n) => (n === 1 ? "1 link" : `${n} links`),
         addLink: "+ Link", addActuator: "+ Actuator", test: "Test senders", testing: "Testing …", otherSender: "Other button or sender …", nameOrId: "Name", cancel: "Cancel",
         roles: ["left rocker", "right rocker", "top button", "bottom button", "scene", "window contact", "room temperature"],
@@ -697,7 +697,7 @@ export const TEXT = {
     inst: {
       log: {
         all: "Alle", search: "Gerät, Sender-ID oder Text suchen", csv: "Als CSV", file: "anlage-protokoll.csv", none: "Keine Ereignisse gefunden. Setze Suche oder Zeitraum zurück.",
-        periods: { today: "Heute", week: "7 Tage", all: "Alle" }, today: "Heute", yesterday: "Gestern", newest: "neueste zuerst", oldest: "älteste zuerst",
+        periods: { today: "Heute", week: "7 Tage", all: "Alle" }, today: "Heute", yesterday: "Gestern", newest: "Neueste zuerst", oldest: "Älteste zuerst", period: "Zeitraum",
         count: (n, m) => (n === m ? `${n} Ereignisse` : `${n} von ${m} Ereignissen`),
         sender: "Sender-ID", blocked: "gesperrt bis das Auslernen bestätigt ist",
         taughtIn: (p) => `Profil ${p} eingelernt, der Aktor sollte im Lernmodus sein`,
@@ -707,7 +707,7 @@ export const TEXT = {
       sid: {
         used: "In Gebrauch", blocked: "Gesperrt", free: "Frei", all: "Alle", nr: "Nr.", device: "Gerät", role: "Rolle", status: "Status",
         state: { u: "belegt", w: "gesperrt", f: "frei", g: "Gateway", x: "extern" },
-        next: "Nächste freie ID:", copy: "ID kopieren", full: "Keine freie Sender-ID mehr in diesem Pool.",
+        next: "Nächste freie:", copy: "Kopieren", fnAll: "alle", baseRange: "Basis-ID plus Nummer 1 bis 127", blockedHint: (n) => `${n === 1 ? "Diese Sender-ID ist" : "Diese Sender-IDs sind"} gesperrt: Das Gerät wurde gelöscht, der Aktor kennt die ID aber vielleicht noch. Erst dort auslernen, dann freigeben.`, full: "Keine freie Sender-ID mehr in diesem Pool.",
         intro: "Jede Sender-ID ist die Basis-ID des Gateways plus eine Nummer von 1 bis 127. Home Assistant sendet damit an die Aktoren.",
         search: "Gerät, Ort oder ID suchen", none: "Keine Sender-IDs gefunden. Setze Filter oder Suche zurück.",
         perPage: "Pro Seite", prev: "Vorherige Seite", next2: "Nächste Seite",
@@ -768,7 +768,7 @@ export const TEXT = {
         addModule: "Bus-Gerät dokumentieren", newModule: "Neues Bus-Gerät", edit: "Bearbeiten", save: "Speichern", remove: "Entfernen", removeConfirm: "Dieses Gerät aus der Bus-Dokumentation entfernen?", discardTitle: "Änderungen verwerfen?", discardText: "Dieses Formular hat ungespeicherte Änderungen.", discard: "Änderungen verwerfen", keepEditing: "Weiter bearbeiten", cancel: "Abbrechen",
         cols: { place: "Ort", module: "Gerät", device: "Gerät / Kanal", address: "Adresse", ha: "Home Assistant", senders: "Sender", feedback: "Rückmelde-ID", power: "Leistung", supply: "Netzteil" },
         channelN: (n) => `Kanal ${n}`, channelShort: (n) => `K${n}`, free: "frei", freeShort: "frei", freeRange: (r) => `frei: ${r}`, none: "ohne", twice: "doppelt", withoutAddress: "Ohne Bus-Adresse",
-        haMissing: "nicht mehr in Home Assistant", byHand: "von Hand eingetragen", documented: "nur dokumentiert", notInHa: "nicht in Home Assistant", inHa: "Home Assistant", openDevice: "Gerät öffnen",
+        haMissing: "nicht mehr in Home Assistant", editAction: "Bearbeiten", cancelEdit: "Abbrechen", openHa: "Gerät öffnen", setUpCh: "Einrichten", dupTag: "Adresse doppelt", dupHere: (a, b, n) => `${a} und ${b} stehen beide auf Adresse ${n}.`, openNamed: (x) => `${x} öffnen`, installSupply: "Einbau und Versorgung", byHand: "von Hand eingetragen", documented: "nur dokumentiert", notInHa: "nicht in Home Assistant", inHa: "Home Assistant", openDevice: "Gerät öffnen",
         delivers: (w) => `liefert ${w} W`, entered: "eingetragen", fromTable: "Planungshilfe", noValue: "kein Wert",
         unassignedTitle: (n) => `${n} Bus-Geräte aus Home Assistant ohne Modul`, unassignedHint: "Ihr Typ gehört zur Baureihe 14. Hinzufügen gibt jedem ein eigenes Modul (ein Kanal); Kanäle in den Details eines Geräts zusammenführen.",
         listFilters: { all: "Alle", dup: "Doppelt", noaddr: "Ohne Adresse", ha: "In Home Assistant", doc: "Nur dokumentiert" }, listReset: "Filter zurücksetzen", sortType: "Typ", colsHint: "Adresse und Gerät / Kanal bleiben immer. Die Auswahl merkt sich dieser Browser.", search: "Suchen: Name, Typ, ID …", nothing: "Nichts gefunden.",
@@ -868,7 +868,7 @@ export const TEXT = {
         teachIn: (when) => `eingelernt ${when}`, tested: (when) => `getestet ${when}`, when: { tested: (ago) => `getestet ${ago}`, taught: (ago) => `eingelernt ${ago}` },
         matrix: "Matrix", show: "Zeigen", filters: { all: "Alle", none: "Ohne Verbindung", untested: "Nicht getestet", noanswer: "Keine Antwort" },
         tiles: { actuators: "Aktoren", links: "Verbindungen", none: "Ohne Verbindung", noAnswer: "Keine Antwort", untested: "Nicht getestet", answered: "Antwort" },
-        intro: "Notierte Verbindungen und was über einen FAM14 aus den Aktoren gelesen wurde.", reset: "Filter zurücksetzen", search: "Aktor, Absender oder ID suchen", sort: "Sortieren", sorts: { name: "Name", status: "Status", count: "Anzahl", id: "Geräte-ID", sender: "Sender-Nr." }, learnHint: "Lernposition jeder Verbindung zum Bearbeiten einblenden",
+        intro: "Notierte Verbindungen und was über einen FAM14 aus den Aktoren gelesen wurde.", reset: "Filter zurücksetzen", search: "Aktor, Absender oder ID suchen", sort: "Sortieren", sorts: { name: "Name", status: "Status", count: "Anzahl", id: "Geräte-ID", sender: "Sender-Nr." }, learnHint: "Lernposition jeder Verbindung zum Bearbeiten einblenden", sender: "Absender", lastTest: "Letzter Test", testResult: "Test", allSources: "alle", testShort: "Testen", noLinkShort: "Keine Verbindung notiert", reverse: "Reihenfolge umkehren", totals: (a, l) => `${a === 1 ? "1 Aktor" : `${a} Aktoren`} · ${l === 1 ? "1 Verbindung" : `${l} Verbindungen`}`,
         noLink: "Keine Verbindung notiert. Wer schaltet diesen Aktor?", count: (n) => (n === 1 ? "1 Verbindung" : `${n} Verbindungen`),
         addLink: "+ Verbindung", addActuator: "+ Aktor", test: "Sender testen", testing: "Teste …", otherSender: "Anderer Taster oder Sender …", nameOrId: "Name", cancel: "Abbrechen",
         roles: ["linke Wippe", "rechte Wippe", "Taste oben", "Taste unten", "Szene", "Fensterkontakt", "Raumtemperatur"],

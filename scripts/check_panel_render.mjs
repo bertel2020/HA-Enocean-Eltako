@@ -271,6 +271,10 @@ for (const lang of ["en", "de"]) {
     await settle();
     expect("the sender ID pool sits above the table", root.querySelector("#poolBox").getBoundingClientRect !== undefined && root.querySelector("#poolBox").compareDocumentPosition(root.querySelector("#instBody")) & Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING);
     expect("gateway senders show 0 to 127 folded", root.querySelectorAll("#installation .itable tbody tr").length > 5, true);
+    expect("sender IDs are written with dashes", /^FF-00-11-[0-9A-F]{2}$/.test(root.querySelector("#installation .stable tbody tr td:nth-child(2)")?.childNodes[0]?.textContent ?? ""), true);
+    expect("a blocked sender ID says what to do before it is freed", !!root.querySelector("#installation .sblocked [data-in-free]") && !root.querySelector("#installation .stable [data-in-free]"), true);
+    const fn = root.querySelector("#installation select[data-in-sidfn]");
+    expect("the function filter is one choice", fn.options.length > 1, true);
     expect("the sender table ends every row in the menu column", [...root.querySelectorAll("#installation .itable tbody tr")].every((r) => r.lastElementChild.matches("td.rmenu")), true);
     const sndLinks = root.querySelector("#installation [data-in-sndlinks]");
     expect("a used sender ID leads to the links it is in", !!sndLinks, true);
@@ -403,7 +407,7 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-bv-go="module|m_fsr"]').click();
     await settle();
     const drawer = () => root.querySelector("#installation aside.bv-drawer");
-    expect("a module opens its drawer with the channels and a form", !!drawer() && drawer().querySelectorAll(".bv-chrow").length === 4 && drawer().querySelectorAll("[data-bvch]").length === 4, true);
+    expect("a module opens for reading: its channels, no form, the actions below", !!drawer() && drawer().querySelectorAll(".bv-chrow").length === 4 && !drawer().querySelector("[data-bv-form]") && !!drawer().querySelector('.bv-dfoot [data-bv-act="module-edit"]'), true);
     expect("the drawer's crumbs name cabinet, row and slot", drawer().querySelector(".bv-crumbs").textContent.includes("Technikraum"), true);
     drawer().querySelector('[data-bv-go="channel|m_fsr:1"]').click();
     await settle();
@@ -414,6 +418,14 @@ for (const lang of ["en", "de"]) {
     drawer().querySelector('[data-bv-act="back"]').click();
     await settle();
     drawer().querySelector('[data-bv-act="back"]').click();
+    await settle();
+    drawer().querySelector('[data-bv-act="module-edit"]').click();
+    await settle();
+    expect("Edit swaps to the form, Save and Cancel stay below", drawer().querySelectorAll("[data-bvch]").length === 4 && !drawer().querySelector(".bv-chrow") && !!drawer().querySelector('.bv-dfoot [data-bv-act="module-save"]') && !!drawer().querySelector('.bv-dfoot [data-bv-act="module-cancel"]'), true);
+    drawer().querySelector('[data-bv-act="module-cancel"]').click();
+    await settle();
+    expect("Cancel goes back to reading", !drawer().querySelector("[data-bv-form]") && !!drawer().querySelector('[data-bv-act="module-edit"]'), true);
+    drawer().querySelector('[data-bv-act="module-edit"]').click();
     await settle();
     const moduleForm = drawer().querySelector("[data-bv-form]");
     // happy-dom reads a select parsed with a selected option as its second one: set what a browser shows
@@ -498,6 +510,7 @@ for (const lang of ["en", "de"]) {
     const linked = cabinetSaves().pop();
     expect("the way the bus goes on is changed below the rail", linked?.item.rows[0].next.kind === "cable" && linked.item.rows[0].next.length_m === 20, true);
     await press('[data-bv-passage="c1"] [data-bv-go="module|m_fba1"]');
+    await press('[data-bv-act="module-edit"]');
     const couplerForm = () => root.querySelector("#installation aside.bv-drawer [data-bv-form]");
     expect("the passage opens the coupler with its other end and the length", couplerForm()?.querySelector('[data-bvf="peer"] option[selected]')?.value === "m_fba2" && couplerForm().querySelector('[data-bvf="peer_length_m"]').value === "14", true);
     // happy-dom reads a select parsed with a selected option as its second one: set what a browser shows
@@ -642,14 +655,20 @@ for (const lang of ["en", "de"]) {
     await settle();
     expect("a card per actuator (four: the room controller is none)", root.querySelectorAll("#installation .lcard").length, 4);
     expect("link rows by actuator", root.querySelectorAll("#installation .lrow").length, 4);
-    expect("each link row has its columns, the actions last", [...root.querySelectorAll("#installation .lrow")].every((r) => r.children.length === 6 && r.lastElementChild.matches(".lacts")), true);
+    expect("each link row has its columns, the actions last", [...root.querySelectorAll("#installation .lrow")].every((r) => r.children.length === 5 && r.lastElementChild.matches(".lacts")), true);
     expect("every link row has a menu to copy the sender ID and to see its links", root.querySelectorAll("#installation .lrow details.rowmenu [data-copy-id]").length, 4);
     expect("the menu of a link row leads to the links of its sender", root.querySelectorAll("#installation .lrow details.rowmenu [data-in-sndlinks]").length, 4);
     expect("a sender ID of Home Assistant leads to its row in the Sender IDs tab", root.querySelectorAll("#installation .lrow .nm [data-in-snd]").length >= 2, true);
     expect("the time of a proof is short, the full time its tooltip", [...root.querySelectorAll("#installation .lrow .lstate .isub")].every((x) => x.title && !/\d{4}/.test(x.textContent)), true);
     expect("an entry by hand as sender leads to its row", !!root.querySelector('#installation .lrow [data-in-goto^="manual|"]'), true);
-    expect("a link says where it comes from", root.querySelectorAll('#installation .lrow .tag[class*="src-"]').length, 4);
-    expect("the tiles count actuators, without a link, no answer, not tested, answered", root.querySelectorAll("#installation .stile").length, 5);
+    expect("a link says where it comes from", root.querySelectorAll('#installation .lrow .lsrc[class*="src-"]').length, 4);
+    expect("one filter row: the two states that need work, no tiles", [...root.querySelectorAll("#installation .lfilter [data-in-linkfilter]")].map((b) => b.dataset.inLinkfilter).join() === "none,noanswer" && !root.querySelector("#installation .stile"), true);
+    const test = root.querySelector("#installation [data-in-linkstatus]");
+    test.value = "untested";
+    test.dispatchEvent(new Event("change", { bubbles: true }));
+    expect("not tested and answered are a choice", panel._in.linkFilter, "untested");
+    panel._in.linkFilter = "all";
+    panel._renderInstallation();
     expect("an actuator without a link is marked", root.querySelectorAll("#installation .lnone").length > 0, true);
     const learn = root.querySelector("#installation [data-in-learn]");
     learn.value = "Funktion 45";
@@ -680,6 +699,12 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-tab="log"]').click();
     await settle();
     expect("log rows", root.querySelectorAll("#installation .log tbody tr:not(.logday)").length, 4);
+    const kind = root.querySelector("#installation [data-in-logkind]");
+    kind.value = "teach_in";
+    kind.dispatchEvent(new Event("change", { bubbles: true }));
+    expect("the event is one choice that filters the log", [...root.querySelectorAll("#installation .log .tag.ev")].every((x) => x.classList.contains("ev-teach_in")), true);
+    panel._in.log.kinds.clear();
+    panel._renderInstallation();
     expect("a recent event says how long ago it was", /\d+ s\b/.test(root.querySelector("#installation .log")?.textContent ?? ""), true);
     await view("telegrams");
     expect("the unknown chip counts the unknown senders", root.querySelector("#unknown .n")?.textContent, "1");
@@ -1109,6 +1134,7 @@ for (const lang of ["en", "de"]) {
     await settle();
     const module = panel._bv().modules[0];
     await panel._bvOpen("module", module.id);
+    root.querySelector('#installation [data-bv-act="module-edit"]').click();
     const name = () => root.querySelector('#installation [data-bv-form] [data-bvf="name"]');
     name().value = "Eingegeben";
     const realCall = panel._hass.callWS;

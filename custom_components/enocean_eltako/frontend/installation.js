@@ -262,7 +262,6 @@ export const INSTALLATION_STYLE = `
   .installation .isubtabs .itab[aria-selected="true"] { background: none; color: var(--accent-hover); border-bottom-color: var(--accent); }
   .installation section.gw { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); padding: 14px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; white-space: normal; color: var(--text); }
   .installation .itools .seg { flex-wrap: wrap; max-width: 100%; }
-  .installation .lnone { overflow-wrap: anywhere; white-space: normal; }
   .installation .gwhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .installation .gwhead h3 { margin: 0; }
   .installation .gbar { display: flex; align-items: center; gap: 10px; }
@@ -278,6 +277,8 @@ export const INSTALLATION_STYLE = `
   .installation details.poolbox { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); margin: 12px 16px; overflow: clip; }
   .installation details.poolbox > summary { cursor: pointer; padding: 10px 16px; font-size: calc(14px * var(--fs)); font-weight: 500; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .installation details.poolbox > summary .isub { font-weight: 400; }
+  .installation details.poolbox > summary::before { content: "▸"; color: var(--muted); }
+  .installation details.poolbox[open] > summary::before { content: "▾"; }
   .installation details.imenu { position: relative; }
   .installation details.imenu summary { list-style: none; cursor: pointer; }
   .installation details.imenu summary::-webkit-details-marker { display: none; }
@@ -331,17 +332,43 @@ export const INSTALLATION_STYLE = `
   .installation .lhead { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 10px 12px; background: var(--soft); }
   .installation .lhead .grow { flex: 1; }
   .installation .lhead b { font-weight: 500; font-size: calc(14px * var(--fs)); }
-  .installation .lrow { display: grid; grid-template-columns: minmax(170px, 1.4fr) minmax(84px, .5fr) minmax(84px, .5fr) minmax(110px, .9fr) minmax(200px, 1.3fr) 108px; gap: 8px 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line); min-height: 56px; box-sizing: border-box; }
+  .installation .lrow { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(130px, .9fr) minmax(96px, .6fr) minmax(110px, .9fr) minmax(170px, 1.2fr) 108px; gap: 8px 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line); min-height: 56px; box-sizing: border-box; }
   .installation .lrow .nm { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
   .installation .lrow .lcol .tag, .installation .lrow .nm .tag, .installation .lrow .lstate .tag { white-space: nowrap; }
   .installation .lrow .lacts { display: flex; justify-content: flex-end; gap: 2px; }
   .installation .lrow .lacts .icon-btn { width: 32px; height: 32px; }
   .installation .lrow .lstate { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .installation .lrow .lstate .isub { overflow: hidden; text-overflow: ellipsis; }
-  .installation .nolearn .lrow { grid-template-columns: minmax(170px, 1.4fr) minmax(84px, .5fr) minmax(84px, .5fr) minmax(200px, 1.3fr) 108px; }
+  .installation .nolearn .lrow { grid-template-columns: minmax(150px, 1.4fr) minmax(130px, .9fr) minmax(96px, .6fr) minmax(170px, 1.2fr) 108px; }
+  .installation .lmeta { display: contents; }
+  .installation .lnotest { color: var(--muted); }
+  .installation .lrole, .installation .lsrc { min-width: 0; overflow-wrap: anywhere; font-size: calc(13px * var(--fs)); }
+  .installation .lsrc { color: var(--muted); }
+  .installation .lcols { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(130px, .9fr) minmax(96px, .6fr) minmax(110px, .9fr) minmax(170px, 1.2fr) 108px; gap: 8px 12px; padding: 0 13px 4px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .nolearn .lcols { grid-template-columns: minmax(150px, 1.4fr) minmax(130px, .9fr) minmax(96px, .6fr) minmax(170px, 1.2fr) 108px; }
+  .installation .itools.lfilter, .installation .itools.sfilter, .installation .swrap ~ .itools { justify-content: flex-start; align-items: center; }
+  .installation .itools.lfilter { margin-bottom: 6px; }
+  .installation .itools.sfilter { margin-bottom: 10px; }
+  .installation .lfilter select, .installation .sfilter select, .installation .itools.logtools select { width: auto; flex: 0 0 auto; }
+  .installation .itools.logtools { justify-content: flex-start; margin-bottom: 10px; }
+  .installation table.log tr.logday td { height: auto; }
+  .installation .lcount { display: block; margin: 0 0 8px; }
+  .installation .lfilter .lcount { margin: 0; }
+  .installation .itools select { font: inherit; font-size: calc(13px * var(--fs)); min-height: 32px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: inherit; max-width: 100%; }
+  .installation .chip.st.w b { color: var(--warn); }
+  .installation .chip.st.d b { color: var(--danger, var(--warn)); }
+  .installation .chip.st.f b { color: var(--ok); }
+  .installation .chip.st.u b { color: var(--accent); }
+  .installation .narrow-only { display: none; }
+  .installation .sline { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin: 4px 0 10px; }
+  .installation .sline .info { cursor: help; }
+  .installation .snext.none { color: var(--warn); }
+  .installation .sblocked { border: 1px solid var(--warn-line); background: var(--warn-soft); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: calc(13px * var(--fs)); display: grid; gap: 6px; }
+  .installation .sblocked p { margin: 0; }
+  .installation .sblocked div { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
   .installation .lrow input.cell { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
   .installation .lrow input.cell:focus { border-color: var(--accent); outline: none; background: var(--surface); }
-  .installation .lnone { padding: 10px 12px; color: var(--warn); font-size: calc(13px * var(--fs)); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .installation .lnone { color: var(--warn); font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
   .installation .ladd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
   .installation .ladd input, .installation .ladd select { font: inherit; font-size: calc(13px * var(--fs)); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; }
   .installation .tag.role { background: var(--accent-soft); color: var(--accent); }
@@ -371,8 +398,15 @@ export const INSTALLATION_STYLE = `
     .installation .lrow, .installation .nolearn .lrow { grid-template-columns: minmax(0, 1fr) auto; }
     .installation .lrow .nm { grid-column: 1; }
     .installation .lrow .lacts { grid-column: 2; grid-row: 1; }
-    .installation .lrow > .lcol { grid-column: 1 / -1; display: inline-flex; }
-    .installation .lrow > .lcol + .lcol { margin-top: -6px; }
+    .installation .itools.lfilter select { flex: 1 1 40%; width: auto; min-width: 0; }
+    .installation .itools.lfilter [data-in-linksort] { flex: 0 0 44px; }
+    .installation .lrow > .lmeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 6px; margin-top: -6px; }
+    .installation .lmeta .lrole::after { content: " ·"; }
+    .installation .lrole, .installation .lsrc { color: var(--muted); }
+    .installation .lrow .lnotest { display: none; }
+    .installation .lcols { display: none; }
+    .installation .wide-only { display: none; }
+    .installation .narrow-only { display: inline; }
     .installation .lrow > input.cell, .installation .lrow > .lstate { grid-column: 1 / -1; }
   }
   .installation .sheet { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 16px 14px; margin: 0 0 12px; background: var(--surface); }
@@ -466,8 +500,6 @@ export const INSTALLATION_STYLE = `
   .installation .stile.zero b { color: var(--muted); }
   .installation .nolearn .lrow input.cell[data-in-learn], .installation .nolearn .lrow input.cell[data-in-efield="learn"] { display: none; }
   .installation .stile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-  .installation .snext { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; background: color-mix(in srgb, var(--ok) 12%, transparent); font-size: calc(14px * var(--fs)); }
-  .installation .snext.none { background: var(--warn-soft); border: 1px solid var(--warn-line); }
   .installation .snext b { font-weight: 500; }
   .installation .sintro .info { cursor: help; color: var(--muted); }
   .installation .swrap { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); overflow: hidden; }
@@ -499,11 +531,19 @@ export const INSTALLATION_STYLE = `
 
   .installation table.log td { padding: 9px 10px; vertical-align: top; }
   .installation table.log tr.logday td { background: var(--soft); font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); padding: 6px 14px; }
-  .installation table.log td.logmain { padding-left: 14px; }
+  .installation table.log tr.logday td span + span { margin-left: 12px; }
+  .installation table.log td.logkind { width: 1%; white-space: nowrap; }
   .installation .logline { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: calc(14px * var(--fs)); }
   .installation .logdetail { margin-top: 4px; color: var(--muted); font-size: calc(13px * var(--fs)); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
   .installation .logdetail .mono { background: var(--soft); border-radius: 4px; padding: 0 5px; color: var(--text); }
-  .installation table.log td.logwhen { width: 1%; white-space: nowrap; text-align: right; color: var(--muted); font-size: calc(12px * var(--fs)); padding-right: 14px; }
+  .installation table.log td.logwhen { width: 1%; min-width: 64px; white-space: nowrap; color: var(--muted); font-size: calc(12px * var(--fs)); padding-left: 14px; }
+  @media (max-width: 600px) {
+    .installation table.log, .installation table.log tbody, .installation table.log tr.logday, .installation table.log tr.logday td { display: block; }
+    .installation table.log tr:not(.logday) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+    .installation table.log tr:not(.logday) td { display: block; padding: 0; border: 0; width: auto; min-width: 0; height: auto; }
+    .installation .itable.log tr.logday td { width: auto; }
+    .installation table.log td.logmain { grid-column: 1 / -1; }
+  }
   .installation .lres { font-size: calc(12px * var(--fs)); padding: 1px 8px; border-radius: 12px; background: var(--soft); }
   .installation .lres.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--text); }
   .installation .lres.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
@@ -544,8 +584,6 @@ export const INSTALLATION_STYLE = `
   .installation .itable tr.psu.bad td { background: color-mix(in srgb, var(--warn) 20%, transparent); }
   .installation .gwhead h3 { font-size: calc(16px * var(--fs)); }
   .installation .progress .barbg { height: 8px; border-radius: 4px; }
-  .installation .lcard { border-left: 4px solid var(--k, var(--line)); }
-  .installation .lhead { background: color-mix(in srgb, var(--k, var(--accent)) 9%, var(--soft)); }
   .installation .tag.role, .installation .tag[class*="src-"] { font-weight: 500; }
   .installation [data-src="assigned"], .installation .tag.src-assigned { --s: var(--k-aktor); }
   .installation [data-src="declared"], .installation .tag.src-declared { --s: var(--k-bus); }
@@ -749,14 +787,21 @@ export const installation = {
       ];
       const count = (st) => all.filter((r) => st.includes(r.st)).length;
       const key = esc(gw.entry_id);
-      const tile = (f, label, n, cls) => `<button class="stile ${cls}" data-in-sidf="${key}|${f}" aria-pressed="${v.f === f}"><b>${n}</b><span>${esc(label)}</span></button>`;
-      const tiles = `<div class="stiles">${tile("used", S.used, count("uwxg"), "u")}${tile("w", S.blocked, count("w"), "w")}${tile("f", S.free, count("f"), "f")}${tile("all", S.all, all.length, "")}</div>`;
       const free = all.find((r) => r.st === "f");
       const next = free
-        ? `<div class="snext"><span>${esc(S.next)} <b class="mono">${esc(S.nr)} ${free.nr} · ${esc(free.id)}</b></span><button class="chip" data-in-act="copy-id" data-id="${esc(free.id)}">${esc(S.copy)}</button></div>`
-        : `<div class="snext none">${esc(S.full)}</div>`;
+        ? `<span class="snext">${esc(S.next)} <b class="mono">${esc(free.id)}</b> <button class="chip" data-in-act="copy-id" data-id="${esc(free.id)}">${esc(S.copy)}</button></span>`
+        : `<span class="snext none">${esc(S.full)}</span>`;
+      const line = `<div class="sline"><span class="isub">${esc(S.baseRange)} <span class="info" title="${esc(`${S.intro} ${T.sendersIntro} ${t.inst.editHint}`)}">ⓘ</span></span>${next}</div>`;
+      // the three states as chips (pressed again: every ID), the function as one choice
+      const state_ = (f, label, n, cls) => `<button class="chip st ${cls}" data-in-sidf="${key}|${v.f === f ? "all" : f}" aria-pressed="${v.f === f}">${esc(label)} <b>${n}</b></button>`;
+      const states = `<span class="chips">${state_("used", S.used, count("uwxg"), "u")}${state_("w", S.blocked, count("w"), "w")}${state_("f", S.free, count("f"), "f")}</span>`;
       const fns = [...new Set(all.map((r) => r.fn).filter(Boolean))].sort((x, y) => x.localeCompare(y));
-      const chips = fns.map((fn) => `<button class="chip" data-k="${hue(fn)}" data-in-sidfn="${key}|${esc(fn)}" aria-pressed="${v.fn === fn}">${esc(fn)}</button>`).join("");
+      const fnSelect = fns.length ? `<select data-in-sidfn="${key}" aria-label="${esc(T.function)}"><option value="">${esc(`${T.function}: ${S.fnAll}`)}</option>${fns.map((fn) => `<option value="${esc(fn)}"${v.fn === fn ? " selected" : ""}>${esc(`${T.function}: ${fn}`)}</option>`).join("")}</select>` : "";
+      // a blocked ID needs a step at the actuator first: say which, next to the button
+      const blocked = all.filter((r) => r.st === "w");
+      const note = blocked.length
+        ? `<div class="sblocked" role="note"><p>${esc(S.blockedHint(blocked.length))}</p>${blocked.map((r) => `<div><span>${esc(S.nr)} ${r.nr} · <b class="mono">${esc(r.id)}</b></span><button class="chip" data-in-free="${esc(r.id)}">${esc(`${t.freeAction} …`)}</button></div>`).join("")}</div>`
+        : "";
       const q = state.q.trim().toLowerCase();
       let rows = all.filter((r) => (v.f === "all" ? true : v.f === "used" ? "uwxg".includes(r.st) : r.st === v.f) && (!v.fn || r.fn === v.fn) && (!q || [r.nr, r.id, r.name, r.place, r.device, r.fn, r.use].join(" ").toLowerCase().includes(q)));
       const by = sorters[v.sort];
@@ -782,7 +827,7 @@ export const installation = {
         const base = `<tr class="s-${r.st}"${r.st === "u" ? ` data-in-row="snd|${key}|${r.nr}"` : ""}><td class="mono snr">${r.nr ?? "–"}</td><td class="mono">${esc(r.id)}${r.second ? `<div class="isub">+ ${esc(r.second)}</div>` : ""}</td>`;
         if (r.st === "f") return `${base}<td colspan="5" class="isub">${esc(T.free)}</td><td>${tag("f")}</td></tr>`;
         if (r.st === "g") return `${base}<td colspan="5">${esc(T.gateway)}</td><td>${tag("g")}</td></tr>`;
-        if (r.st === "w") return `${base}<td colspan="4" class="isub">${esc(T.blocked)}</td><td><button class="chip" data-in-free="${esc(r.id)}">${esc(t.freeAction)}</button></td><td>${tag("w")}</td></tr>`;
+        if (r.st === "w") return `${base}<td colspan="5" class="isub">${esc(T.blocked)}</td><td>${tag("w")}</td></tr>`;
         if (r.st === "x") return `${base}<td>${esc(r.name)}<div class="isub">${esc(r.device)}</div></td><td></td><td>${r.use ? `<span class="tag">${esc(r.use)}</span>` : ""}</td><td></td><td></td><td>${tag("x")}</td></tr>`;
         const name = [r.key ? `<a data-in-goto="${esc(r.key)}">${esc(r.name)}</a>` : esc(r.name), r.place ? esc(r.place) : ""].filter(Boolean).join(", ");
         return `${base}<td>${name}${r.device ? `<div class="isub">${esc(r.device)}</div>` : ""}</td><td>${r.fn ? `<span class="tag kind k-${hue(r.fn)}">${esc(r.fn)}</span>` : ""}</td><td>${r.use ? `<span class="tag">${esc(r.use)}</span>` : ""}</td><td>${this._instCell(gw, r.key, "bus_address", r.bus, T.busAddress, "1–126")}</td><td>${this._instCell(gw, r.key, "feedback_id", r.feedback, T.feedbackId, "00000081")}</td><td>${tag("u")}</td></tr>`;
@@ -792,9 +837,9 @@ export const installation = {
       const from = rows.length ? v.pg * v.ps + 1 : 0;
       const pager = `<div class="spager"><span>${esc(S.range(from, from + page.length - (rows.length ? 1 : 0), rows.length))}</span><div><label>${esc(S.perPage)} <select data-in-sidps="${key}" aria-label="${esc(S.perPage)}">${sizes}</select></label><button class="chip" data-in-sidpg="${key}|-1" aria-label="${esc(S.prev)}"${v.pg === 0 ? " disabled" : ""}>‹</button><span>${esc(S.page(v.pg + 1, pages))}</span><button class="chip" data-in-sidpg="${key}|1" aria-label="${esc(S.next2)}"${v.pg >= pages - 1 ? " disabled" : ""}>›</button></div></div>`;
       const search = `<input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(S.search)}" aria-label="${esc(S.search)}">`;
-      return `${tiles}${next}<div class="itools" style="align-items:center">${search}${chips ? `<span class="chips">${chips}</span>` : ""}</div><div class="swrap"><div class="tablewrap"><table class="itable stable"><thead>${head}</thead><tbody>${body || `<tr><td colspan="9" class="none">${esc(S.none)}</td></tr>`}</tbody></table></div>${pager}</div>`;
+      return `${line}<div class="itools sfilter">${search}${states}${fnSelect}</div>${note}<div class="swrap"><div class="tablewrap"><table class="itable stable"><thead>${head}</thead><tbody>${body || `<tr><td colspan="9" class="none">${esc(S.none)}</td></tr>`}</tbody></table></div>${pager}</div>`;
     });
-    return `<p class="isub sintro">${esc(S.intro)} <span class="info" title="${esc(`${T.sendersIntro} ${t.inst.editHint}`)}">ⓘ</span></p>${html}`;
+    return html;
   },
 
   _instExtras(gw) {
@@ -1303,7 +1348,7 @@ export const installation = {
     const state = this._in;
     const L = t.inst.links;
     const seg = (view, text) => `<button data-in-linkview="${view}" aria-pressed="${state.linkView === view}">${esc(text)}</button>`;
-    const bar = `<div class="gbar"><div class="seg" role="group">${seg("actuator", L.byActuator)}${seg("matrix", L.matrix)}</div></div><p class="isub sintro">${esc(L.intro)} <span class="info" title="${esc(L.honest)}">ⓘ</span></p>`;
+    const bar = this._instLinkFilters(`<span class="seg" role="group">${seg("actuator", L.byActuator)}${seg("matrix", L.matrix)}</span>`);
     const sections = gateways(state.doc).map((gw) => `<section class="gw">${this._instGwHead(gw)}${this._instLinksOf2(gw)}</section>`);
     return bar + (sections.join("") || `<div class="none">${esc(t.inst.noDevices)}</div>`) + this._instUnlinked();
   },
@@ -1346,27 +1391,44 @@ export const installation = {
     return { plain, byNote, byId, actuators: [...actuators.values()].sort((a, b) => a.name.localeCompare(b.name)), senders: [...senders.values()].sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id)) };
   },
 
-  _instLinksOf2(gw) {
+  _instLinkFilters(viewSwitch) {
+    // one row for all gateways: search, the two states that need work, and the rest as choices
     const t = this._t;
     const L = t.inst.links;
     const state = this._in;
-    const model = this._instLinkModel(gw);
-    const testable = (a) => a.device && a.device.category === "lighting" && (a.device.senders ?? []).length > 0;
-    const untested = (l) => l.source === "assigned" && l.status === "unverified";
-    const nTested = model.actuators.flatMap((a) => (testable(a) ? a.links.filter((l) => l.source === "assigned") : []));
-    const interactive = state.linkView !== "matrix";
-    const tile = (title, value, tone, filter) => interactive ? `<button class="stile ${tone}${value === "0" && filter !== "all" ? " zero" : ""}" data-in-linkfilter="${filter}" aria-pressed="${state.linkFilter === filter}"><b>${value}</b><span>${esc(title)}</span></button>` : `<div class="stile ${tone}"><b>${value}</b><span>${esc(title)}</span></div>`;
-    const without = model.actuators.filter((a) => !a.links.length && a.device).length;
-    const noAnswer = gw.links.filter((l) => l.status === "no_answer").length;
-    const notTested = nTested.filter(untested).length;
-    const confirmed = gw.links.filter((l) => l.status === "confirmed").length;
-    const tiles = `<div class="stiles">${tile(L.tiles.actuators, String(model.actuators.length), "u", "all")}${tile(L.tiles.none, String(without), "w", "none")}${tile(L.tiles.noAnswer, String(noAnswer), "d", "noanswer")}${tile(L.tiles.untested, String(notTested), "w", "untested")}${tile(L.tiles.answered, String(confirmed), "f", "confirmed")}</div>`;
-    const chip = (attr, value, current, text, count = null) => `<button class="chip" ${attr}="${value}" aria-pressed="${current === value}">${esc(text)}${count === null ? "" : ` <b>${count}</b>`}</button>`;
+    const all = gateways(state.doc).map((gw) => ({ gw, model: this._instLinkModel(gw) }));
+    const actuators = all.flatMap((x) => x.model.actuators);
+    const links = all.flatMap((x) => x.gw.links);
+    const info = `<span class="info" title="${esc(`${L.intro} ${L.honest}`)}">ⓘ</span>`;
+    const counts = `<span class="isub lcount">${esc(L.totals(actuators.length, links.length))} ${info}</span>`;
+    if (state.linkView === "matrix") return `<div class="itools lfilter">${viewSwitch}${counts}</div>`;
+    const without = actuators.filter((a) => !a.links.length && a.device).length;
+    const noAnswer = links.filter((l) => l.status === "no_answer").length;
+    const notTested = all.flatMap((x) => x.model.actuators.filter((a) => this._instTestable(a)).flatMap((a) => a.links)).filter((l) => l.source === "assigned" && l.status === "unverified").length;
+    const confirmed = links.filter((l) => l.status === "confirmed").length;
+    const chip = (value, text, count, tone) => `<button class="chip st ${count ? tone : ""}" data-in-linkfilter="${value}" aria-pressed="${state.linkFilter === value}">${esc(text)} <b>${count}</b></button>`;
+    const option = (value, text, on) => `<option value="${value}"${on ? " selected" : ""}>${esc(text)}</option>`;
+    const source = `<select data-in-linksource aria-label="${esc(L.source.title)}">${option("all", `${L.source.title}: ${L.allSources}`, state.linkSource === "all")}${["assigned", "declared", "entered", "read"].map((x) => option(x, `${L.source.title}: ${L.source[x]} (${links.filter((l) => l.source === x).length})`, state.linkSource === x)).join("")}</select>`;
+    const status = `<select data-in-linkstatus aria-label="${esc(L.testResult)}">${option("all", `${L.testResult}: ${L.allSources}`, !["untested", "confirmed"].includes(state.linkFilter))}${option("untested", `${L.testResult}: ${L.filters.untested} (${notTested})`, state.linkFilter === "untested")}${option("confirmed", `${L.testResult}: ${L.tiles.answered} (${confirmed})`, state.linkFilter === "confirmed")}</select>`;
+    const sort = `<select data-in-linksortsel aria-label="${esc(L.sort)}">${["name", "status", "count", "id", "sender"].map((k) => option(k, `${L.sort}: ${L.sorts[k]}`, state.linkSort === k)).join("")}</select><button class="chip" data-in-linksort="${state.linkSort}" title="${esc(L.reverse)}" aria-label="${esc(L.reverse)}">${state.linkDir > 0 ? "↑" : "↓"}</button>`;
     const filtered = state.linkFilter !== "all" || state.linkSource !== "all" || state.q;
-    const filters = state.linkView === "matrix" ? "" : `<div class="chips" style="margin-bottom:8px"><span class="isub lead">${esc(L.source.title)}</span>${["assigned", "declared", "entered", "read"].map((x) => `<button class="chip" data-src="${x}" data-in-linksource="${state.linkSource === x ? "all" : x}" aria-pressed="${state.linkSource === x}" title="${esc(L.sourceHint[x])}">${esc(L.source[x])} <b>${gw.links.filter((l) => l.source === x).length}</b></button>`).join("")}<span style="flex:1"></span>${filtered ? `<button class="chip" data-in-linkreset="1">${esc(L.reset)}</button>` : ""}</div><div class="itools" style="align-items:center"><input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}"><span style="flex:1"></span><span class="isub">${esc(L.sort)}</span><span class="seg" role="group">${["name", "status", "count", "id", "sender"].map((k) => `<button data-in-linksort="${k}" aria-pressed="${state.linkSort === k}">${esc(L.sorts[k])}${state.linkSort === k ? (state.linkDir > 0 ? " ↑" : " ↓") : ""}</button>`).join("")}</span><button class="chip" data-in-linklearn="1" aria-pressed="${state.linkLearn}" title="${esc(L.learnHint)}">${esc(L.learn)}</button></div>`;
+    return `<div class="itools lfilter"><input class="isearch" type="search" data-in-search value="${esc(state.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}">${chip("none", L.tiles.none, without, "w")}${chip("noanswer", L.tiles.noAnswer, noAnswer, "d")}${source}${status}${sort}<button class="chip" data-in-linklearn="1" aria-pressed="${state.linkLearn}" title="${esc(L.learnHint)}">${esc(L.learn)}</button>${filtered ? `<button class="chip" data-in-linkreset="1">${esc(L.reset)}</button>` : ""}<span style="flex:1"></span>${viewSwitch}</div>${counts}`;
+  },
+
+  _instTestable(a) {
+    return Boolean(a.device && a.device.category === "lighting" && (a.device.senders ?? []).length > 0);
+  },
+
+  _instLinksOf2(gw) {
+    const L = this._t.inst.links;
+    const state = this._in;
+    const model = this._instLinkModel(gw);
+    const testable = (a) => this._instTestable(a);
+    const untested = (l) => l.source === "assigned" && l.status === "unverified";
+    const columns = state.linkView === "matrix" ? "" : `<div class="lcols" aria-hidden="true"><span>${esc(L.sender)}</span><span>${esc(L.role)}</span><span>${esc(L.source.title)}</span>${state.linkLearn ? `<span>${esc(L.learn)}</span>` : ""}<span>${esc(L.lastTest)}</span><span></span></div>`;
     const passLink = (l) => (state.linkSource === "all" || l.source === state.linkSource) && (state.linkFilter !== "untested" || untested(l)) && (state.linkFilter !== "noanswer" || l.status === "no_answer") && (state.linkFilter !== "confirmed" || l.status === "confirmed");
     const body = state.linkView === "matrix" ? this._instLinkMatrix(gw, model) : this._instLinkByActuator(gw, model, passLink, testable);
-    return `${tiles}${filters}<div class="${state.linkLearn ? "" : "nolearn"}">${body}</div>`;
+    return `<div class="${state.linkLearn ? "" : "nolearn"}">${columns}${body}</div>`;
   },
 
   _instLinkRole(l, model) {
@@ -1407,7 +1469,7 @@ export const installation = {
     const ago = newest ? `<span class="isub" title="${esc(full)}">${esc(L.when[newest[0]](t.ago(Math.max(0, Math.round((this._now() - Date.parse(newest[1])) / 1000)))))}</span>` : "";
     const state = l.source === "assigned"
       ? `<span class="tag ${l.status === "confirmed" ? "ok" : l.status === "no_answer" ? "warn" : ""}" title="${esc(L.statusHint[l.status])}">${esc(L.status[l.status])}</span>${ago}`
-      : "";
+      : `<span class="lnotest">–</span>`;
     const inside = l.in_actuator === undefined ? "" : `<span class="tag ${l.in_actuator ? "ok" : "warn"}">${esc(l.in_actuator ? L.inActuator : L.notInActuator)}</span>`;
     const device = model.byNote.get(l.to_key)?.key ?? "";
     const actions = `${device && mode === "actuator" && l.source !== "entered" ? `<button class="icon-btn" data-in-goto="${esc(device)}" title="${esc(L.changeAtDevice)}" aria-label="${esc(L.changeAtDevice)}">${svg(ICON.open)}</button>` : ""}${mode === "sender" && device ? `<button class="icon-btn" data-in-goto="${esc(device)}" title="${esc(L.changeAtDevice)}" aria-label="${esc(L.changeAtDevice)}">${svg(ICON.open)}</button>` : ""}${l.source === "entered" ? `<button class="icon-btn" data-in-del="${esc(l.id)}" data-in-gw="${esc(gw.entry_id)}" title="${esc(L.remove)}" aria-label="${esc(L.remove)}">${svg(ICON.close)}</button>` : ""}`;
@@ -1416,7 +1478,7 @@ export const installation = {
     const menu = endId
       ? `<details class="colmenu rowmenu"><summary class="icon-btn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${mode === "actuator" ? `<button data-in-sndlinks="${esc(endId)}">${esc(t.inst.linksOfSender)}</button>` : ""}<button data-copy-id="${esc(endId)}">${esc(t.copyId)}</button></div></details>`
       : "";
-    return `<div class="lrow">${who}<span class="lcol"><span class="tag role">${esc(role || "–")}</span></span><span class="lcol"><span class="tag src-${l.source}" title="${esc(L.sourceHint[l.source])}">${esc(L.source[l.source])}</span></span>${learn}<div class="lstate">${inside}${state}</div><div class="lacts">${actions}${menu}</div></div>`;
+    return `<div class="lrow">${who}<span class="lmeta"><span class="lrole">${esc(role || "–")}</span><span class="lsrc src-${l.source}" title="${esc(L.sourceHint[l.source])}">${esc(L.source[l.source])}</span></span>${learn}<div class="lstate">${inside}${state}</div><div class="lacts">${actions}${menu}</div></div>`;
   },
 
   _instLinkAddForm(gw, model, key, mode) {
@@ -1447,8 +1509,8 @@ export const installation = {
       const key = `a|${a.key}`;
       const running = state.testing.has(a.key);
       const numbers = a.device ? (gw.numbers?.get(a.device.note_key) ?? []) : [];
-      const head = `<div class="lhead"><div><b>${a.device ? `<a data-in-goto="${esc(a.device.key)}">${esc(a.name)}</a>` : esc(a.name)}</b><div class="isub">${esc([a.device?.model, a.id].filter(Boolean).join(" · "))}</div></div>${a.device ? this._instKindTag(a.device) : ""}${numbers.length ? ` <button class="tag" data-in-snd="${esc(gw.entry_id)}|${numbers[0]}">${esc(this._t.inst.senderTag(numbers.join(", ")))}</button>` : ""}<span class="grow"></span><span class="isub">${a.links.length ? L.count(a.links.length) : ""}</span>${testable(a) ? `<button class="chip" data-in-test="${esc(a.device.key)}" data-in-gw="${esc(gw.entry_id)}" ${running ? "disabled" : ""}>${esc(running ? L.testing : L.test)}</button>` : ""}<button class="chip" data-in-linkadd="${esc(key)}">${esc(L.addLink)}</button></div>`;
-      const rows = a.links.length ? shown.map((l) => this._instLinkRow(gw, l, model, "actuator")).join("") : `<div class="lnone">${esc(L.noLink)}</div>`;
+      const head = `<div class="lhead"><div><b>${a.device ? `<a data-in-goto="${esc(a.device.key)}">${esc(a.name)}</a>` : esc(a.name)}</b><div class="isub">${esc([a.device?.model, a.id].filter(Boolean).join(" · "))}</div></div>${a.device ? this._instKindTag(a.device) : ""}${numbers.length ? ` <button class="tag" data-in-snd="${esc(gw.entry_id)}|${numbers[0]}">${esc(this._t.inst.senderTag(numbers.join(", ")))}</button>` : ""}<span class="grow"></span>${a.links.length ? `<span class="isub">${esc(L.count(a.links.length))}</span>` : `<span class="lnone">${esc(L.noLinkShort)}</span>`}${testable(a) ? `<button class="chip" data-in-test="${esc(a.device.key)}" data-in-gw="${esc(gw.entry_id)}" ${running ? "disabled" : ""}>${running ? esc(L.testing) : `<span class="wide-only">${esc(L.test)}</span><span class="narrow-only">${esc(L.testShort)}</span>`}</button>` : ""}<button class="chip" data-in-linkadd="${esc(key)}">${esc(L.addLink)}</button></div>`;
+      const rows = shown.map((l) => this._instLinkRow(gw, l, model, "actuator")).join("");
       return `<div class="lcard" data-k="${a.device ? kindOf(a.device) : "aktor"}">${head}${rows}${this._instLinkAddForm(gw, model, key, "actuator")}</div>`;
     }).filter(Boolean);
     return this._instLinkPage(cards, gw);
@@ -1539,8 +1601,10 @@ export const installation = {
     const base = all.filter((e) => e.ts >= since && (!q || words(e).includes(q)));
     const kinds = Object.keys(t.inst.events);
     const count = (k) => base.filter((e) => e.kind === k).length;
-    const chips = `<button class="chip" data-in-logk="" aria-pressed="${!v.kinds.size}">${esc(L.all)} <b>${base.length}</b></button>${kinds.map((k) => `<button class="chip ev-chip ev-${k}" data-in-logk="${k}" aria-pressed="${v.kinds.has(k)}"${count(k) ? "" : ' style="opacity:.5"'}>${esc(t.inst.events[k])} <b>${count(k)}</b></button>`).join("")}`;
-    const period = ["today", "week", "all"].map((p) => `<button data-in-logp="${p}" aria-pressed="${v.period === p}">${esc(L.periods[p])}</button>`).join("");
+    const [kind = ""] = v.kinds;
+    const option = (value, text, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(text)}</option>`;
+    const kindSelect = `<select data-in-logkind aria-label="${esc(t.inst.event)}">${option("", `${t.inst.event}: ${L.all}`, !kind)}${kinds.map((k) => option(k, `${t.inst.event}: ${t.inst.events[k]} (${count(k)})`, kind === k)).join("")}</select>`;
+    const periodSelect = `<select data-in-logperiod aria-label="${esc(L.period)}">${["all", "week", "today"].map((p) => option(p, `${L.period}: ${L.periods[p]}`, v.period === p)).join("")}</select>`;
     const list = base.filter((e) => !v.kinds.size || v.kinds.has(e.kind)).sort((a, b) => (a.ts - b.ts) * v.dir);
     const pages = Math.max(1, Math.ceil(list.length / v.ps));
     v.pg = Math.min(v.pg, pages - 1);
@@ -1557,20 +1621,20 @@ export const installation = {
     let last = "";
     const body = page.map((e) => {
       const label = day(e.ts);
-      const sep = label === last ? "" : `<tr class="logday"><td colspan="2">${esc(label)} <span class="isub">${perDay.get(label)}</span></td></tr>`;
+      const sep = label === last ? "" : `<tr class="logday"><td colspan="3"><span>${esc(label)}</span><span class="isub">${perDay.get(label)}</span></td></tr>`;
       last = label;
       const who = e.name ? (e.goto ? `<a data-in-goto="${esc(e.goto)}">${esc(e.name)}</a>` : esc(e.name)) : "";
       const parts = this._instLogText(e).map((p) => `${esc(p.text)}${p.id ? ` ${this._instSndLink(e.entry_id, p.id)}` : ""}${p.result ? ` <span class="lres ${p.tone}">${esc(p.result)}</span>` : ""}`).join(`<span class="isub"> · </span>`);
       const age = Math.max(0, Math.round((now - e.ts) / 1000));
       const when = age < 86400 ? t.ago(age) : new Date(e.ts).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
-      return `${sep}<tr><td class="logmain"><div class="logline"><span class="tag ev ev-${esc(e.kind)}">${esc(t.inst.events[e.kind] || e.kind)}</span>${who}${multi ? ` <span class="isub">${esc(e.gateway)}</span>` : ""}</div>${parts ? `<div class="logdetail">${parts}</div>` : ""}</td><td class="logwhen" title="${esc(new Date(e.ts).toLocaleString(lang))}">${esc(when)}</td></tr>`;
+      return `${sep}<tr><td class="logwhen" title="${esc(new Date(e.ts).toLocaleString(lang))}">${esc(when)}</td><td class="logkind"><span class="tag ev ev-${esc(e.kind)}">${esc(t.inst.events[e.kind] || e.kind)}</span></td><td class="logmain"><div class="logline">${who}${multi ? ` <span class="isub">${esc(e.gateway)}</span>` : ""}</div>${parts ? `<div class="logdetail">${parts}</div>` : ""}</td></tr>`;
     }).join("");
-    const from = list.length ? v.pg * v.ps + 1 : 0;
     const sizes = [25, 50, 100].map((n) => `<option${v.ps === n ? " selected" : ""}>${n}</option>`).join("");
-    const pager = `<div class="spager"><span>${esc(t.inst.sid.range(from, from + page.length - (list.length ? 1 : 0), list.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-logps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-logpg="-1"${v.pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(v.pg + 1, pages))}</span><button class="chip" data-in-logpg="1"${v.pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
+    const pager = `<div class="spager"><span>${esc(L.count(list.length, all.length))}</span><div><label>${esc(t.inst.sid.perPage)} <select data-in-logps aria-label="${esc(t.inst.sid.perPage)}">${sizes}</select></label><button class="chip" data-in-logpg="-1"${v.pg === 0 ? " disabled" : ""} aria-label="${esc(t.inst.sid.prev)}">‹</button><span>${esc(t.inst.sid.page(v.pg + 1, pages))}</span><button class="chip" data-in-logpg="1"${v.pg >= pages - 1 ? " disabled" : ""} aria-label="${esc(t.inst.sid.next2)}">›</button></div></div>`;
     const search = `<input class="isearch" type="search" data-in-search value="${esc(this._in.q)}" placeholder="${esc(L.search)}" aria-label="${esc(L.search)}">`;
-    const empty = `<tr><td colspan="2" class="none">${esc(L.none)}</td></tr>`;
-    return `<div class="itools" style="align-items:center">${search}<span class="seg" role="group">${period}</span><span style="flex:1"></span><button class="chip" data-in-act="log-csv">${svg(ICON.download)}${esc(L.csv)}</button></div><div class="chips" style="margin-bottom:10px">${chips}</div><div class="swrap"><div class="logbar"><span>${esc(L.count(list.length, all.length))}</span><button data-in-logsort="1">${esc(t.time)} ${v.dir < 0 ? "↓" : "↑"} ${esc(v.dir < 0 ? L.newest : L.oldest)}</button></div><div class="tablewrap"><table class="itable log"><tbody>${body || empty}</tbody></table></div>${pager}</div>`;
+    const empty = `<tr><td colspan="3" class="none">${esc(L.none)}</td></tr>`;
+    const sort = `<button class="chip" data-in-logsort="1">${esc(v.dir < 0 ? L.newest : L.oldest)} ${v.dir < 0 ? "↓" : "↑"}</button>`;
+    return `<div class="itools logtools" style="align-items:center">${search}${periodSelect}${kindSelect}${sort}<span style="flex:1"></span><button class="chip" data-in-act="log-csv">${svg(ICON.download)}${esc(L.csv)}</button></div><div class="swrap"><div class="tablewrap"><table class="itable log"><tbody>${body || empty}</tbody></table></div>${pager}</div>`;
   },
 
   _instTabKey(e) {
@@ -1686,34 +1750,23 @@ export const installation = {
       return;
     }
     const sidf = e.target.closest("[data-in-sidf]");
-    const sidfn = e.target.closest("[data-in-sidfn]");
-    const sids = e.target.closest("[data-in-sids]");
+        const sids = e.target.closest("[data-in-sids]");
     const sidpg = e.target.closest("[data-in-sidpg]");
-    if (sidf || sidfn || sids || sidpg) {
-      const [gw, arg] = (sidf || sidfn || sids || sidpg).dataset[sidf ? "inSidf" : sidfn ? "inSidfn" : sids ? "inSids" : "inSidpg"].split("|");
+    if (sidf || sids || sidpg) {
+      const [gw, arg] = (sidf || sids || sidpg).dataset[sidf ? "inSidf" : sids ? "inSids" : "inSidpg"].split("|");
       const v = state.sid[gw];
       if (!v) return;
       if (sidf) Object.assign(v, { f: arg, pg: 0 });
-      else if (sidfn) Object.assign(v, { fn: v.fn === arg ? "" : arg, pg: 0 });
       else if (sids) Object.assign(v, v.sort === arg ? { dir: -v.dir } : { sort: arg, dir: 1 });
       else v.pg = Math.max(0, v.pg + Number(arg));
       this._renderInstallation();
       return;
     }
-    const logk = e.target.closest("[data-in-logk]");
-    const logp = e.target.closest("[data-in-logp]");
     const logsort = e.target.closest("[data-in-logsort]");
     const logpg = e.target.closest("[data-in-logpg]");
-    if (logk || logp || logsort || logpg) {
+    if (logsort || logpg) {
       const v = state.log;
-      if (logk) {
-        const k = logk.dataset.inLogk;
-        if (!k) v.kinds.clear();
-        else if (v.kinds.has(k)) v.kinds.delete(k);
-        else v.kinds.add(k);
-        v.pg = 0;
-      } else if (logp) Object.assign(v, { period: logp.dataset.inLogp, pg: 0 });
-      else if (logsort) v.dir = -v.dir;
+      if (logsort) v.dir = -v.dir;
       else v.pg = Math.max(0, v.pg + Number(logpg.dataset.inLogpg));
       this._renderInstallation();
       return;
@@ -1835,7 +1888,7 @@ export const installation = {
     }
     const free = e.target.closest("[data-in-free]");
     if (free) {
-      const plain = (id) => id.replaceAll("-", "").toUpperCase(); // the table writes IDs without dashes
+      const plain = (id) => id.replaceAll("-", "").toUpperCase();
       let row = null;
       const pool = this._pools.find((p) => (row = p.rows.find((r) => plain(r.id) === plain(free.dataset.inFree))));
       if (pool) this._askFree({ pool: pool.id, id: row.id });
@@ -1874,12 +1927,6 @@ export const installation = {
     if (linkFilter) {
       state.linkFilter = state.linkFilter === linkFilter.dataset.inLinkfilter ? "all" : linkFilter.dataset.inLinkfilter;
       state.linkPgs = {};
-      this._renderInstallation();
-      return;
-    }
-    const linkSource = e.target.closest("[data-in-linksource]");
-    if (linkSource) {
-      state.linkSource = linkSource.dataset.inLinksource;
       this._renderInstallation();
       return;
     }
@@ -1954,7 +2001,7 @@ export const installation = {
     if (!act) return;
     if (act === "refresh") this.shadowRoot.getElementById("refresh").click();
     else if (act === "print") this._documentation("print");
-    else if (act === "copy-id") navigator.clipboard?.writeText(e.target.closest("[data-in-act]").dataset.id.replace(/(..)(?=.)/g, "$1-")).catch(() => {});
+    else if (act === "copy-id") navigator.clipboard?.writeText(e.target.closest("[data-in-act]").dataset.id).catch(() => {});
     else if (act === "log-csv") {
       const L = this._t.inst.log;
       const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
@@ -2028,6 +2075,21 @@ export const installation = {
     const linkps = e.target.closest("[data-in-linkps]");
     if (linkps) {
       Object.assign(this._in, { linkPs: Number(linkps.value), linkPgs: {} });
+      this._renderInstallation();
+      return;
+    }
+    const choice = e.target.closest("[data-in-logkind], [data-in-logperiod], select[data-in-sidfn], [data-in-linksource], [data-in-linksortsel], [data-in-linkstatus]");
+    if (choice) {
+      const d = choice.dataset;
+      const value = choice.value;
+      if ("inLogkind" in d) {
+        this._in.log.kinds = new Set(value ? [value] : []);
+        this._in.log.pg = 0;
+      } else if ("inLogperiod" in d) Object.assign(this._in.log, { period: value, pg: 0 });
+      else if (d.inSidfn) Object.assign(this._in.sid[d.inSidfn] ?? {}, { fn: value, pg: 0 });
+      else if ("inLinksource" in d) Object.assign(this._in, { linkSource: value, linkPgs: {} });
+      else if ("inLinksortsel" in d) Object.assign(this._in, { linkSort: value, linkDir: 1, linkPgs: {} });
+      else Object.assign(this._in, { linkFilter: value, linkPgs: {} });
       this._renderInstallation();
       return;
     }

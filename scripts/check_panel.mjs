@@ -122,8 +122,8 @@ for (const lang of ["en", "de"]) {
   }
   const parts = docTables(tgw, t, tprofile);
   const at = (n) => parts.senders[n];
-  if (parts.senders.length !== 128 || at(0).id !== "FFB64080" || !at(0).gateway) errors.push(`shared.js: docTables (${lang}) has ${parts.senders.length} gateway sender rows or a wrong base ID`);
-  if (!at(1).free || at(29).id !== "FFB6409D" || at(29).bus !== "1" || at(29).feedback !== "00000081" || at(29).second !== "93 →" || at(93).second !== "← 29") errors.push(`shared.js: docTables (${lang}) gets the sender number, the fields or the second mode wrong`);
+  if (parts.senders.length !== 128 || at(0).id !== "FF-B6-40-80" || !at(0).gateway) errors.push(`shared.js: docTables (${lang}) has ${parts.senders.length} gateway sender rows or a wrong base ID`);
+  if (!at(1).free || at(29).id !== "FF-B6-40-9D" || at(29).bus !== "1" || at(29).feedback !== "00000081" || at(29).second !== "93 →" || at(93).second !== "← 29") errors.push(`shared.js: docTables (${lang}) gets the sender number, the fields or the second mode wrong`);
   // the pairing is the device's, not a distance: 29 and 93 are one device, a third sender of it points to both, a device with one sender points nowhere
   const threeSenders = { ...tgw, pools: [{ ...tgw.pools[0], senders: [...tgw.pools[0].senders, { id: "FF-B6-40-C0", device: "Licht Flur", ref: "k1", profile: "central", state: "assigned" }] }] };
   const three = docTables(threeSenders, t, tprofile).senders;
@@ -131,7 +131,7 @@ for (const lang of ["en", "de"]) {
   if (three[64].second !== "← 29, 93 →" || at(36).second !== "") errors.push(`shared.js: docTables (${lang}) pairs wrongly or pairs a lone sender: ${three[64].second}/${at(36).second}`);
   // senders written down by hand: outside the pool, with the numbers of their device; derived links are not repeated
   if (parts.externals.length !== 1 || parts.externals[0].id !== "00-12-34-56" || parts.externals[0].second !== "→ 29, 93" || parts.externals[0].device !== "FSR14-4x" || parts.externals[0].name !== "GFVS Zentrale → Licht Flur") errors.push(`shared.js: docTables (${lang}) misses the sender written down by hand: ${JSON.stringify(parts.externals)}`);
-  if (!at(94).blocked || at(94).id !== "FFB640DE" || !at(127).free) errors.push(`shared.js: docTables (${lang}) misses the blocked or the free numbers`);
+  if (!at(94).blocked || at(94).id !== "FF-B6-40-DE" || !at(127).free) errors.push(`shared.js: docTables (${lang}) misses the blocked or the free numbers`);
   const folded = foldFree(parts.senders);
   if (folded.length >= 128 || folded[1].nr !== 1 || folded[1].to !== 28) errors.push(`shared.js: foldFree (${lang}) does not fold the free numbers`);
   const haus = parts.buttons.find((b) => b.id === "FE-8A-31-C2");
@@ -163,7 +163,7 @@ for (const lang of ["en", "de"]) {
   const tcsv = documentationCsv({ gateways: [tgw] }, t, tprofile, "tables").trim().split("\n");
   if (tcsv.length < 128 + 10 || !tcsv.some((r) => r.includes("FE-8A-31-C2") && r.includes("Licht Flur (29)"))) errors.push(`shared.js: documentationCsv tables (${lang}) has ${tcsv.length} rows`);
   const tpage = documentationHtml({ version: 2, generated: "2026-11-01T14:20:00+00:00", gateways: [tgw] }, t, tprofile, lang);
-  if (!tpage.includes("FFB6409D") || !tpage.includes("F4T55E") || !tpage.includes("FUTH55") || /undefined|NaN/.test(tpage)) errors.push(`shared.js: documentationHtml tables (${lang}) misses data or shows undefined`);
+  if (!tpage.includes("FF-B6-40-9D") || !tpage.includes("F4T55E") || !tpage.includes("FUTH55") || /undefined|NaN/.test(tpage)) errors.push(`shared.js: documentationHtml tables (${lang}) misses data or shows undefined`);
 }
 const profile = (p) => TEXT.en.profiles[p] || p;
 for (const lang of ["en", "de"]) {

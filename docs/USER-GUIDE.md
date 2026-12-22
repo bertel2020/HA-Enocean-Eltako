@@ -516,7 +516,8 @@ FAM14 gateway it can also [read the device list from it](#reading-the-bus-throug
   change nothing, and **Copy the table** gives the same layout to edit and paste back.
 - **Bus** lists the DIN rail devices of the bus with their channels: address, place, device in Home
   Assistant, senders, feedback ID and power, with filters for duplicate and missing addresses. A
-  click on a device or channel opens its details for editing.
+  click on a device or channel opens its details for reading; for a bus device **Edit** swaps to the
+  form, with **Save** and **Cancel** fixed below it.
 - **Radio** lists the radio devices (buttons, sensors, actuators) and the entries written down by
   hand. The columns (menu **Columns**): place, sender ID (all of them for a device with several
   IDs), what it sends, **supply** (battery type, mains), part of, **signal** and **link**. The
@@ -542,20 +543,21 @@ are kept as the entry of this ID under **Device list → Radio** (as made with *
 
 **Sender IDs** is the table of the gateway senders: one row per sender (not per device; a device
 can hold several), number 0 to 127, the gateway's own ID as number 0, free numbers folded, blocked
-IDs first, with their release, and the sender ID pool above it. The device names jump to the device.
+IDs first, and the sender ID pool above it. Above the table are the next free ID, the filters **In use**,
+**Blocked** and **Free**, the function and, for every blocked ID, what to do before **Free …**. The device names jump to the device.
 **Links** shows who is taught into which actuator, as a card per actuator or as a matrix
 (per sender: **Buttons & senders**). Every link names the other end, the role (a left or right rocker, say) and where it comes
 from: **assigned** (a sender Home Assistant holds for the actuator, with when its teach-in was
 sent and what the last sender test said), **declared** (the wall switch set in the device's
 options) or **entered** (written down by you: a button taught in directly, an actuator of another
 system; only these can be removed here). Each link has a field for its learn position. An actuator
-without a link is marked; filters and tiles show those without a link, not tested and without an
-answer. **Test senders** runs the sender test from an actuator's card, **+ Link** and **+ Actuator**
+without a link is marked. The filter row shows those without a link or without an answer and lets
+you choose source, test result and order. **Test senders** runs the sender test from an actuator's card, **+ Link** and **+ Actuator**
 write a link down (so does a **+** in the matrix), and a wall switch ID without a device gets
 **Write down as device**. What an actuator has really learned is stored in the actuator and cannot
 be read, so the tab says so; a link that was never tested says "not tested". **Log** lists what
 happened: devices added or removed, senders assigned or removed, teach-ins, sender tests and
-imports. Print, the CSV and JSON exports and the notes import sit in the **⋮** menu of the tab.
+imports, filtered by period and event. Print, the CSV and JSON exports and the notes import sit in the **⋮** menu of the tab.
 
 **Outputs:** the buttons of the Installation tab (and the ⋮ menu of the Devices view) give:
 
@@ -667,8 +669,8 @@ assigned, blocked, used elsewhere; the legend below names the colours). The tool
 device, a click jumps to its row in the table below. Radio gateways hand out base ID + 1…127.
 
 After a device is deleted its ID stays **blocked** until it is taught out of every actuator. Blocked
-IDs stand first in the table, and the tab shows how many wait. **Free** releases one once the
-actuator has forgotten it, after a confirmation. **Free all** above the map frees every blocked ID of
+IDs stand first in the table, and the tab shows how many wait. **Free …** above the table releases one
+once the actuator has forgotten it, after a confirmation. **Free all** above the map frees every blocked ID of
 the pool, again after a confirmation.
 Do this only when every actuator has forgotten them: a new device that gets such an ID would
 switch the old actuator too.

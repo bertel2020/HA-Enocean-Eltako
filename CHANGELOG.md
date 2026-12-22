@@ -18,6 +18,7 @@
 
 ### Changed
 
+- **Links, Sender IDs, Log and bus devices tidied up:** **Links** has one filter row (without a link, no answer, source, test result, order) instead of tiles and rows of chips; role and source are text in fixed columns and no longer overlap. Sender IDs are written with dashes everywhere (printout and CSV too), and a blocked ID says what to do before **Free …**. **Log** chooses period and event from lists and has fixed columns. A bus device opens for reading, **Edit** swaps to the form with the buttons fixed below it, and a duplicate address says which device is the open one.
 - Sidebar panel on phones: a lower gateway card, filter, sorting and grouping in one line, one scrolling line of tabs in the installation view, and larger touch targets.
 - **Bus documentation:** the details of a device, channel, sender or bus open as a dialog in the middle instead of a panel on the right; on a phone they fill the screen.
 - **Bus documentation, cabinets:** the rails show the devices as device fronts in Eltako blue: the addresses in the head, a line in the colour and pattern of the role below it, type, name and role in the middle, and numbered channels that stand on one line along the rail. With **Show state** each state has a shape of its own and, where the device is wide enough, stands there in words. The supply sections below the rail are blue and grey instead of the role colours, red with "!" where there is no supply or too little. The printout looks the same.
