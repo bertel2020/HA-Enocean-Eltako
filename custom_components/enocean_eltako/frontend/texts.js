@@ -29,6 +29,21 @@ export const TEXT = {
     refresh: "Reload", refreshHint: (ago) => `Reload the data from Home Assistant (last ${ago})`,
     export: "Export the telegrams matching the filter, all pages (JSON lines, like the capture service)",
     exportDevices: "Export the device list as CSV", lastHeardAt: "Last heard",
+    palette: {
+      title: "Search and commands", ctrlK: "Ctrl+K", placeholder: "Search devices, pages and actions…", close: "Close",
+      groups: { devices: "Devices", pages: "Pages", actions: "Actions" },
+      none: (q) => (q ? `Nothing found for “${q}”.` : "Nothing found."), hits: (n) => (n === 1 ? "1 hit" : `${n} hits`),
+      keys: [["↑ ↓", "select"], ["↵", "open"], ["Tab", "next group"], ["Esc", "close"]],
+      address: (a) => `address ${a}`, notSetUp: "not set up",
+      placeOf: (name) => `Place: ${name}`, telegramsOf: (name) => `Telegrams: ${name}`, teachOf: (name) => `Teach in: ${name}`,
+      pause: "Pause telegrams", resume: "Resume telegrams",
+      busPages: { addresses: "Addresses", supplies: "Power supplies", checks: "Checks" },
+      // further words a page or an action is found by
+      words: {
+        cabinets: ["switch cabinet", "layout"], general: ["appearance", "colour", "font"], gateways: ["repeater", "discovery"], about: ["version", "help", "guide"],
+        gwsenders: ["pool"], read: ["FAM14", "listen"], add: ["new"], print: ["PDF"], printCabinets: ["PDF"], send: ["send"], pause: ["stop"], csv: ["export"], json: ["export"],
+      },
+    },
     look: { title: "Appearance", scheme: "Colour", schemes: { ocean: "Ocean", forest: "Forest", graphite: "Graphite" }, mode: "Light/dark", modes: { auto: "Like HA", light: "Light", dark: "Dark" }, size: "Font", sizes: { small: "Small", normal: "Normal", large: "Large" } },
     settings: {
       title: "Settings", tabs: { general: "General", gateways: "Gateways", about: "Help and info" }, source: "Source code on GitHub", diagnostics: "Download diagnostics", diagnosticsHint: "Network addresses are left out; device names, IDs and telegrams are in. Take a look before you attach it.", diagnosticsFailed: "The diagnostics could not be downloaded.", groups: { settings: "Settings", app: "App" }, integration: "Integration",
@@ -680,6 +695,20 @@ export const TEXT = {
     refresh: "Aktualisieren", refreshHint: (ago) => `Daten aus Home Assistant neu laden (zuletzt ${ago})`,
     export: "Telegramme exportieren, die zum Filter passen, alle Seiten (JSON-Zeilen, wie der Capture-Dienst)",
     exportDevices: "Geräteliste als CSV exportieren", lastHeardAt: "Zuletzt gehört",
+    palette: {
+      title: "Suche und Befehle", ctrlK: "Strg+K", placeholder: "Geräte, Seiten und Aktionen suchen…", close: "Schließen",
+      groups: { devices: "Geräte", pages: "Seiten", actions: "Aktionen" },
+      none: (q) => (q ? `Nichts gefunden für „${q}“.` : "Nichts gefunden."), hits: (n) => `${n} Treffer`,
+      keys: [["↑ ↓", "wählen"], ["↵", "öffnen"], ["Tab", "Gruppe wechseln"], ["Esc", "schließen"]],
+      address: (a) => `Adresse ${a}`, notSetUp: "nicht eingerichtet",
+      placeOf: (name) => `Einbauort: ${name}`, telegramsOf: (name) => `Telegramme: ${name}`, teachOf: (name) => `Einlernen: ${name}`,
+      pause: "Telegramme anhalten", resume: "Telegramme fortsetzen",
+      busPages: { addresses: "Adressen", supplies: "Netzteile", checks: "Prüfungen" },
+      words: {
+        cabinets: ["Schaltschrank", "Einbau"], general: ["Darstellung", "Farbe", "Schrift"], gateways: ["Repeater", "Discovery"], about: ["Version", "Hilfe", "Anleitung"],
+        gwsenders: ["Pool"], read: ["FAM14", "mithören"], add: ["neu"], print: ["PDF"], printCabinets: ["PDF"], send: ["senden"], pause: ["stopp"], csv: ["Export"], json: ["Export"],
+      },
+    },
     look: { title: "Darstellung", scheme: "Farbe", schemes: { ocean: "Ozean", forest: "Wald", graphite: "Graphit" }, mode: "Hell/Dunkel", modes: { auto: "Wie HA", light: "Hell", dark: "Dunkel" }, size: "Schrift", sizes: { small: "Klein", normal: "Normal", large: "Groß" } },
     settings: {
       title: "Einstellungen", tabs: { general: "Allgemein", gateways: "Gateways", about: "Hilfe und Info" }, source: "Quellcode auf GitHub", diagnostics: "Diagnose-Paket laden", diagnosticsHint: "Netzwerkadressen sind entfernt; Gerätenamen, IDs und Telegramme sind enthalten. Vor dem Anhängen kurz durchsehen.", diagnosticsFailed: "Das Diagnose-Paket konnte nicht geladen werden.", groups: { settings: "Einstellungen", app: "App" }, integration: "Integration",

@@ -1491,6 +1491,151 @@ for (const lang of ["en", "de"]) {
     }
     panel._hass.callWS = realCall;
   });
+  // search and commands: the magnifier and Ctrl/Cmd+K, the hits and where they lead
+  await check(`lang=${lang}&fam14`, async ({ root, fake, view, expect, panel }) => {
+    const de = lang === "de";
+    // Home Assistant's quick search listens on the window too and leaves a handled key alone
+    let quickBar = 0;
+    const ha = (e) => e.key === "k" && !e.defaultPrevented && (quickBar += 1);
+    window.addEventListener("keydown", ha);
+    const hotkey = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, composed: true, cancelable: true }));
+    const host = () => root.getElementById("palscrim");
+    const input = () => root.getElementById("palq");
+    const press = (key, more = {}) => input().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true, ...more }));
+    const type = async (text) => {
+      input().value = text;
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+      await settle();
+    };
+    const options = () => [...root.querySelectorAll("#pallist .palopt")];
+    const names = () => options().map((o) => o.querySelector("b").textContent);
+    const open = async (text = "") => {
+      root.getElementById("searchBtn").click();
+      await settle();
+      if (text) await type(text);
+    };
+    const run = async (name) => {
+      const option = options().find((o) => o.querySelector("b").textContent === name);
+      expect(`a hit "${name}"`, Boolean(option), true);
+      option?.click();
+      await settle();
+    };
+    const sends = () => fake.sent.filter((m) => ["enocean_eltako/send", "enocean_eltako/teach_in", "enocean_eltako/sender_test", "enocean_eltako/installation/listen", "enocean_eltako/installation/read_fam14"].includes(m.type)).length;
+    const selected = (name) => root.querySelector(`#view [data-view="${name}"]`).getAttribute("aria-selected");
+
+    root.getElementById("searchBtn").focus();
+    await open();
+    expect("the magnifier opens the search", !host().hidden && root.activeElement === input(), true);
+    expect("without a query pages and actions only", [...root.querySelectorAll("#pallist .palgrp")].length, 2);
+    expect("six pages at most, then the actions", options().length, 11);
+    expect("the page behind cannot be reached", root.querySelector("main").hasAttribute("inert"), true);
+    press("Tab");
+    expect("Tab goes to the next group", options()[6].getAttribute("aria-selected"), "true");
+    press("ArrowUp");
+    expect("the arrows go through the hits", options()[5].getAttribute("aria-selected") === "true" && input().getAttribute("aria-activedescendant"), "o-5");
+    press("Escape");
+    expect("Esc closes and gives the focus back", host().hidden && root.activeElement === root.getElementById("searchBtn") && !root.querySelector("main").hasAttribute("inert"), true);
+
+    hotkey();
+    await settle();
+    expect("Ctrl+K opens the search", host().hidden, false);
+    expect("and Home Assistant's quick search stays shut", quickBar, 0);
+    hotkey();
+    expect("Ctrl+K closes it again", host().hidden, true);
+
+    await open("flur");
+    expect("devices are found by their area", names().includes("Dimmer Flur") && names().includes("Licht Diele"), true);
+    expect("no device twice", new Set(names()).size, names().length);
+    expect("an address once, however it was written down", options().find((o) => o.querySelector("b").textContent === "Licht Diele").querySelector("small").textContent.includes(", "), false);
+    await type("licht kellertreppe");
+    expect("a device that is only written down is marked", options()[0].querySelector("small").textContent.includes(de ? "nur dokumentiert" : "only written down"), true);
+    await type("xyzzy");
+    expect("nothing found is said", !options().length && Boolean(root.querySelector(".palnone")), true);
+    await type("11");
+    expect("a plain number is the bus address", names()[0], "Dimmer Flur");
+    await type("ff001183");
+    expect("a sender ID finds its device and is shown", names()[0] === "Licht Diele" && options()[0].querySelector("small").textContent.startsWith("FF-00-11-83"), true);
+
+    // to the device's row, also when a filter and a folded group hide it
+    await view("devices");
+    panel._set("text", "nothing");
+    panel._devCollapsed.add("area:Flur");
+    await open("licht diele");
+    press("Enter");
+    await settle();
+    expect("Enter opens the devices", selected("devices"), "true");
+    expect("with the device's row opened", Boolean(root.querySelector('.dev[data-dev="sub1"] .dev-detail')), true);
+
+    await view("telegrams");
+    panel._set("dir", "tx");
+    await open("licht diele");
+    await run(`${de ? "Telegramme" : "Telegrams"}: Licht Diele`);
+    expect("the device's telegrams, the set filters gone", selected("telegrams") === "true" && panel._filter.text === "Licht Diele" && !panel._filter.dir, true);
+
+    await open("01-00-00-99");
+    expect("an unknown sender is found and marked", options()[0]?.querySelector("small").textContent.includes(de ? "nicht eingerichtet" : "not set up"), true);
+    press("Enter");
+    await settle();
+    expect("and opens its telegrams", selected("telegrams") === "true" && panel._filter.text, "01-00-00-99");
+
+    await open("licht diele");
+    await run(`${de ? "Einbauort" : "Place"}: Licht Diele`);
+    expect("the place in the cabinet", selected("installation") === "true" && root.querySelector('#installation [data-in-tab="cabinets"]').getAttribute("aria-selected") === "true" && panel._in.bus.hl, "m_fsr");
+    await open(de ? "taster flur" : "hallway button");
+    press("Enter");
+    await settle();
+    expect("an entry by hand is marked in the device list", Boolean(root.querySelector('#installation [data-in-row="manual|m1"].hl')), true);
+    await open("ha fenster");
+    press("Enter");
+    await settle();
+    expect("a virtual device is marked in the device list", Boolean(root.querySelector('#installation [data-in-row="sub9"].hl')), true);
+
+    await open(de ? "unbekannter" : "send");
+    expect("the placeholder of an unnamed sender is no name", names().includes(de ? "Unbekannter Sender" : "Unknown sender"), false);
+    press("Escape");
+
+    // teach-in and reading the bus only open a form or a page
+    const before = sends();
+    await open(de ? "einlernen diele" : "teach diele");
+    await run(`${de ? "Einlernen" : "Teach in"}: Licht Diele`);
+    expect("the teach-in form", !root.getElementById("teachForm").hidden && root.activeElement?.matches("[data-teach-cancel]"), true);
+    await open(de ? "bus lesen" : "read the bus");
+    await run(de ? "Bus lesen …" : "Read the bus …");
+    expect("the page that reads the bus", selected("installation") === "true" && panel._in.bus.sub, "read");
+    await open(de ? "telegramm senden" : "send a telegram");
+    await run(de ? "Telegramm senden …" : "Send a telegram …");
+    expect("the send form", selected("telegrams") === "true" && !root.getElementById("sendForm").hidden, true);
+    expect("nothing was sent or read", sends(), before);
+
+    await open(de ? "protokoll" : "log");
+    await run(`${de ? "Anlage › Protokoll" : "Installation › Log"}`);
+    expect("a tab of the installation", root.querySelector('#installation [data-in-tab="log"]').getAttribute("aria-selected"), "true");
+    await open("repeater");
+    press("Enter");
+    await settle();
+    expect("a settings page", root.querySelector('#setTab-gateways').getAttribute("aria-selected"), "true");
+
+    // a dialog of the installation keeps its input: no search over it
+    await view("installation");
+    root.querySelector('#installation [data-in-tab="senders"]').click();
+    await settle();
+    root.querySelector("#installation [data-sl-row]").click();
+    await settle();
+    hotkey();
+    expect("no search over an open dialog", host().hidden && quickBar, 0);
+    window.removeEventListener("keydown", ha);
+  });
+  await check(`lang=${lang}&noshortcuts`, async ({ root, expect, panel }) => {
+    const event = new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, composed: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect("shortcuts switched off: Ctrl+K is Home Assistant's", root.getElementById("palscrim").hidden && !event.defaultPrevented, true);
+    expect("and the magnifier names none", /K\b/.test(root.getElementById("searchBtn").title), false);
+    root.getElementById("searchBtn").click();
+    await settle();
+    expect("the magnifier still opens the search", root.getElementById("palscrim").hidden, false);
+    panel.remove();
+    expect("leaving the panel closes it", root.getElementById("palscrim").hidden, true);
+  });
   await check(`lang=${lang}&empty`, async ({ root, view, expect }) => {
     await view("telegrams");
     expect("add-a-gateway action", !!root.querySelector("#cards [data-open-integration]"), true);

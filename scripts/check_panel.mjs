@@ -199,6 +199,41 @@ for (const lang of ["en", "de"]) {
   if (page.includes('id="show-log" checked')) errors.push(`shared.js: documentationHtml (${lang}) shows the log by default`);
 }
 
+// search and commands: what a query finds, in which order, and where the arrow keys go
+const { LIMIT, hitId, move, score, search } = await import(new URL("palette.js?v=check", frontend).href);
+const dev = (id, label, more = {}) => ({ id, group: "devices", searchOnly: true, label, ids: [], addrs: [], keywords: [], ...more });
+const found = (entries, query, group = "devices", chosen = "") => (search(entries, query, chosen).groups.find((g) => g.id === group)?.items ?? []).map((e) => e.id).join();
+const things = [
+  dev("diele", "Licht Diele", { ids: ["FF-00-22-81"], addrs: [1], keywords: ["Flur", "Reihe 1 · Platz 3"] }),
+  dev("kueche", "Licht Küche", { ids: ["FF-00-22-8B"], addrs: [12] }),
+  dev("zaehler", "Zähler", { ids: ["00-00-01-12"], addrs: [112] }),
+  dev("parked", "Unknown sender", { ids: ["01-00-00-77"], onlyId: true }),
+  { id: "page", group: "pages", label: "Telegrams", keywords: ["Telegramme"] },
+];
+for (const [what, query, wanted] of [
+  ["a name", "diele", "diele"],
+  ["an umlaut typed without dots", "kuche", "kueche"],
+  ["an area", "flur", "diele"],
+  ["a plain number is the bus address only", "12", "kueche"],
+  ["an ID with separators", "00-22-8b", "kueche"],
+  ["an ID without separators", "00228B", "kueche"],
+  ["an ID typed in blocks", "0022 8b", "kueche"],
+  ["every word counts", "licht flur", "diele"],
+  ["a word that nothing has", "licht keller", ""],
+  ["a parked sender by its name", "unknown", ""],
+  ["a parked sender by its ID", "01000077", "parked"],
+]) if (found(things, query) !== wanted) errors.push(`palette.js: ${what} ("${query}") finds "${found(things, query)}", expected "${wanted}"`);
+if (found(things, "telegramme", "pages") !== "page") errors.push("palette.js: a page is not found by its name in the other language");
+if (found(things, "") !== "" || found(things, "", "pages") !== "page") errors.push("palette.js: without a query there are devices or no pages");
+if (hitId("00228b", ["FF-00-11-81", "FF-00-22-8B"]) !== "FF-00-22-8B") errors.push("palette.js: hitId does not name the ID that matched");
+if (score("x", dev("a", "b")) !== null) errors.push("palette.js: score of a miss is not null");
+const many = Array.from({ length: 9 }, (_, i) => dev(`d${i}`, `Lamp ${i}`, { actions: [{ id: `act${i}`, group: "actions" }] }));
+if (search(many, "lamp").groups[0].items.length !== LIMIT) errors.push("palette.js: a group has more than six hits");
+if (found(many, "lamp", "actions") !== "act0" || found(many, "lamp", "actions", "d3") !== "act3") errors.push("palette.js: the actions do not follow the chosen device");
+const groups = [{ items: [1, 2] }, { items: [3] }, { items: [4, 5] }];
+const moves = [move(groups, 4, "ArrowDown"), move(groups, 0, "ArrowUp"), move(groups, 1, "Tab"), move(groups, 3, "Tab"), move(groups, 0, "Tab", true), move([], 0, "Tab")].join();
+if (moves !== "0,4,2,0,3,0") errors.push(`palette.js: the keys move to ${moves}`);
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);

@@ -4,7 +4,8 @@
 //
 // Options (query string of the preview page): lang=en|de, dark, primary (own primary colour),
 // two (a second gateway), hide (an unknown sender hidden from discovery), skew=<s> (server clock
-// ahead of the browser), empty (no gateways and no telegrams), open=<view>[:<device key>|gateway|menu]
+// ahead of the browser), empty (no gateways and no telegrams), noshortcuts (keyboard shortcuts
+// switched off in the Home Assistant profile), open=<view>[:<device key>|gateway|menu]
 // (a view, with a device's details or the gateway's details opened; for screenshots).
 
 // the takeover view: two devices to take over, one already set up and still in use
@@ -104,6 +105,7 @@ export function fakeHass(params = new URLSearchParams()) {
   let push = () => {};
   const hass = {
     language: params.get("lang") || "de",
+    enableShortcuts: !params.has("noshortcuts"),
     locale: { language: params.get("lang") || "de", number_format: "language", time_format: "language", time_zone: "local" },
     config: { time_zone: "Europe/Berlin" },
     states: {

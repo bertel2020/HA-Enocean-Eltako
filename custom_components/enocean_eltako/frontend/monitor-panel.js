@@ -9,7 +9,7 @@
 // a failed import is remembered by the browser, so a top-level await here would leave the panel
 // blank until a hard reload (a part fetched while Home Assistant starts or a proxy hiccups).
 const VERSION = new URL(import.meta.url).search;
-let applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens, ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg, TEXT, TAKEOVER_STYLE, takeover, takeoverState, INSTALLATION_STYLE, installation, installationState, SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView;
+let applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens, ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg, TEXT, TAKEOVER_STYLE, takeover, takeoverState, INSTALLATION_STYLE, installation, installationState, SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView, PALETTE_STYLE, paletteView;
 const LOAD_TRIES = 4;
 
 async function loadParts() {
@@ -18,13 +18,14 @@ async function loadParts() {
     // a retry asks for a new URL: the failed one stays failed in the module map
     const v = i ? `${VERSION}${VERSION ? "&" : "?"}r=${i}` : VERSION;
     try {
-      const [shared, texts, tk, inst, theme, settings] = await Promise.all([
+      const [shared, texts, tk, inst, theme, settings, palette] = await Promise.all([
         import(`./shared.js${v}`),
         import(`./texts.js${v}`),
         import(`./takeover.js${v}`),
         import(`./installation.js${v}`),
         import(`./theme.js${v}`),
         import(`./settings.js${v}`),
+        import(`./palette.js${v}`),
       ]);
       ({ ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg } = shared);
       ({ TEXT } = texts);
@@ -32,6 +33,7 @@ async function loadParts() {
       ({ TAKEOVER_STYLE, takeover, takeoverState } = tk);
       ({ SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView } = settings);
       ({ INSTALLATION_STYLE, installation, installationState } = inst);
+      ({ PALETTE_STYLE, paletteView } = palette);
       return;
     } catch (err) {
       error = err;
@@ -120,6 +122,7 @@ const STYLE = `
   #view button[hidden] { display: none; }
   #view button svg { display: none; }
   .header-end { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .header-icons { display: flex; align-items: center; }
   /* palette and integration link as in the Fritzbox Network panel: round 24px icon buttons */
   .header-end .icon-btn svg { width: 24px; height: 24px; }
   #settingsBtn[aria-current="page"] { background: var(--accent-soft); color: var(--accent-hover); }
@@ -699,10 +702,10 @@ const STYLE = `
   @media (max-width: 760px) {
     main { padding: 8px 8px 24px; }
     .header { padding: 0 8px; }
-    /* the gear moves up to the logo's line, the tabs keep their own */
+    /* magnifier and gear move up to the logo's line, the tabs keep their own */
     .header-end { display: contents; }
     .brand { order: -2; }
-    #settingsBtn { order: -1; margin-left: auto; }
+    .header-icons { order: -1; margin-left: auto; }
     .telegrams colgroup, .telegrams thead { display: none; }
     .telegrams, .telegrams tbody { display: block; }
     tr.row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 10px; padding: 12px;
@@ -951,8 +954,11 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._drawn = new WeakMap(); // last HTML per container: unchanged status costs nothing
     this._stale = { list: false, cards: false, devices: false }; // redraw held back while text is selected
     this._onKey = (e) => this._keydown(e);
+    this._onSearchKey = (e) => this._searchKey?.(e);
+    this._pal = null; // the open search, see palette.js
     // a link into the open panel (same page, new query) applies its view and filters
     this._onLocation = () => {
+      this._closeSearch?.(false);
       if (this._restored) this._applyUrl();
     };
     // Back and Forward of the browser: the address says what to show
@@ -1079,6 +1085,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     Object.assign(EnOceanEltakoPanel.prototype, takeover); // the Takeover view (takeover.js) adds its methods
     Object.assign(EnOceanEltakoPanel.prototype, installation); // the Installation view (installation.js)
     Object.assign(EnOceanEltakoPanel.prototype, settingsView); // the Settings view (settings.js)
+    Object.assign(EnOceanEltakoPanel.prototype, paletteView); // search and commands (palette.js)
     this._cfg = settingsState();
     this._logo = LOGO; // the About tab shows it
     this._tk = takeoverState();
@@ -1175,6 +1182,7 @@ class EnOceanEltakoPanel extends HTMLElement {
 
   connectedCallback() {
     window.addEventListener("keydown", this._onKey);
+    window.addEventListener("keydown", this._onSearchKey, true); // before Home Assistant's quick search
     document.addEventListener("selectionchange", this._onSelection);
     document.addEventListener("visibilitychange", this._onVisible);
     document.addEventListener("pointerdown", this._onPointer);
@@ -1186,6 +1194,8 @@ class EnOceanEltakoPanel extends HTMLElement {
 
   disconnectedCallback() {
     window.removeEventListener("keydown", this._onKey);
+    window.removeEventListener("keydown", this._onSearchKey, true);
+    if (this._ready) this._closeSearch(false);
     document.removeEventListener("selectionchange", this._onSelection);
     document.removeEventListener("visibilitychange", this._onVisible);
     document.removeEventListener("pointerdown", this._onPointer);
@@ -1209,7 +1219,7 @@ class EnOceanEltakoPanel extends HTMLElement {
   _build() {
     const t = this._t;
     this.shadowRoot.innerHTML = `
-      <style>${STYLE}${TAKEOVER_STYLE}${INSTALLATION_STYLE}${SETTINGS_STYLE}</style>
+      <style>${STYLE}${TAKEOVER_STYLE}${INSTALLATION_STYLE}${SETTINGS_STYLE}${PALETTE_STYLE}</style>
       <header class="header">
         <div class="brand"><ha-menu-button></ha-menu-button>${LOGO}<div><b>${esc(t.title).replace(" ", "<br>")}</b></div></div>
         <div class="header-end">
@@ -1219,7 +1229,10 @@ class EnOceanEltakoPanel extends HTMLElement {
           <button role="tab" data-view="installation" aria-controls="panel" aria-selected="false" tabindex="-1">${svg(ICON.tower)}<span>${esc(t.viewInstallation)}</span></button>
           <button role="tab" data-view="takeover" aria-controls="panel" aria-selected="false" tabindex="-1" hidden>${svg(ICON.upload)}<span>${esc(t.viewTakeover)}</span></button>
         </nav>
-        <button class="icon-btn" id="settingsBtn" title="${esc(t.settings.title)}" aria-label="${esc(t.settings.title)}">${svg(ICON.settings)}</button>
+        <span class="header-icons">
+          <button class="icon-btn" id="searchBtn" aria-haspopup="dialog">${svg(ICON.search)}</button>
+          <button class="icon-btn" id="settingsBtn" title="${esc(t.settings.title)}" aria-label="${esc(t.settings.title)}">${svg(ICON.settings)}</button>
+        </span>
         </div>
       </header>
       <main>
@@ -1327,7 +1340,8 @@ class EnOceanEltakoPanel extends HTMLElement {
             </span>
           </div>
         </section>
-      </main>`;
+      </main>
+      <div class="palscrim" id="palscrim" hidden></div>`;
     const $ = (id) => this.shadowRoot.getElementById(id);
     this._menu = this.shadowRoot.querySelector("ha-menu-button");
     this._menu.hass = this._hass;
@@ -1648,6 +1662,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     $("export").addEventListener("click", () => this._export());
     $("more").addEventListener("click", () => this._toggleMenu());
     $("settingsBtn").addEventListener("click", () => this._setView("settings"));
+    this._searchBind();
+    this._searchLabel();
     $("settings").addEventListener("click", (e) => this._settingsClick(e));
     $("settings").addEventListener("keydown", (e) => this._settingsKey(e));
     $("settings").addEventListener("input", (e) => e.target.matches?.("[data-set]") && this._setStatus(""));
@@ -1769,6 +1785,7 @@ class EnOceanEltakoPanel extends HTMLElement {
   }
 
   _keydown(e) {
+    if (this._pal) return; // the search has the keys
     const input = this.shadowRoot.getElementById("text");
     const target = e.composedPath()[0];
     const typing = target?.isContentEditable || target?.matches?.("input, textarea, select");
@@ -4266,6 +4283,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     }
     const item = this._deviceItems().find((d) => d.devKey === devKey);
     if (!item) return;
+    // its group may be folded
+    for (const name of [this._groupOf(item), "attention"]) this._devCollapsed.delete(`${this._devGroup}:${name}`);
     if (!this._devOpen.has(devKey)) {
       this._devOpen.add(devKey);
       this._loadDevDetail(devKey, item.gateway);

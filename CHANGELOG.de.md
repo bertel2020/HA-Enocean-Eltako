@@ -6,6 +6,13 @@
 
 ### Neu
 
+- **Suche und Befehle im Panel**
+  - Eine Lupe im Kopf und Strg+K (⌘K) finden Geräte, Seiten und Aktionen von überall im Panel
+  - Geräte nach Name, Bereich, Einbauort, Modell, ID, Sender-ID und Busadresse, auch nur
+    dokumentierte und unbekannte Sender; geparkte Sender über ihre ID
+  - Ein Treffer öffnet die Zeile des Geräts, seinen Einbauort im Schrank oder seine Telegramme;
+    Einlernen, Bus lesen und Telegramm senden öffnen nur das Formular bzw. die Seite
+  - Sind die Tastenkürzel im Home-Assistant-Profil abgeschaltet, gibt es nur die Lupe
 - **Einstellungsseite im Panel**
   - Ein Zahnrad im Kopf ersetzt die Palette und den Pfeil zur Integration; eine Seitenleiste
     führt zu **Allgemein**, **Gateways**, **Hilfe und Info** und zur Integration

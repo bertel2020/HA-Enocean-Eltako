@@ -420,6 +420,28 @@ und eine Sendesperre während eines Mitschnitts. Ist die Zusammenfassung weggesc
 Leiste der Liste (sie bleibt oben stehen) Zustand und Telegramme pro Minute je Gateway; ein Klick
 darauf führt zurück zu den Karten.
 
+### Suche und Befehle
+
+Die Lupe im Kopf des Panels oder **Strg+K** (**⌘K** am Mac) öffnet eine Suche über das ganze Panel.
+Solange das Panel angezeigt wird, tritt diese Taste an die Stelle der Schnellsuche von Home
+Assistant (die über E, C und D erreichbar bleibt); sind die Tastenkürzel in deinem Profil
+abgeschaltet, gibt es nur die Lupe. Die Pfeiltasten wählen, Tab wechselt die Gruppe, Enter öffnet,
+Esc schließt.
+
+- **Geräte** werden nach Name, Bereich, Einbauort, Modell, ID, Sender-ID und Busadresse gefunden.
+  Eine Zahl wie `12` ist eine Busadresse; IDs gehen ab drei Zeichen, mit oder ohne Bindestriche.
+  Ein Treffer öffnet die Zeile des Geräts unter **Geräte**; ein virtuelles Gerät, ein Eintrag von
+  Hand oder ein Buskanal öffnet sich in der Anlage. Unbekannte Sender öffnen ihre Telegramme;
+  geparkte werden nur über ihre ID gefunden.
+- **Seiten** führen zu jeder Ansicht, jedem Reiter der Anlage und jeder Einstellungsseite.
+- **Aktionen** zum gewählten Gerät stehen oben (Einbauort, Telegramme, Einlernen), dann die
+  allgemeinen: Telegramm senden, Bus lesen, Gerät hinzufügen, drucken, exportieren, anhalten, hell
+  oder dunkel. Die Suche sendet nie ein Telegramm und startet nie das Lesen des Busses: Sie öffnet
+  das Formular oder die Seite, wo du bestätigst.
+
+Die Telegrammliste enthält nur, was das Panel gepuffert hat, und kann bei einem stillen Gerät leer
+sein. Über einem Dialog mit Eingaben öffnet sich die Suche nicht.
+
 ### Telegrammliste
 
 Jedes empfangene und gesendete Telegramm erscheint live in einer Tabelle, das neueste oben,

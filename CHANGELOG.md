@@ -6,6 +6,13 @@
 
 ### New
 
+- **Search and commands in the panel**
+  - A magnifier in the header and Ctrl+K (⌘K) find devices, pages and actions from anywhere in the panel
+  - Devices by name, area, place, model, ID, sender ID and bus address, also those only written
+    down and unknown senders; parked senders by their ID
+  - A hit opens the device's row, its place in the cabinet or its telegrams; teach-in, reading the
+    bus and sending a telegram only open their form or page
+  - With keyboard shortcuts switched off in the Home Assistant profile only the magnifier is offered
 - **Settings page in the panel**
   - A gear in the header replaces the palette and the arrow to the integration; a sidebar
     leads to **General**, **Gateways**, **Help and info** and the integration

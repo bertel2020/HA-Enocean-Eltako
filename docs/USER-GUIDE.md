@@ -400,6 +400,27 @@ connected programs, air time against the 1 % limit and any capture send lock. On
 is scrolled away, the bar of the list (it stays on top) shows each gateway's state and telegrams
 per minute; a click on it scrolls back to the cards.
 
+### Search and commands
+
+The magnifier in the panel's header, or **Ctrl+K** (**⌘K** on a Mac), opens a search over the whole
+panel. While the panel is shown, this key takes the place of Home Assistant's quick search (which
+stays reachable with E, C and D); with keyboard shortcuts switched off in your profile only the
+magnifier is left. The arrow keys choose, Tab goes to the next group, Enter opens and Esc closes.
+
+- **Devices** are found by name, area, place, model, ID, sender ID and bus address. A plain number
+  such as `12` is a bus address; IDs work from three characters on, with or without dashes. A hit
+  opens the device's row in **Devices**; a virtual device, an entry written by hand or a bus channel
+  opens in the Installation. Unknown senders open their telegrams; parked ones are found only by
+  their ID.
+- **Pages** lead to every view, Installation tab and settings page.
+- **Actions** for the selected device come first (its place in the cabinet, its telegrams, teach-in),
+  then the general ones: send a telegram, read the bus, add a device, print, export, pause, light or
+  dark. The search never sends a telegram and never starts reading the bus: it opens the form or the
+  page, where you confirm.
+
+The telegrams list holds only what the panel has buffered, so it can be empty for a device that
+is quiet. The search does not open over a dialog that holds input.
+
 ### Telegram list
 
 Every received and sent telegram appears live in a table, newest first, 50 per page: time,
