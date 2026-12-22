@@ -62,6 +62,8 @@ async def test_fake_bus_writes_to_the_selected_device() -> None:
         answer = await _answer(bus, select_request(7))
         assert answer is not None
         assert answer.encode()[2:4].hex() == "8bf2"
+        assert answer.status == 7
+        assert answer.data + answer.sender.to_bytes(4, "big") == bytes(8)
         assert bus.selected == 7
         answer = await _answer(bus, write_request(37, ENTRY))
         assert answer is not None
@@ -70,6 +72,15 @@ async def test_fake_bus_writes_to_the_selected_device() -> None:
     assert bus.memory == {(7, 37): ENTRY}
     assert bus.writes == [(7, 37, ENTRY)]
     assert bus.selected is None  # the selection does not outlive the lock
+
+
+async def test_fake_bus_selects_only_what_is_there() -> None:
+    bus = FakeBus()
+    async with bus_locked(bus.request):
+        assert await _answer(bus, select_request(20)) is None
+        assert bus.selected is None
+        assert await _answer(bus, select_request(255)) is not None
+        assert bus.selected == 255
 
 
 async def test_fake_bus_can_ignore_writes() -> None:

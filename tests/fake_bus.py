@@ -46,10 +46,11 @@ class FakeBus:
             self.selected = None
             return fam
         if frame.org == esp2.BUS_SELECT:
-            if frame.status in self.silent:
+            present = frame.status == 255 or frame.status in self.devices
+            if not present or frame.status in self.silent:
                 return None
             self.selected = frame.status
-            return reply(esp2.BUS_SELECT, 0, bytes(8))
+            return reply(esp2.BUS_SELECT, frame.status, bytes(8))
         if frame.org == esp2.BUS_WRITE:
             if not self.locked or self.selected is None:
                 return None
