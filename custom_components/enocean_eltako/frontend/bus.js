@@ -24,6 +24,15 @@ const searchable = (parts) => {
 };
 const typeKey = (type) => String(type ?? "").replace(/\s+/g, "").toUpperCase();
 const isCoupler = (m) => typeKey(m.type) === "FBA14"; // a bus coupler: one at each end of a cable
+// the kinds a device can be, as the form offers them; and those without bus addresses
+const KINDS = ["actuator", "input", "meter", "gateway", "master", "supply", "accessory", "other", "foreign"];
+const NO_CHANNELS = ["master", "supply", "foreign", "accessory"];
+// devices not on the bus, in groups, with the usual width in TE: a proposal, to be overwritten
+const FOREIGN = [["protect", [["mcb1", 1], ["mcb3", 3], ["rcd2", 2], ["rcd4", 4], ["rcbo", 2], ["spd", 4], ["fuse3", 4.5]]],
+  ["switch", [["main", 3], ["contactor", 1], ["impulse", 1], ["bell", 3], ["psu", 3], ["meter", 4]]],
+  ["misc", [["terminal", 1], ["socket", 2.5], ["spare", 1]]]];
+const blankModule = (bus) => ({ id: "", bus, type: "", role: "", name: "", row: null, slot: null, te: null, spacer_before: false, separator_after: false, open_after: false, terminator: false, first_address: null, supply_watts: "", legacy_range: "", legacy_location: "", placeholder: false, power: "", circuit: "", fuse: "", installed: "", revision: "", note: "", channels: [] });
+const filled = (c) => Boolean(c.device_key || c.manual_id || c.name || c.feedback_id || c.function);
 const fmtNum = (n) => String(n).replace(".", ",");
 const watts = (text) => (/^\d{1,4}([.,]\d{1,3})?$/.test(String(text ?? "").trim()) ? Number(String(text).trim().replace(",", ".")) : null);
 
@@ -419,8 +428,6 @@ export const BUS_STYLE = `
   .installation .bv-chrow:hover { border-color: var(--accent); }
   .installation .bv-chrow .no { font-family: ui-monospace, monospace; font-weight: 600; font-size: calc(12px * var(--fs)); text-align: center; padding: 2px 0; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
   .installation .bv-chrow .nm { font-weight: 500; }
-  .installation .bv-chedit { display: grid; grid-template-columns: 34px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .9fr); gap: 6px; align-items: center; }
-  .installation .bv-chedit .no { font-family: ui-monospace, monospace; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .installation .bv-note { font-size: calc(12px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
   .installation .bv-cab { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
   .installation details.bv-legacy > summary { cursor: pointer; font-weight: 500; padding: 6px 0; }
@@ -454,6 +461,33 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
   .installation .bve .seg { background: var(--surface); flex-wrap: wrap; }
   .installation .bve .seg button { min-height: 36px; }
   .installation .bve .chip { min-height: 38px; }
+  /* the forms of the dialogs: sections one below the other, the findings folded away */
+  .installation .bv-fwrap { display: grid; gap: 18px; min-width: 0; }
+  .installation .bv-fsec { display: grid; gap: 8px; min-width: 0; }
+  .installation .bv-fsec h3 { margin: 0; font-size: calc(12px * var(--fs)); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .installation .bv-fsec .isub, .installation .bv-fwrap > .bv-note { margin: 0; }
+  .installation .bv-fwrap input:not([type="checkbox"]), .installation .bv-fwrap select, .installation [data-bv-chform] input, .installation [data-bv-chform] select { font: inherit; font-size: calc(14px * var(--fs)); color: var(--text); background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; padding: 0 10px; min-height: 38px; width: 100%; min-width: 0; box-sizing: border-box; }
+  .installation [data-bv-chform] { align-items: start; }
+  .installation [data-bv-chform] > label, .installation [data-bv-chform] > div { align-content: start; }
+  .installation .bv-fwrap input:focus, .installation .bv-fwrap select:focus, .installation [data-bv-chform] input:focus, .installation [data-bv-chform] select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
+  .installation .bv-placehint { margin: 0; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .bv-placehint.bad { color: var(--bad); font-weight: 500; }
+  .installation .bv-placehint[hidden] { display: none; }
+  .installation .bv-hints { border-radius: 10px; background: var(--warn-soft); }
+  .installation .bv-hints > summary { cursor: pointer; padding: 8px 12px; color: var(--warn); font-weight: 500; }
+  .installation .bv-hints .bv-checks { padding: 0 8px 8px; }
+  .installation .bv-chhead, .installation .bv-chedit { display: grid; grid-template-columns: 30px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: center; }
+  .installation .bv-chhead { font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .bv-chedit .cap { display: none; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation [data-bv-chform] .isub button { margin-left: 4px; }
+  .installation .bv-dfoot .danger { color: var(--bad); }
+  @media (max-width: 560px) {
+    .installation .bv-chhead { display: none; }
+    .installation .bv-chedit { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); }
+    .installation .bv-chedit select { grid-column: span 2; }
+    .installation .bv-chedit .no { grid-row: span 2; align-self: start; padding-top: 8px; }
+    .installation .bv-chedit .cap { display: block; }
+  }
   .installation .bv-addrow { justify-self: start; }
   @media (max-width: 560px) {
     .installation .bve .bve-field, .installation .bve .seg { width: 100%; }
@@ -544,8 +578,6 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
   ${RAIL_CSS}
   @media (max-width: 560px) {
     .installation .bv-hide-s { display: none; }
-    .installation .bv-chedit { grid-template-columns: 30px minmax(0, 1fr); }
-    .installation .bv-chedit input { grid-column: 2; }
   }`;
 
 export const busView = {
@@ -758,7 +790,7 @@ export const busView = {
     const found = this._bvFound(v).length;
     const item = (attrs, label) => `<button ${attrs}>${esc(label)}</button>`;
     const menu = (cls, label, head, items) => `<details class="imenu ${cls}"><summary class="chip" title="${esc(label)}" aria-label="${esc(label)}">${head}</summary><div class="items">${items}</div></details>`;
-    const add = item('data-bv-act="module-new"', B.addModule) + item('data-bv-act="foreign-new"', B.addForeign) + item('data-bv-act="cabinet-new"', B.addCabinet);
+    const add = item('data-bv-act="module-new"', B.addModule) + item('data-bv-act="cabinet-new"', B.addCabinet);
     const bus = item(`data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}"`, B.editBus) + item('data-in-main="read"', B.readBus) + item('data-bv-sub="checks"', found ? B.allChecks(found) : B.subs.checks) + item('data-bv-act="print"', B.print);
     return `<span class="bv-menus">${menu("bv-addmenu", B.addMenu, `<span aria-hidden="true">+</span><span class="bv-menulabel">${esc(B.addMenu)}</span>`, add)}${menu("bv-busmenu", B.busMenu, `${esc(B.busMenu)} <span aria-hidden="true">▾</span>`, bus)}</span>`;
   },
@@ -1486,70 +1518,161 @@ export const busView = {
     const tags = `<span class="tag kind" data-r="${role}">${esc(B.roles[role] ?? role)}</span>${m.placeholder ? `<span class="tag doc">${esc(B.placeholder)}</span>` : ""}${typeInfo?.assumed?.length ? `<span class="tag" title="${esc(B.assumedHint)}">${esc(B.assumed)}</span>` : ""}`;
     const title = isNew ? esc(B.newModule) : esc(this._bvTitle(v, m));
     const crumbs = this._bvCrumbs([...this._bvModuleCrumbs(v, m), [m.type || B.unknownType]]);
-    const checks = mine.length ? `<div class="bv-checks">${mine.join("")}</div>` : "";
-    const remove = isNew ? "" : `<button class="chip" data-bv-act="module-remove">${esc(B.remove)}</button>`;
+    const list = mine.length ? `<div class="bv-checks">${mine.join("")}</div>` : "";
+    // while editing the findings take one line, so the form starts at the top
+    const checks = editing && list ? `<details class="bv-hints"><summary>${esc(B.hints(mine.length))}</summary>${list}</details>` : list;
+    const remove = isNew ? "" : `<button class="bv-tbtn danger" data-bv-act="module-remove">${esc(B.removeModule)}</button>`;
     const body = editing
       ? `${checks}${this._bvModuleForm(v, m, isNew)}`
       : `${checks}${chs ? `<div class="bv-box"><div class="bv-bar"><h3>${esc(B.channels)}</h3><span class="isub">${esc(B.channelsHint(m.channels.length))}</span></div><div class="bv-chlist">${chs}</div></div>` : ""}<h3 class="bv-subh">${esc(B.installSupply)}</h3>${kv}${this._bvTaughtBox(v, m)}`;
     const foot = editing
-      ? `${remove}<span class="grow"></span><button class="chip" data-bv-act="${isNew ? "close" : "module-cancel"}">${esc(B.cancelEdit)}</button><button class="chip primary" data-bv-act="module-save">${esc(B.save)}</button>`
+      ? `${remove}<span class="grow"></span><button class="chip" data-bv-act="${isNew ? "close" : "module-cancel"}">${esc(B.cancelEdit)}</button><button class="chip primary" data-bv-act="module-save"${this._bvCanSave(v, m) ? "" : " disabled"}>${esc(isNew ? B.create : B.save)}</button>`
       : `${remove}<span class="grow"></span>${found ? `<button class="chip" data-bv-go="place|${esc(m.id)}">${esc(B.showInCabinet)}</button>` : ""}<button class="chip" data-bv-act="close">${esc(B.close)}</button><button class="chip primary" data-bv-act="module-edit">${esc(B.editAction)}</button>`;
     return this._bvDHead(crumbs, title, isNew ? "" : tags) + `<div class="bv-dbody">${body}</div><div class="bv-dfoot">${foot}</div>`;
+  },
+
+  _bvKind(v, m) {
+    // the kind the form shows: none until one is chosen for a new device
+    return m.role || m.type ? this._bvRole(v, m) : "";
+  },
+
+  _bvForeignTe(type) {
+    const B = this._t.inst.busv;
+    for (const [, items] of FOREIGN) for (const [key, te] of items) if (B.foreignTypes[key] === type) return te;
+    return null;
+  },
+
+  _bvFormTe(v, m) {
+    return Number(m.te) || this._bvType(v, m)?.te || this._bvForeignTe(m.type) || 1;
+  },
+
+  _bvFormCount(v, m) {
+    // channels of the form: the catalog's addresses, one for a type it does not list
+    const kind = this._bvKind(v, m);
+    if (!kind || !m.type || NO_CHANNELS.includes(kind)) return 0;
+    const t = this._bvType(v, m);
+    return Math.min(Math.max(t ? t.addresses ?? 1 : 1, ...m.channels.filter(filled).map((c) => c.n)), 16);
+  },
+
+  _bvPlaceState(v, m) {
+    // which rows have room for this device, where the next free place is, and what is wrong
+    const B = this._t.inst.busv;
+    const te = this._bvFormTe(v, m);
+    const spacer = m.spacer_before ? 0.5 : 0;
+    const taken = (rowId) => v.data.modules.filter((x) => x.id !== m.id && x.row === rowId && x.slot != null).map((x) => [x.slot - (x.spacer_before ? 0.5 : 0), x.slot + this._bvTe(v, x)]);
+    const fits = (row, slot, used = taken(row.id)) => Number.isInteger(slot * 2) && slot >= 1 && slot - spacer >= 1 && slot + te <= row.te + 1 && used.every(([a, b]) => slot + te <= a || slot - spacer >= b);
+    const free = (row) => {
+      const used = taken(row.id);
+      for (let at = 1; at + te <= row.te + 1; at += 0.5) if (fits(row, at, used)) return at;
+      return null;
+    };
+    const rows = v.data.cabinets.flatMap((c) => c.rows.map((r) => ({ ...r, label: `${c.name} · ${r.name}` })));
+    const full = rows.filter((r) => free(r) == null).map((r) => r.id);
+    const row = rows.find((r) => r.id === m.row);
+    const bad = Boolean(row) && !(m.slot != null && fits(row, Number(m.slot)));
+    const hint = bad ? (free(row) == null ? B.rowNoRoom(fmtNum(te)) : B.slotTaken(fmtNum(free(row))))
+      : rows.length && full.length === rows.length ? B.allFull(fmtNum(te)) : full.length ? B.someFull(full.length, fmtNum(te)) : "";
+    return { te, rows, full, bad, hint, free: row ? free(row) : null, freeIn: (id) => (rows.find((r) => r.id === id) ? free(rows.find((r) => r.id === id)) : null) };
+  },
+
+  _bvCanSave(v, m) {
+    return Boolean(this._bvKind(v, m) && m.type) && !this._bvPlaceState(v, m).bad;
   },
 
   _bvModuleForm(v, m, isNew) {
     const B = this._t.inst.busv;
     const state = this._in.bus;
-    const role = this._bvRole(v, m);
+    const kind = this._bvKind(v, m);
+    const t = this._bvType(v, m);
+    const foreign = kind === "foreign";
+    const onBus = kind && !["foreign", "accessory"].includes(kind);
+    const listed = foreign
+      ? FOREIGN.flatMap(([, items]) => items.map(([key]) => B.foreignTypes[key]))
+      : Object.values(v.types).filter((x) => x.role === kind).map((x) => x.name);
+    const typed = state.draft?.free || Boolean(m.type && !listed.some((x) => typeKey(x) === typeKey(m.type)));
+    const ready = Boolean(kind) && (Boolean(m.type) || typed);
     const field = (name, label, value, extra = "", cls = "") => `<label class="${cls}"><span>${esc(label)}</span><input data-bvf="${name}" value="${esc(value ?? "")}" autocomplete="off" ${extra}></label>`;
-    const check = (name, label, on) => `<label class="check"><input type="checkbox" data-bvf="${name}"${on ? " checked" : ""}>${esc(label)}</label>`;
-    const rowOptions = `<option value="">${esc(B.noPlaceOption)}</option>${v.data.cabinets.flatMap((c) => c.rows.map((r) => `<option value="${esc(r.id)}"${r.id === m.row ? " selected" : ""}>${esc(`${c.name} · ${r.name} (${B.te(r.te)})`)}</option>`)).join("")}`;
-    const types = Object.values(v.types).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
-    const roles = ["", "master", "supply", "actuator", "meter", "input", "gateway", "other", "accessory", "foreign"].map((r) => `<option value="${r}"${(m.role || "") === r ? " selected" : ""}>${esc(r ? B.roles[r] : B.roleAuto)}</option>`).join("");
-    const buses = v.buses.length > 1 ? `<label><span>${esc(B.bus)}</span><select data-bvf="bus">${v.buses.map((b) => `<option value="${esc(b.id)}"${b.id === m.bus ? " selected" : ""}>${esc(this._bvBusName(v, b))}</option>`).join("")}</select></label>` : "";
-    const count = Math.max(this._bvCount(v, m), m.channels.length ? Math.max(...m.channels.map((c) => c.n)) : 0);
-    // the devices of Home Assistant on the gateways of this bus that are not a channel elsewhere
-    const bus = v.buses.find((b) => b.id === m.bus) ?? v.bus;
-    const taken = new Set(v.data.modules.filter((x) => x.id !== m.id).flatMap((x) => x.channels.filter((c) => c.device_key).map((c) => `${c.entry_id}|${c.device_key}`)));
-    const candidates = [...v.devices.entries()].filter(([k, x]) => !x.d.virtual && !taken.has(k) && (bus?.access ?? []).some((a) => a.entry_id === x.gw.entry_id)).sort((a, b) => a[1].d.name.localeCompare(b[1].d.name));
-    const channelRows = role === "master" || role === "supply" || OFF.includes(role) ? "" : Array.from({ length: Math.min(Math.max(count, 1), 16) }, (_, i) => {
-      const n = i + 1;
-      const c = m.channels.find((x) => x.n === n) ?? { n, device_key: null, manual_id: null, entry_id: null, name: "", function: "", feedback_id: "", unused: false };
-      const value = c.unused ? "unused" : c.device_key ? `ha|${c.entry_id}|${c.device_key}` : c.manual_id ? `manual|${c.entry_id}|${c.manual_id}` : c.name || c.function ? "doc" : "";
-      const own = c.device_key && !candidates.some(([k]) => k === `${c.entry_id}|${c.device_key}`) ? `<option value="ha|${esc(c.entry_id)}|${esc(c.device_key)}" selected>${esc(this._bvChannel(v, m, c).name)}</option>` : "";
-      const manualOpt = c.manual_id ? `<option value="manual|${esc(c.entry_id)}|${esc(c.manual_id)}" selected>${esc(this._bvChannel(v, m, c).name)} (${esc(B.byHand)})</option>` : "";
-      const options = `<option value=""${value === "" ? " selected" : ""}>${esc(B.chUnknown)}</option><option value="unused"${value === "unused" ? " selected" : ""}>${esc(B.free)}</option><option value="doc"${value === "doc" ? " selected" : ""}>${esc(B.chDocumented)}</option>${manualOpt}${own}${candidates.map(([k, x]) => `<option value="ha|${esc(k)}"${value === `ha|${k}` ? " selected" : ""}>${esc(`${x.d.name}${x.d.model ? ` (${x.d.model})` : ""}`)}</option>`).join("")}`;
-      return `<div class="bv-chedit" data-bvch="${n}"><span class="no">${esc(B.channelShort(n))}</span><select data-bvc-f="link" aria-label="${esc(B.channelN(n))}">${options}</select><input data-bvc-f="name" value="${esc(c.name)}" placeholder="${esc(B.chName)}" aria-label="${esc(B.chName)}" autocomplete="off"><input data-bvc-f="feedback_id" class="mono" value="${esc(c.feedback_id)}" placeholder="${esc(B.feedback)}" aria-label="${esc(B.feedback)}" maxlength="16" autocomplete="off"></div>`;
+    const select = (name, label, options, cls = "") => `<label class="${cls}"><span>${esc(label)}</span><select data-bvf="${name}">${options}</select></label>`;
+    const option = (value, label, chosen, off = false) => `<option value="${esc(value)}"${chosen ? " selected" : ""}${off ? " disabled" : ""}>${esc(label)}</option>`;
+    const kinds = option("", B.choose, !kind) + KINDS.map((k) => option(k, B.roles[k], k === kind)).join("");
+    const name = (x) => option(x, x, !typed && typeKey(x) === typeKey(m.type));
+    const groups = foreign
+      ? FOREIGN.map(([group, items]) => `<optgroup label="${esc(B.foreignGroups[group])}">${items.map(([key]) => name(B.foreignTypes[key])).join("")}</optgroup>`).join("")
+      : listed.map(name).join("");
+    const pick = kind ? select("type_pick", B.type, `${option("", B.choose, !m.type && !typed)}${groups}${option("*", B.otherType, typed)}`) : "";
+    const free = typed ? field("type", B.typeFree, m.type) : "";
+    const buses = v.buses.length > 1 ? select("bus", B.bus, v.buses.map((b) => option(b.id, this._bvBusName(v, b), b.id === m.bus)).join("")) : "";
+    const count = this._bvFormCount(v, m);
+    const facts = t
+      ? B.facts([t.te ? B.te(fmtNum(t.te)) : "", count ? B.addressCount(count) : "", t.power != null ? B.takes(fmtNum(t.power)) : "", t.supply ? B.delivers(fmtNum(t.supply)) : ""].filter(Boolean).join(" · "))
+      : foreign && this._bvForeignTe(m.type) ? B.usualWidth(fmtNum(this._bvForeignTe(m.type))) : typed && !foreign && m.type ? B.notListed : "";
+    const inputs = ["input", "meter"].includes(kind);
+    const channels = ready && count ? this._bvFormChannels(v, m, kind, count) : "";
+
+    const place = this._bvPlaceState(v, m);
+    const rowOptions = option("", B.noPlaceOption, !m.row) + place.rows.map((r) => {
+      const full = place.full.includes(r.id) && r.id !== m.row;
+      return option(r.id, `${r.label} (${B.te(r.te)})${full ? ` – ${B.full}` : ""}`, r.id === m.row, full);
     }).join("");
-    const supplyFields = OFF.includes(role) ? "" : role === "supply" || role === "master" ? `${field("supply_watts", role === "master" ? B.masterWattsField : B.supplyWatts, m.supply_watts, `inputmode="decimal" placeholder="${esc(role === "master" ? B.masterWattsPh : fmtNum(this._bvType(v, m)?.supply ?? 12))}"`)}${role === "supply" ? field("legacy_range", B.rangeField, m.legacy_range, 'placeholder="1-126"') : ""}` : field("power", B.powerField, m.power, `inputmode="decimal" placeholder="${esc(this._bvType(v, m)?.power != null ? fmtNum(this._bvType(v, m).power) : "W")}"`);
-    const addr = this._bvCount(v, m) ? field("first_address", B.firstAddress, m.first_address ?? "", `type="number" min="1" max="${ADDRESSES}" placeholder="1–${ADDRESSES}"`) : "";
+    const joint = m.terminator ? "term" : m.separator_after ? "tb" : m.open_after ? "none" : "bridge";
     let pair = "";
     if (isCoupler(m)) {
       // the other couplers of this bus; one already coupled elsewhere says so: choosing it frees that one
       const others = this._bvOrder(v, v.data.modules.filter((x) => x.id !== m.id && x.bus === m.bus && isCoupler(x)));
-      const options = others.map((x) => `<option value="${esc(x.id)}"${x.id === m.peer ? " selected" : ""}>${esc([this._bvPlace(v, x) || B.noPlace, x.name].filter(Boolean).join(" · "))}${x.peer && x.peer !== m.id ? ` ${esc(B.peerTaken)}` : ""}</option>`).join("");
+      const options = others.map((x) => option(x.id, `${[this._bvPlace(v, x) || B.noPlace, x.name].filter(Boolean).join(" · ")}${x.peer && x.peer !== m.id ? ` ${B.peerTaken}` : ""}`, x.id === m.peer)).join("");
       pair = `<div class="bv-pair"><label><span>${esc(B.peer)}</span><select data-bvf="peer"><option value="">${esc(B.noPeer)}</option>${options}</select></label>${field("peer_length_m", B.peerLength, m.peer_length_m ?? "", 'inputmode="decimal"')}<p class="isub">${esc(others.length ? B.peerHint : B.peerNone)}</p></div>`;
     }
-    return `<div class="bv-box edit${isNew ? " solo" : ""}" data-bv-form="${esc(isNew ? "new" : m.id)}">${isNew ? "" : `<h3>${esc(B.edit)}</h3>`}<div class="bv-form">
-        <label><span>${esc(B.type)}</span><input data-bvf="type" list="bv-types" value="${esc(m.type)}" autocomplete="off" placeholder="FSR14-4x"><datalist id="bv-types">${types}</datalist></label>
-        ${field("name", B.name, m.name)}
-        <label><span>${esc(B.role)}</span><select data-bvf="role">${roles}</select></label>
-        ${buses}
-        <label class="wide"><span>${esc(B.cabinetRow)}</span><select data-bvf="row">${rowOptions}</select></label>
+    const supplies = ["master", "supply"].includes(kind);
+    const watt = supplies
+      ? field("supply_watts", kind === "master" ? B.masterWattsField : B.supplyWatts, m.supply_watts, `inputmode="decimal" placeholder="${esc(kind === "master" ? B.masterWattsPh : fmtNum(t?.supply ?? 12))}"`) + (kind === "supply" ? field("legacy_range", B.rangeField, m.legacy_range, 'placeholder="1-126"') : "")
+      : onBus ? field("power", B.powerField, m.power, `inputmode="decimal" placeholder="${esc(t?.power != null ? fmtNum(t.power) : "W")}"`) : "";
+    const section = (title, body) => `<section class="bv-fsec"><h3>${esc(title)}</h3>${body}</section>`;
+    const device = `<div class="bv-form">${select("role", B.role, kinds)}${pick}${free}${ready ? field("name", B.name, m.name, `placeholder="${esc(foreign ? B.namePhForeign : B.namePh)}"`) : ""}${buses}</div>${facts ? `<p class="isub">${esc(facts)}</p>` : ""}`;
+    const fit = ready ? section(B.sectionPlace, `<div class="bv-form">
+        ${select("row", B.cabinetRow, rowOptions, "wide")}
+        <p class="bv-placehint wide${place.bad ? " bad" : ""}" role="status"${place.hint ? "" : " hidden"}>${esc(place.hint)}</p>
+        ${m.row ? field("slot", B.slotField, m.slot ?? "", 'type="number" min="1" max="48" step="0.5"') : ""}
+        ${field("te", B.widthField, m.te ?? "", `type="number" min="0.5" max="48" step="0.5" placeholder="${esc(fmtNum(this._bvFormTe(v, { ...m, te: null })))}"`)}
+        ${count ? field("first_address", B.firstAddress, m.first_address ?? "", `type="number" min="1" max="${ADDRESSES}" placeholder="1–${ADDRESSES}"`) : ""}
+        ${foreign ? "" : select("joint", B.jointRight, ["bridge", "tb", "none", "term"].map((j) => option(j, B.jointOptions[j], j === joint)).join(""))}
         ${pair}
-        ${field("slot", B.slotField, m.slot ?? "", `type="number" min="1" max="48" step="0.5"`)}
-        ${field("te", B.widthField, m.te ?? "", `type="number" min="0.5" max="48" step="0.5" placeholder="${esc(fmtNum(this._bvTe(v, { ...m, te: null })))}"`)}
-        ${addr}
-        ${supplyFields}
-        ${check("spacer_before", B.spacer, m.spacer_before)}
-        ${check("separator_after", B.separator, m.separator_after)}
-        ${check("terminator", B.terminator, m.terminator)}
-        ${field("circuit", B.circuit, m.circuit)}
-        ${field("fuse", B.fuse, m.fuse)}
-        ${field("installed", B.installed, m.installed, 'type="date"')}
-        ${field("note", B.note, m.note, "", "wide")}
-      </div>${channelRows ? `<div class="bv-bar"><b>${esc(B.channels)}</b><span class="isub">${esc(B.channelsEditHint)}</span></div><div class="bv-chlist">${channelRows}</div>` : ""}
+        <label class="check wide"><input type="checkbox" data-bvf="spacer_before"${m.spacer_before ? " checked" : ""}>${esc(B.spacer)}</label>
+      </div>`) : "";
+    const rest = ready ? section(B.sectionElectric, `<div class="bv-form">${watt}${field("circuit", B.circuit, m.circuit)}${field("fuse", B.fuse, m.fuse)}${field("installed", B.installed, m.installed, 'type="date"')}${field("note", B.note, m.note, "", "wide")}</div>`) : "";
+    return `<div class="bv-fwrap" data-bv-form="${esc(isNew ? "new" : m.id)}">${section(B.sectionDevice, device)}${channels ? section(inputs ? B.inputs : B.channels, channels) : ""}${fit}${rest}
       ${state.error ? `<div class="bv-err" role="alert">${esc(state.error)}</div>` : ""}</div>`;
+  },
+
+  _bvChannelOptions(v, m, c, kind, every = false) {
+    // the devices of Home Assistant on the gateways of this bus that are not a channel elsewhere;
+    // those of the same kind as the device first, the others only when asked for
+    const B = this._t.inst.busv;
+    const bus = v.buses.find((b) => b.id === m.bus) ?? v.bus;
+    const taken = new Set(v.data.modules.filter((x) => x.id !== m.id).flatMap((x) => x.channels.filter((y) => y.device_key).map((y) => `${y.entry_id}|${y.device_key}`)));
+    const candidates = [...v.devices.entries()].filter(([k, x]) => !x.d.virtual && !taken.has(k) && (bus?.access ?? []).some((a) => a.entry_id === x.gw.entry_id)).sort((a, b) => a[1].d.name.localeCompare(b[1].d.name));
+    const value = c.unused ? "unused" : c.device_key ? `ha|${c.entry_id}|${c.device_key}` : c.manual_id ? `manual|${c.entry_id}|${c.manual_id}` : c.name || c.function ? "doc" : "";
+    const option = (v2, label) => `<option value="${esc(v2)}"${v2 === value ? " selected" : ""}>${esc(label)}</option>`;
+    const device = ([k, x]) => option(`ha|${k}`, `${x.d.name}${x.d.model ? ` (${x.d.model})` : ""}`);
+    const fitting = candidates.filter(([, x]) => v.types[typeKey(x.d.model ?? "")]?.role === kind);
+    const others = candidates.filter((x) => !fitting.includes(x));
+    const all = every || !fitting.length;
+    const own = c.device_key && !candidates.some(([k]) => k === `${c.entry_id}|${c.device_key}`) ? option(value, this._bvChannel(v, m, c).name) : "";
+    const hand = c.manual_id ? option(value, `${this._bvChannel(v, m, c).name} (${B.byHand})`) : "";
+    const chosen = others.filter(([k]) => `ha|${k}` === value);
+    const rest = all ? others : chosen;
+    return `${option("", B.chUnknown)}${option("unused", B.free)}${option("doc", B.chDocumented)}${hand}${own}${fitting.length ? `<optgroup label="${esc(B.fitting)}">${fitting.map(device).join("")}</optgroup>` : ""}${rest.length ? `<optgroup label="${esc(B.otherDevices)}">${rest.map(device).join("")}</optgroup>` : ""}${!all && others.length > chosen.length ? `<option value="more">${esc(B.allDevices)}</option>` : ""}`;
+  },
+
+  _bvFormChannels(v, m, kind, count) {
+    const B = this._t.inst.busv;
+    const inputs = ["input", "meter"].includes(kind);
+    const rows = Array.from({ length: count }, (_, i) => {
+      const n = i + 1;
+      const c = m.channels.find((x) => x.n === n) ?? { n, device_key: null, manual_id: null, entry_id: null, name: "", function: "", feedback_id: "", unused: false };
+      const word = inputs ? B.inputN(n) : B.channelN(n);
+      return `<div class="bv-chedit" data-bvch="${n}"><span class="no">${esc(inputs ? B.inputShort(n) : B.channelShort(n))}</span><select data-bvc-f="link" aria-label="${esc(word)}">${this._bvChannelOptions(v, m, c, kind)}</select><label><span class="cap">${esc(B.chName)}</span><input data-bvc-f="name" value="${esc(c.name)}" aria-label="${esc(`${word}: ${B.chName}`)}" autocomplete="off"></label><label><span class="cap">${esc(B.feedback)}</span><input data-bvc-f="feedback_id" class="mono" value="${esc(c.feedback_id)}" aria-label="${esc(`${word}: ${B.feedback}`)}" maxlength="16" autocomplete="off"></label></div>`;
+    }).join("");
+    return `<div class="bv-chhead" aria-hidden="true"><span></span><span>${esc(B.haDevice)}</span><span>${esc(B.chName)}</span><span>${esc(B.feedback)}</span></div><div class="bv-chlist">${rows}</div>${count > 1 ? `<p class="isub">${esc(B.addressRule)}</p>` : ""}`;
   },
 
   _bvChannelDrawer(v, id) {
@@ -1570,20 +1693,23 @@ export const busView = {
       return `<button class="bv-chrow" data-bv-go="sender|${esc(l.from_id || l.from_name)}"><span class="no">${ha ? "HA" : "⌁"}</span><span><span class="nm">${esc(name)}</span><div class="isub"><span class="mono">${esc(l.from_id)}</span>${l.role && !ha ? ` · ${esc(l.role)}` : ""}${l.learn ? ` · ${esc(l.learn)}` : ""}</div></span><span class="tag">${esc(B.source[l.source] ?? l.source)}</span></button>`;
     }).join("");
     const crumbs = this._bvCrumbs([...this._bvModuleCrumbs(v, m), [m.type || B.unknownType, "module", m.id], [B.channelN(c.n)]]);
+    const state = this._in.bus;
+    const kind = this._bvRole(v, m);
     const tags = `${others.length ? `<span class="tag bad">${esc(B.twice)}</span>` : ""}${info.ha ? "" : `<span class="tag doc">${esc(info.missing ? B.haMissing : info.hand ? B.byHand : B.documented)}</span>`}`;
     const path = B.path(gw?.title ?? "–", (v.bus?.access.find((x) => x.entry_id === gw?.entry_id)?.via ?? "radio") === "wired", a ?? "?", `${m.type} ${B.channelShort(c.n)}`);
-    return this._bvDHead(crumbs, esc(info.name), tags) + `<div class="bv-dbody"><dl class="bv-kv">
+    const hint = this._bvFeedbackHint(v, m, c);
+    const form = `<div class="bv-form" data-bv-chform="${esc(id)}"><label class="wide"><span>${esc(B.haDevice)}</span><select data-bvc-f="link">${this._bvChannelOptions(v, m, c, kind)}</select></label><label><span>${esc(B.chNameHint)}</span><input data-bvc-f="name" value="${esc(c.name)}" autocomplete="off"></label><div><label><span>${esc(B.feedback)}</span><input data-bvc-f="feedback_id" class="mono" value="${esc(c.feedback_id)}" maxlength="16" autocomplete="off"></label>${hint}</div></div>${state.error ? `<div class="bv-err" role="alert">${esc(state.error)}</div>` : ""}`;
+    const foot = `<div class="bv-dfoot"><button class="chip" data-bv-act="channel-module">${esc(B.editModule)}</button><span class="grow"></span><button class="chip" data-bv-act="channel-cancel">${esc(B.cancelEdit)}</button><button class="chip primary" data-bv-act="channel-save">${esc(B.save)}</button></div>`;
+    return this._bvDHead(crumbs, esc(info.name), tags) + `<div class="bv-dbody">${form}<dl class="bv-kv">
       <dt>${esc(B.module)}</dt><dd>${this._bvL("module", m.id, esc(this._bvTitle(v, m)))} · ${esc(B.channelOf(c.n, this._bvCount(v, m)))}</dd>
       <dt>${esc(B.place)}</dt><dd>${m.row ? this._bvL("place", m.id, esc(this._bvPlace(v, m))) : `<span class="tag warn">${esc(B.noPlace)}</span>`}</dd>
       <dt>${esc(B.address)}</dt><dd class="mono">${a ?? esc(B.none)}${others.length ? ` · ${esc(B.alsoAt)} ${others.map(({ x, y }) => this._bvL("channel", `${x.id}:${y.n}`, esc(this._bvChannel(v, x, y).name))).join(", ")}` : ""}</dd>
-      <dt>${esc(B.feedback)}</dt><dd class="mono">${esc(c.feedback_id || "–")}${this._bvFeedbackHint(v, m, c)}</dd>
       <dt>${esc(B.inHa)}</dt><dd>${info.ha ? `${this._bvHaLink(v, info.ha)} <span class="isub">${esc(info.ha.d.area ?? "")}</span>` : `<span class="tag doc">${esc(B.notInHa)}</span>`}</dd>
       ${info.ha ? `<dt>${esc(B.radioId)}</dt><dd class="mono">${esc(info.ha.d.id)} <span class="isub">${esc(B.belongsTo(info.ha.gw.title))}</span></dd>` : ""}
       ${c.function ? `<dt>${esc(B.functionField)}</dt><dd>${esc(c.function)}</dd>` : ""}
       <dt>${esc(B.supply)}</dt><dd>${s ? this._bvL("supply", s.module ?? "", esc(this._bvSupplyName(v, s))) : "–"}</dd>
       <dt>${esc(B.way)}</dt><dd class="isub">${esc(path)}</dd>
-    </dl><div class="bv-box"><div class="bv-bar"><h3>${esc(B.senders)}</h3><span class="isub">${esc(B.sendersHint)}</span></div><div class="bv-chlist">${senders || `<p class="isub" style="margin:0">${esc(info.ha ? B.noSenders : B.sendersOnlyHa)}</p>`}</div></div>
-    <div class="bv-bar"><button class="chip" data-bv-go="module|${esc(m.id)}">${esc(B.editModule)}</button></div></div>`;
+    </dl><div class="bv-box"><div class="bv-bar"><h3>${esc(B.senders)}</h3><span class="isub">${esc(B.sendersHint)}</span></div><div class="bv-chlist">${senders || `<p class="isub" style="margin:0">${esc(info.ha ? B.noSenders : B.sendersOnlyHa)}</p>`}</div></div></div>${foot}`;
   },
 
   _bvSenderDrawer(v, id) {
@@ -1874,13 +2000,13 @@ export const busView = {
       return `<label class="check"><input type="checkbox" data-bvb-access="${esc(gw.entry_id)}"${on ? " checked" : ""}>${esc(gw.title)}${gw.model_name && gw.model_name !== gw.title ? ` <span class="isub">${esc(gw.model_name)}</span>` : ""}</label>`;
     }).join("");
     const crumbs = this._bvCrumbs([[isNew ? B.newBus : this._bvBusName(v, bus)]]);
-    return this._bvDHead(crumbs, esc(isNew ? B.newBus : this._bvBusName(v, bus)), "") + `<div class="bv-dbody"><div class="bv-box edit" data-bv-busform="${esc(bus.id)}"><div class="bv-form">
+    return this._bvDHead(crumbs, esc(isNew ? B.newBus : this._bvBusName(v, bus)), "") + `<div class="bv-dbody"><div class="bv-fwrap" data-bv-busform="${esc(bus.id)}"><div class="bv-form">
       <label><span>${esc(B.name)}</span><input data-bvb="name" value="${esc(bus.name)}" placeholder="${esc(B.busNamePh)}" autocomplete="off"></label>
       <label><span>${esc(B.baseId)}</span><input data-bvb="base_id" class="mono" value="${esc(bus.base_id)}" placeholder="FF-9A-1C-80" maxlength="11" autocomplete="off"></label>
       <label class="wide"><span>${esc(B.note)}</span><input data-bvb="note" value="${esc(bus.note)}" autocomplete="off"></label>
     </div><div class="bv-bar"><b>${esc(B.access)}</b><span class="isub">${esc(B.accessHint)}</span></div><div class="bv-form">${access}</div>
     ${state.error ? `<div class="bv-err" role="alert">${esc(state.error)}</div>` : ""}
-    <div class="bv-bar"><button class="chip primary" data-bv-act="bus-save">${esc(B.save)}</button><span class="grow"></span>${isNew ? "" : `<button class="chip" data-bv-act="bus-remove">${esc(B.removeBus)}</button>`}</div></div><p class="bv-note">${esc(B.baseIdHint)}</p></div>`;
+    </div><p class="bv-note">${esc(B.baseIdHint)}</p></div><div class="bv-dfoot">${isNew ? "" : `<button class="bv-tbtn danger" data-bv-act="bus-remove">${esc(B.removeBus)}</button>`}<span class="grow"></span><button class="chip" data-bv-act="close">${esc(B.cancelEdit)}</button><button class="chip primary" data-bv-act="bus-save">${esc(B.save)}</button></div>`;
   },
 
   // ---- events ---------------------------------------------------------------------------------
@@ -2357,7 +2483,7 @@ export const busView = {
         this._renderInstallation();
       });
     } else if (act === "module-new") {
-      const blank = { id: "", bus: v.bus?.id ?? "", type: "", role: "", name: "", row: null, slot: null, te: null, spacer_before: false, separator_after: false, terminator: false, first_address: null, supply_watts: "", legacy_range: "", legacy_location: "", placeholder: false, power: "", circuit: "", fuse: "", installed: "", revision: "", note: "", channels: [] };
+      const blank = blankModule(v.bus?.id ?? "");
       return this._bvGuard().then((go) => {
         if (go) {
           state.draft = { key: "new", module: blank };
@@ -2368,7 +2494,6 @@ export const busView = {
     } else if (act === "module-edit") {
       state.drawer.edit = true;
       this._renderInstallation();
-      // not the type field: focusing it empties it to open its list
       this.shadowRoot.querySelector('#installation [data-bv-form] [data-bvf="name"]')?.focus();
     } else if (act === "module-cancel") {
       this._bvGuard().then((go) => {
@@ -2379,6 +2504,21 @@ export const busView = {
         this.shadowRoot.querySelector('#installation [data-bv-act="module-edit"]')?.focus();
       });
     } else if (act === "module-save") this._bvSaveModule();
+    else if (act === "channel-save") this._bvSaveChannel();
+    else if (act === "channel-cancel") {
+      state.dirty = false;
+      this._bvLeaveChannel();
+    } else if (act === "channel-module") {
+      const [mid] = (state.drawer?.id ?? "").split(":");
+      this._bvGuard().then(async (go) => {
+        if (!go) return;
+        state.draft = null;
+        await this._bvOpen("module", mid);
+        state.drawer.edit = true;
+        this._renderInstallation();
+        this.shadowRoot.querySelector('#installation [data-bv-form] [data-bvf="name"]')?.focus();
+      });
+    }
     else if (act === "module-remove") {
       const id = state.drawer?.id;
       const B = this._t.inst.busv;
@@ -2397,7 +2537,7 @@ export const busView = {
     else if (act === "arrange") {
       Object.assign(state, { arrange: !state.arrange, error: "" });
       this._renderInstallation();
-    } else if (act === "foreign-new") this._bvNewForeign(v);
+    }
     else if (act === "cabinet-new") {
       // the new cabinet shows in the cabinets, wherever it was added from
       this._bvSub("cabinets").then(() => this._bvNewCabinet(this._bv()));
@@ -2442,18 +2582,71 @@ export const busView = {
       this._in.bus.seconds = Number(seconds.value);
       return true;
     }
-    // the type of a new module decides its channels and fields: redraw the form with what was typed
-    if (e.target.closest?.("[data-bv-form], [data-bv-busform]")) this._in.bus.dirty = true;
-    const input = e.target.closest("[data-bv-form] [data-bvf]");
-    if (!input || !["type", "role"].includes(input.dataset.bvf) || e.type !== "change") return false;
-    const state = this._in.bus;
-    // a type cleared by hand keeps what it was before the list opened (the focus handler cleared it for the list)
-    if (input.dataset.bvf === "type" && !input.value.trim() && input.dataset.prev) input.value = input.dataset.prev;
-    const module = this._bvReadModule();
-    if (!module) return true;
-    state.draft = { key: state.drawer?.id ?? "new", module };
-    this._renderInstallation();
+    // kind, type, place and width decide what else the form shows: draw it anew with what was typed
+    if (e.target.closest?.("[data-bv-form], [data-bv-busform], [data-bv-chform]")) this._in.bus.dirty = true;
+    const chform = e.target.closest?.("[data-bv-chform]");
+    if (chform) {
+      if (e.type === "change" && e.target.value === "more") {
+        // only this list grows: a redraw would lose what was typed beside it
+        const [mid, n] = chform.dataset.bvChform.split(":");
+        const v = this._bv();
+        const m = v.byId.get(mid);
+        const c = m?.channels.find((x) => String(x.n) === n);
+        if (c) e.target.innerHTML = this._bvChannelOptions(v, m, c, this._bvRole(v, m), true);
+      }
+      return true;
+    }
+    const input = e.target.closest?.("[data-bv-form] [data-bvf], [data-bv-form] [data-bvc-f]");
+    if (!input || e.type !== "change") return false;
+    const name = input.dataset.bvf;
+    if (input.value === "more" || ["role", "type_pick", "type", "row", "te", "slot", "spacer_before"].includes(name)) this._bvFormChanged(name, input.value);
     return true;
+  },
+
+  _bvShowPlace() {
+    const v = this._bv();
+    const module = this._bvReadModule();
+    const hint = this.shadowRoot.querySelector("#installation [data-bv-form] .bv-placehint");
+    if (!module) return;
+    const place = this._bvPlaceState(v, module);
+    if (hint) {
+      hint.textContent = place.hint;
+      hint.hidden = !place.hint;
+      hint.classList.toggle("bad", place.bad);
+    }
+    const save = this.shadowRoot.querySelector('#installation [data-bv-act="module-save"]');
+    if (save) save.disabled = !this._bvCanSave(v, module);
+  },
+
+  async _bvFormChanged(name, value) {
+    const state = this._in.bus;
+    const v = this._bv();
+    const key = state.drawer?.id ?? "new";
+    const before = state.draft?.key === key && state.draft.module ? state.draft.module : v.byId.get(key);
+    const free = name === "type_pick" ? value === "*" : name === "role" ? false : state.draft?.free;
+    let allDevices = state.draft?.allDevices;
+    if (value === "more") allDevices = true;
+    const module = this._bvReadModule();
+    if (!module || !before) return;
+    if (name === "role") Object.assign(module, { type: "", te: null });
+    // a device without bus addresses keeps none of what belongs to the bus
+    if (name === "type_pick") module.te = module.role === "foreign" ? this._bvForeignTe(module.type) : null;
+    if (name === "role" || name === "type_pick") {
+      const count = this._bvFormCount(v, { ...module, channels: [] });
+      // channels the new kind or type has no room for would be lost: ask first
+      const lost = module.type || !count ? module.channels.filter((c) => filled(c) && c.n > count) : [];
+      if (lost.length && (name === "type_pick" || ["foreign", "accessory", "master", "supply"].includes(module.role))) {
+        const B = this._t.inst.busv;
+        if (!(await this._bvAsk({ title: B.loseTitle, text: B.loseText(lost.map((c) => B.channelShort(c.n)).join(", ")), ok: B.loseOk, cancel: B.keepEditing }))) return this._renderInstallation();
+        module.channels = module.channels.filter((c) => c.n <= count);
+      }
+    }
+    // a new row takes the next free place; a new device follows its width too
+    const place = this._bvPlaceState(v, module);
+    if (module.row && (name === "row" || (key === "new" && name !== "slot" && place.bad))) module.slot = place.freeIn(module.row) ?? module.slot;
+    state.draft = { key, module, free, allDevices };
+    this._renderInstallation();
+    this._bvFocus(`[data-bv-form] [data-bvf="${name}"]`);
   },
 
   _bvReadModule() {
@@ -2463,27 +2656,28 @@ export const busView = {
     if (!form) return null;
     const v = this._bv();
     const key = form.dataset.bvForm;
-    const base = state.draft?.key === key ? state.draft.module : v.byId.get(key);
+    const base = state.draft?.key === key && state.draft.module ? state.draft.module : v.byId.get(key);
     if (!base) return null;
     const val = (name) => form.querySelector(`[data-bvf="${name}"]`);
     const text = (name) => (val(name) ? val(name).value.trim() : base[name] ?? "");
     const num = (name) => (val(name) && val(name).value.trim() !== "" ? Number(val(name).value) : null);
     const module = {
       ...base,
-      type: text("type"),
+      type: val("type") ? text("type") : val("type_pick") ? (val("type_pick").value === "*" ? "" : val("type_pick").value) : base.type,
       name: text("name"),
       role: val("role")?.value ?? base.role,
       bus: val("bus")?.value ?? base.bus,
       row: val("row")?.value || null,
-      slot: num("slot"),
+      slot: val("slot") ? num("slot") : base.slot,
       te: num("te"),
       first_address: val("first_address") ? num("first_address") : base.first_address,
       power: val("power") ? text("power") : base.power,
       supply_watts: val("supply_watts") ? text("supply_watts") : base.supply_watts,
       legacy_range: val("legacy_range") ? text("legacy_range") : base.legacy_range,
       spacer_before: Boolean(val("spacer_before")?.checked),
-      separator_after: Boolean(val("separator_after")?.checked),
-      terminator: Boolean(val("terminator")?.checked),
+      separator_after: val("joint") ? val("joint").value === "tb" : false,
+      open_after: val("joint") ? val("joint").value === "none" : false,
+      terminator: val("joint") ? val("joint").value === "term" : false,
       circuit: text("circuit"),
       fuse: text("fuse"),
       installed: text("installed"),
@@ -2491,24 +2685,50 @@ export const busView = {
       peer: val("peer") ? val("peer").value || null : base.peer ?? null,
       peer_length_m: val("peer_length_m") ? val("peer_length_m").value.trim() || null : base.peer_length_m ?? null,
     };
+    // the form has no joint while it shows nothing of the place yet
+    if (!val("joint") && !val("row")) Object.assign(module, { separator_after: base.separator_after, open_after: base.open_after, terminator: base.terminator, spacer_before: base.spacer_before, row: base.row, te: base.te });
     const rows = [...form.querySelectorAll("[data-bvch]")];
     if (rows.length) {
-      module.channels = rows.map((row) => {
-        const n = Number(row.dataset.bvch);
-        const link = row.querySelector('[data-bvc-f="link"]').value;
-        const name = row.querySelector('[data-bvc-f="name"]').value.trim();
-        const feedback = row.querySelector('[data-bvc-f="feedback_id"]').value.trim();
-        const old = base.channels.find((c) => c.n === n) ?? {};
-        const c = { n, entry_id: null, device_key: null, manual_id: null, name, function: old.function ?? "", feedback_id: feedback, unused: link === "unused" };
-        const [kind, entryId, key] = link.split("|");
-        if (kind === "ha") Object.assign(c, { entry_id: entryId, device_key: key });
-        if (kind === "manual") Object.assign(c, { entry_id: entryId, manual_id: key });
-        return c;
-      }).filter((c) => c.device_key || c.manual_id || c.unused || c.name || c.feedback_id || c.function);
+      module.channels = rows.map((row) => this._bvReadChannel(row, Number(row.dataset.bvch), base)).filter((c) => c.device_key || c.manual_id || c.unused || c.name || c.feedback_id || c.function);
     }
     if (module.row && module.slot == null) module.slot = 1;
     if (!module.row) module.slot = null;
     return module;
+  },
+
+  _bvReadChannel(row, n, module) {
+    const link = row.querySelector('[data-bvc-f="link"]').value;
+    const name = row.querySelector('[data-bvc-f="name"]').value.trim();
+    const feedback = row.querySelector('[data-bvc-f="feedback_id"]').value.trim();
+    const old = module.channels.find((c) => c.n === n) ?? {};
+    const c = { n, entry_id: null, device_key: null, manual_id: null, name, function: old.function ?? "", feedback_id: feedback, unused: link === "unused" };
+    const [kind, entryId, key] = link.split("|");
+    if (kind === "ha") Object.assign(c, { entry_id: entryId, device_key: key });
+    if (kind === "manual") Object.assign(c, { entry_id: entryId, manual_id: key });
+    return c;
+  },
+
+  async _bvSaveChannel() {
+    const form = this.shadowRoot.querySelector("#installation [data-bv-chform]");
+    if (!form) return;
+    const [mid, n] = form.dataset.bvChform.split(":");
+    const m = this._bv().byId.get(mid);
+    if (!m) return;
+    const channel = this._bvReadChannel(form, Number(n), m);
+    const channels = m.channels.map((c) => (c.n === channel.n ? channel : c)).filter((c) => c.device_key || c.manual_id || c.unused || c.name || c.feedback_id || c.function);
+    if (!(await this._bvCall({ type: "enocean_eltako/installation/set", kind: "module", item: { ...m, channels } }))) return;
+    this._in.bus.dirty = false;
+    await this._bvReload();
+    await this._bvLeaveChannel();
+  },
+
+  async _bvLeaveChannel() {
+    // back to the device the channel was opened from; else the dialog closes
+    const state = this._in.bus;
+    if (!state.history.length) return this._bvClose();
+    state.drawer = state.history.pop();
+    state.error = "";
+    this._renderInstallation();
   },
 
   async _bvCall(msg) {
@@ -2540,10 +2760,11 @@ export const busView = {
     const state = this._in.bus;
     const module = this._bvReadModule();
     if (!module) return;
-    const { id, ...item } = module;
+    const written = { ...module, role: this._bvType(this._bv(), module)?.role === module.role ? "" : module.role };
+    const { id, ...item } = written;
     // what was typed stays in the form if the server refuses it (the error redraws from the draft)
-    state.draft = { key: state.drawer?.id ?? "new", module };
-    const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "module", item: id ? module : item });
+    state.draft = { key: state.drawer?.id ?? "new", module, free: state.draft?.free, allDevices: state.draft?.allDevices };
+    const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "module", item: id ? written : item });
     if (!result) return;
     state.draft = null;
     state.drawer = { type: "module", id: result.id };
@@ -2826,27 +3047,6 @@ export const busView = {
     const channels = m.channels.map((c) => (String(c.n) === n ? { ...c, feedback_id: hint } : c));
     const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "module", item: { ...m, channels } });
     if (result) await this._bvReload();
-  },
-
-  _bvNewForeign(v) {
-    // a device on the rail that is not on the bus (circuit breaker, RCD, terminals): the first gap
-    // of the cabinets that are shown, the one switched on last first
-    const state = this._in.bus;
-    const open = v.data.cabinets.filter((c) => v.data.cabinets.length < 2 || !state.hidden.has(c.id));
-    open.sort((a, b) => (b.id === state.cab) - (a.id === state.cab));
-    let row = null;
-    let slot = null;
-    for (const r of open.flatMap((c) => c.rows)) {
-      const taken = v.data.modules.filter((m) => m.row === r.id && m.slot != null).map((m) => [m.slot - (m.spacer_before ? 0.5 : 0), m.slot + this._bvTe(v, m)]);
-      for (let at = 1; at <= r.te; at += 0.5) if (!taken.some(([a, b]) => at < b && a < at + 1)) {
-        [row, slot] = [r.id, at];
-        break;
-      }
-      if (row) break;
-    }
-    const blank = { id: "", bus: v.bus?.id ?? "", type: "LS", role: "foreign", name: "", row, slot, te: 1, spacer_before: false, separator_after: false, terminator: false, first_address: null, supply_watts: "", legacy_range: "", legacy_location: "", placeholder: false, power: "", circuit: "", fuse: "", installed: "", revision: "", note: "", channels: [] };
-    state.draft = { key: "new", module: blank };
-    this._bvOpen("module", "new");
   },
 
   async _bvAssign(ref) {

@@ -6,6 +6,15 @@
 
 ### Neu
 
+- **Gerätedialog neu geordnet**
+  - Zuerst **Art**, dann ein dazu passender **Typ**, dann der Name; daraus ergeben sich Kanäle und Felder
+  - Geräte ohne Bus haben eine Typliste (LS, FI, Schütz, Klingeltrafo …) mit üblicher Breite
+  - Ein neues Gerät startet ohne Einbauort; eine gewählte Reihe bringt den nächsten freien Platz,
+    volle Reihen sind ausgegraut, ein belegter Platz wird genannt
+  - Ein Feld **Verbindung nach rechts** ersetzt die Häkchen, auch „keine Verbindung“
+  - Kanäle mit Spaltenüberschriften; der Kanaldialog ändert Gerät, Name und Rückmelde-ID direkt
+  - Das Menü **Hinzufügen** hat einen Eintrag **Gerät hinzufügen** statt zweier
+
 - **Schrankansicht: die Busverbinder wie in echt**
   - Steckbrücken laufen von Gerät zu Gerät, über einem DS14 als lange Brücke; die Trennbrücke TB14
     und der Abschlusswiderstand (halbe Brücke) sind eingezeichnet

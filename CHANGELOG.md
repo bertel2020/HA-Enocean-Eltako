@@ -6,6 +6,16 @@
 
 ### New
 
+- **Device dialog rearranged**
+  - **Kind** first, then a **type** of that kind, then the name; channels and fields follow from them
+  - Devices not on the bus have a list of types (circuit breaker, RCD, contactor, bell transformer …)
+    with their usual width
+  - A new device starts without a place; a chosen row brings the next free one, full rows are greyed
+    out and a taken place is named
+  - One field **Connection to the right** replaces the check boxes, "no connection" included
+  - Channels have column headings; the channel dialog changes device, name and feedback ID itself
+  - The **Add** menu has one entry **Add device** instead of two
+
 - **Cabinet view: the bus connectors as they are**
   - Plug-in bridges run from device to device, with the long bridge over a DS14, the separator
     bridge TB14 and the terminating resistor drawn as half a bridge

@@ -512,7 +512,7 @@ aktualisiert, druckt, exportiert und importiert.
 Mit dokumentiertem Eltako-Bus und Schränken öffnet die Anlage mit **Schränke**. Über den Schränken
 und der Geräteliste steht der Bus in einer Zeile (Master, Einbauort, Basis-ID, Zugang aus Home
 Assistant) mit dem schwerwiegendsten Befund der Prüfungen und **Ansehen**, dazu zwei Menüs:
-**Hinzufügen** (**Bus-Gerät dokumentieren**, **Gerät ohne Bus**, **Schrank anlegen**) und **Bus**
+**Hinzufügen** (**Gerät hinzufügen**, **Schrank anlegen**) und **Bus**
 (**Bus bearbeiten**, **Bus lesen**, **Alle Prüfungen**, **Schaltschrank drucken / PDF**).
 Jede Zeile der Geräteliste nennt ihre **Art** als
 Kennzeichen (Eltako-Bus, Funk Sensor, Funk Taster, Funk Aktor, Virtuell, Netzteil); ein Klick darauf
@@ -536,6 +536,12 @@ hinter Knöpfen):
   Abschlusswiderstand (**Ω**), einer davon immer links am FAM14. Ein Doppelklick (Doppeltipp, Enter) auf eine Brücke wählt
   Steckbrücke, TB14 oder keine Verbindung, am Reihenende Abschlusswiderstand, BBV14 45 oder 100 cm,
   Busleitung oder nichts.
+  Der Dialog eines Geräts fragt zuerst die **Art**, dann einen Typ dieser Art, dann den Namen; Breite,
+  Adressen, Kanäle und Leistung folgen daraus. Geräte ohne Bus (LS-Schalter, FI, Schütz …) haben eine
+  Typliste mit üblicher Breite. Ein neues Gerät hat keinen Einbauort, bis du eine Reihe wählst: dann
+  bekommt es den nächsten freien Platz, und Reihen ohne Platz sind ausgegraut.
+  **Verbindung nach rechts** sagt, wie es am nächsten Gerät hängt. Der Dialog eines Kanals ändert
+  dessen Gerät, Name und Rückmelde-ID.
 - **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
 
 **Bus → Bus lesen** kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem

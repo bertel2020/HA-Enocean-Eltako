@@ -483,8 +483,8 @@ and imports.
 
 With a documented Eltako bus and cabinets the Installation opens with **Cabinets**. Above the
 cabinets and the device list the bus stands in one line (master, place, base ID, access from Home
-Assistant) with the most serious finding of the checks and **Show**, and two menus: **Add** (**Document
-a bus device**, **Device not on the bus**, **Add cabinet**) and **Bus** (**Edit bus**, **Read the bus**,
+Assistant) with the most serious finding of the checks and **Show**, and two menus: **Add** (**Add
+device**, **Add cabinet**) and **Bus** (**Edit bus**, **Read the bus**,
 **All checks**, **Print cabinets / PDF**).
 Every row of the device list names its **kind** as a tag
 (Eltako bus, radio sensor, radio button, radio actuator, virtual, power supply); a click on it opens
@@ -509,6 +509,12 @@ sit behind buttons):
   and the terminating resistor (**Ω**), one of which always sits on the left of the FAM14. Double-click (double tap, Enter) a bridge to choose bridge,
   TB14 or no connection, or the end of a row to choose terminating resistor, BBV14 45 or 100 cm, bus
   cable or nothing.
+  The dialog of a device asks for the **kind** first, then a type of that kind, then the name; width,
+  addresses, channels and power follow from them. Devices not on the bus (circuit breaker, RCD,
+  contactor …) have a list of types with their usual width. A new device has no place until you
+  choose a row: it then gets the next free one, and rows without room are greyed out.
+  **Connection to the right** says how it joins the next device. A channel's dialog changes its
+  device, name and feedback ID.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,
 
 **Bus → Read the bus** listens for answers and compares them with the documentation; with a

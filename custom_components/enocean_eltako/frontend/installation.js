@@ -2142,7 +2142,9 @@ export const installation = {
   _installationInput(e) {
     const state = this._in;
     if (this._slInput(e)) return;
-    if (e.target.closest?.("[data-bv-form], [data-bv-busform]")) state.bus.dirty = true;
+    if (e.target.closest?.("[data-bv-form], [data-bv-busform], [data-bv-chform]")) state.bus.dirty = true;
+    // typing a place or a width: the hint and the button follow without a redraw
+    if (e.target.matches('[data-bv-form] [data-bvf="slot"], [data-bv-form] [data-bvf="te"]')) return this._bvShowPlace();
     const editor = e.target.closest?.("[data-bve]");
     if (editor) return this._bvKeep(editor);
     if (e.target.matches("[data-bv-find]")) {
