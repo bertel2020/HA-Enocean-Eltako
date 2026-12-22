@@ -1,0 +1,298 @@
+// The settings view of the panel, opened by the gear in the header. Three tabs: General
+// (appearance, reset of the view), Gateways (the options of one gateway, saved together) and About
+// (version, help, support); beside them the link to the integration. Its methods are added to the
+// panel class (this = the panel).
+
+const VERSION = new URL(import.meta.url).search;
+const { ICON, esc, svg } = await import(`./shared.js${VERSION}`);
+const { MODES, SCHEMES, SIZES, tokens } = await import(`./theme.js${VERSION}`);
+
+export const SETTINGS_TABS = ["general", "gateways", "about"];
+
+const SUPPORT = [
+  ["https://buymeacoffee.com/bertel2020", "Buy Me a Coffee"],
+  ["https://ko-fi.com/bertel2020", "Ko-fi"],
+  ["https://paypal.me/RobertoMartins", "PayPal"],
+];
+
+// everything the panel keeps in the browser is in one of these two lists (CI checks it):
+// what "Reset view" clears ...
+export const VIEW_KEYS = [
+  "enocean_eltako_monitor", // the view shown, page size, sort order, filters
+  "enocean_eltako_dev_group",
+  "enocean_eltako_cabinets_hidden",
+  "enocean_eltako_cabinets_state",
+  "enocean_eltako_bus_list",
+  "enocean_eltako_bus_columns",
+  "enocean_eltako_installation_columns",
+  "enocean_eltako_installation_fields",
+  "enocean_eltako_installation_group",
+  "enocean_eltako_installation_pool_closed",
+];
+// ... and what it leaves: the appearance, and what was chosen for a takeover that is under way
+export const KEPT_KEYS = ["enocean_eltako_look", "enocean_eltako_takeover_carry"];
+
+// the limits of the options flow (config_flow.py), checked again by the server
+const NUMBERS = { forget_unknown_days: [0, 3650], message_delay: [0, 1000] };
+const MODE_VALUES = ["always", "on_demand"];
+const REPEATER_VALUES = ["unchanged", "off", "1", "2"];
+const RELOAD_AFTER = 3000; // ms until the reloaded gateway is asked for its state again
+
+export const SETTINGS_STYLE = `
+  .panel[data-view="settings"] { background: none; border: 0; box-shadow: none; overflow: visible; }
+  .panel[data-view="settings"] > .bar { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .panel[data-view="settings"] > .bar #refresh { display: none; }
+  .panel:not([data-view="settings"]) .settings { display: none; }
+  .settings { max-width: 760px; margin: 0 auto; }
+  .subrow { display: flex; align-items: flex-end; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .settabs { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px; margin-bottom: -1px; }
+  .settings .intout { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 500; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .intout:hover { color: var(--text); }
+  .intout svg { width: 16px; height: 16px; }
+  .settabs button { min-height: 44px; padding: 8px 14px 10px; font-size: calc(15px * var(--fs)); font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; }
+  .settabs button:hover { color: var(--text); }
+  .settabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .setchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .setbox { margin-bottom: 12px; padding: 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .setbox h3 { margin: 0; padding: 6px 16px 4px; font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; padding: 5px 16px; }
+  .setname { flex: 1 1 220px; min-width: 0; }
+  .setname b { display: block; font-weight: 500; }
+  .setrow small, .setlink small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .setrow input[type="number"] { width: 84px; min-height: 36px; box-sizing: border-box; margin-right: 6px; padding: 6px 8px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; }
+  .setrow input[aria-invalid="true"] { border-color: var(--bad); }
+  .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--input-line); border-radius: 18px; overflow: hidden; }
+  .settings .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 0 auto; min-height: 36px; padding: 0 12px; font-size: calc(13px * var(--fs)); }
+  .settings .seg button[aria-checked="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
+  .seg .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--input-line); }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 30%); transition: left .15s; }
+  .switch[aria-checked="true"] { background: var(--accent); }
+  .switch[aria-checked="true"]::after { left: 18px; }
+  .settings .setlink { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 4px 16px; text-align: left; color: inherit; text-decoration: none; }
+  .setlink:hover, .setlink:focus-visible { background: var(--accent-soft); }
+  .setlink svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+  .setfoot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+  .setfoot small { flex: 1 1 200px; }
+  .setstatus { display: block; padding: 0 16px; font-size: calc(13px * var(--fs)); color: var(--ok); }
+  .setstatus:not(:empty) { padding-block: 4px; }
+  .setstatus.bad { color: var(--bad); }
+  .abouthead { display: flex; align-items: center; gap: 16px; padding: 16px; }
+  .abouthead svg { flex: none; width: 56px; height: 56px; border-radius: 12px; }
+  .abouthead h2 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 500; }
+  .abouthead p { margin: 4px 0 0; color: var(--muted); }
+  .aboutgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .aboutgrid .setbox { margin: 0; }
+  .aboutgrid p { margin: 0; padding: 0 16px 6px; color: var(--muted); }
+  @media (max-width: 480px) { .intout .t { display: none; } .settabs button { padding-inline: 10px; } }
+  @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
+`;
+
+const row = (label, control) => `<div class="setrow"><span>${esc(label)}</span>${control}</div>`;
+const field = (id, name, hint, control) => `<div class="setrow"><span class="setname"><b id="${id}">${esc(name)}</b><small id="${id}Hint">${esc(hint)}</small></span>${control}</div>`;
+const described = (id) => `aria-labelledby="${id}" aria-describedby="${id}Hint"`;
+const box = (head, body) => `<div class="setbox"><h3>${esc(head)}</h3>${body}</div>`;
+// a segmented choice: one of the buttons is checked, the arrow keys move the choice
+const seg = (attrs, choices, chosen, data) => `<span class="seg" role="radiogroup" ${attrs}>${choices
+  .map(([value, text, extra = ""]) => `<button type="button" role="radio" aria-checked="${chosen === value}" tabindex="${chosen === value ? 0 : -1}" ${data} data-value="${esc(value)}">${extra}${esc(text)}</button>`)
+  .join("")}</span>`;
+
+const external = (href, text) => `<a class="setlink" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span>${esc(text)}</span>${svg(ICON.open)}</a>`;
+
+export const settingsState = () => ({ tab: "general", gateway: "", about: null });
+
+export const settingsView = {
+  _renderSettings() {
+    const tabs = this.shadowRoot.getElementById("setTabs");
+    if (!tabs) return;
+    const t = this._t.settings;
+    const state = this._cfg;
+    this._replace(tabs, SETTINGS_TABS.map((name) => `<button role="tab" id="setTab-${name}" data-set-tab="${name}" aria-controls="setPane" aria-selected="${state.tab === name}" tabindex="${state.tab === name ? 0 : -1}">${esc(t.tabs[name])}</button>`).join(""));
+    const pane = this.shadowRoot.getElementById("setPane");
+    pane.setAttribute("aria-labelledby", `setTab-${state.tab}`);
+    const html = { general: () => this._setGeneralHtml(), gateways: () => this._setGatewaysHtml(), about: () => this._setAboutHtml() }[state.tab]();
+    this._replace(pane, html);
+  },
+
+  _setGeneralHtml() {
+    const t = this._t.settings;
+    const look = this._t.look;
+    const dark = this.hasAttribute("dark");
+    const choice = (kind, choices) => row(look[kind], seg(`aria-label="${esc(look[kind])}"`, choices, this._look[kind], `data-look="${kind}"`));
+    const dot = (name) => `<i class="dot" style="background:${tokens({ ...this._look, scheme: name }, dark)["--accent"]}"></i>`;
+    const appearance = choice("scheme", Object.keys(SCHEMES).map((name) => [name, look.schemes[name], dot(name)])) +
+      choice("mode", MODES.map((name) => [name, look.modes[name]])) +
+      choice("size", Object.keys(SIZES).map((name) => [name, look.sizes[name]]));
+    const view = field("setReset", t.reset, t.resetHint, `<button type="button" class="chip" data-set-reset aria-describedby="setResetHint">${esc(t.resetAction)}</button>`) +
+      `<span class="setstatus" id="setResetStatus" role="status"></span>`;
+    return box(look.title, appearance) + box(t.view, view);
+  },
+
+  _setAboutHtml() {
+    const t = this._t.settings;
+    const about = this._cfg.about;
+    const loaded = this._gateways.filter((g) => g.loaded);
+    const facts = [
+      about?.version ? `${t.version} ${about.version}` : "",
+      t.gatewayCount(this._gateways.length),
+      loaded.length ? t.deviceCount(loaded.reduce((n, g) => n + (g.devices ?? 0), 0)) : "",
+    ].filter(Boolean).join(" · ");
+    // the repository and the issue tracker are the manifest's
+    const repo = about?.documentation;
+    const help = repo
+      ? external(`${repo}/blob/main/${t.guideFile}`, t.guide) + external(`${repo}/blob/main/${t.newsFile}`, t.news) + (about.issue_tracker ? external(about.issue_tracker, t.report) : "")
+      : "";
+    const support = `<p>${esc(t.hobby)}</p>${repo ? external(repo, t.star) : ""}${SUPPORT.map(([href, text]) => external(href, text)).join("")}`;
+    return `<div class="setbox abouthead">${this._logo}<div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}</p></div></div><div class="aboutgrid">${box(t.help, help)}${box(t.support, support)}</div>`;
+  },
+
+  _setGatewaysHtml() {
+    const t = this._t.settings;
+    if (!this._gateways.length) return `<div class="setbox">${this._noGateway()}</div>`;
+    const state = this._cfg;
+    const gw = this._gateways.find((g) => g.entry_id === state.gateway) || this._gateways.find((g) => g.entry_id === this._filter.gateway) || this._gateways[0];
+    state.gateway = gw.entry_id;
+    const s = gw.settings ?? {};
+    const chips = this._gateways.length > 1
+      ? `<div class="setchips" role="group" aria-label="${esc(t.tabs.gateways)}">${this._gateways.map((g) => `<button type="button" class="chip" data-set-gw="${esc(g.entry_id)}" aria-pressed="${g === gw}">${esc(g.title)}</button>`).join("")}</div>`
+      : "";
+    const toggle = (key, id) => `<button type="button" class="switch" role="switch" aria-checked="${!!s[key]}" data-set="${key}" ${described(id)}></button>`;
+    const number = (key, id, unit) => `<span><input type="number" inputmode="numeric" min="${NUMBERS[key][0]}" max="${NUMBERS[key][1]}" step="1" value="${esc(s[key])}" data-set="${key}" ${described(id)}>${esc(unit)}</span>`;
+    const pick = (key, id, values, labels) => seg(`data-set="${key}" ${described(id)}`, values.map((v) => [v, labels[v]]), s[key], "");
+    const shown = [
+      ["discovery", () => field("setDiscovery", t.discovery, t.discoveryHint, toggle("discovery", "setDiscovery"))],
+      ["forget_unknown_days", () => field("setForget", t.forget, t.forgetHint, number("forget_unknown_days", "setForget", t.days))],
+      ["message_delay", () => field("setDelay", t.delay, t.delayHint, number("message_delay", "setDelay", "ms"))],
+      ["mode", () => field("setMode", t.mode, t.modeHint, pick("mode", "setMode", MODE_VALUES, t.modes))],
+      ["proxy_replay", () => field("setReplay", t.replay, t.replayHint, toggle("proxy_replay", "setReplay"))],
+      ["repeater", () => field("setRepeater", t.repeater, t.repeaterHint, pick("repeater", "setRepeater", REPEATER_VALUES, t.repeaters))],
+      ["entity_prefix", () => field("setPrefix", t.prefix, t.prefixHint, toggle("entity_prefix", "setPrefix"))],
+    ];
+    // which settings this gateway has is the server's to say: the same as in the options flow
+    const fields = shown.filter(([key]) => key in s).map(([, html]) => html()).join("");
+    const kind = [
+      "mode" in s ? t.bus : t.radio,
+      "proxy_replay" in s ? "TCP" : t.serial,
+      ..."repeater" in s ? ["ESP3"] : [],
+    ].join(", ");
+    return `${chips}<form data-set-form="${esc(gw.entry_id)}" novalidate>${box(`${t.gateway} · ${gw.title} · ${kind}`, `${fields}<div class="setrow setfoot"><small>${esc(t.reconnects)}</small><button type="submit" class="chip primary">${esc(t.save)}</button></div><span class="setstatus" id="setStatus" role="status"></span>`)}</form>`;
+  },
+
+  _setStatus(text, bad = false, id = "setStatus") {
+    const status = this.shadowRoot.getElementById(id);
+    if (!status) return;
+    status.textContent = text;
+    status.classList.toggle("bad", bad);
+  },
+
+  async _loadAbout() {
+    if (this._cfg.about) return;
+    try {
+      this._cfg.about = await this._hass.callWS({ type: "enocean_eltako/about" });
+    } catch (err) {
+      return; // the next opening of the view asks again
+    }
+    if (this._view === "settings") this._renderSettings();
+  },
+
+  _openSettingsTab(tab) {
+    this._cfg.tab = tab;
+    this._renderSettings();
+    this._syncUrl();
+  },
+
+  _settingsClick(e) {
+    const find = (selector) => this.shadowRoot.querySelector(selector);
+    const tab = e.target.closest("[data-set-tab]");
+    if (tab) {
+      this._openSettingsTab(tab.dataset.setTab);
+      return;
+    }
+    const chip = e.target.closest("[data-set-gw]");
+    if (chip) {
+      this._cfg.gateway = chip.dataset.setGw;
+      this._renderSettings();
+      find(`[data-set-gw="${chip.dataset.setGw}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const radio = e.target.closest('[role="radio"]');
+    if (radio?.dataset.look) {
+      const { look, value } = radio.dataset;
+      this._setLook({ [look]: value }); // applied at once
+      find(`[data-look="${look}"][data-value="${value}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    if (radio) {
+      // a choice of the gateway's form: kept until saved
+      for (const other of radio.parentElement.children) {
+        other.setAttribute("aria-checked", String(other === radio));
+        other.tabIndex = other === radio ? 0 : -1;
+      }
+      this._setStatus("");
+      return;
+    }
+    const toggle = e.target.closest('[role="switch"]');
+    if (toggle) {
+      toggle.setAttribute("aria-checked", String(toggle.getAttribute("aria-checked") !== "true"));
+      this._setStatus("");
+      return;
+    }
+    if (e.target.closest("[data-set-reset]")) {
+      this._resetView();
+      this._setStatus(this._t.settings.resetDone, false, "setResetStatus");
+    }
+  },
+
+  _settingsKey(e) {
+    // arrow keys within the sub-tabs and within a segmented choice
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const item = e.target.closest?.('[role="tab"], [role="radio"]');
+    if (!step || !item) return;
+    e.preventDefault();
+    const items = [...item.parentElement.children];
+    const next = items[(items.indexOf(item) + step + items.length) % items.length];
+    next.focus();
+    next.click();
+  },
+
+  async _saveSettings(form) {
+    const t = this._t.settings;
+    const gw = this._gateways.find((g) => g.entry_id === form.dataset.setForm);
+    if (!gw) return;
+    const values = {};
+    for (const control of form.querySelectorAll("[data-set]")) {
+      const key = control.dataset.set;
+      if (control.getAttribute("role") === "switch") values[key] = control.getAttribute("aria-checked") === "true";
+      else if (control.getAttribute("role") === "radiogroup") {
+        const chosen = control.querySelector('[aria-checked="true"]');
+        if (chosen) values[key] = chosen.dataset.value;
+      } else {
+        const [min, max] = NUMBERS[key];
+        const value = control.value.trim() === "" ? NaN : Number(control.value);
+        const valid = Number.isInteger(value) && value >= min && value <= max;
+        control.setAttribute("aria-invalid", String(!valid));
+        if (!valid) {
+          this._setStatus(t.invalid(min, max), true);
+          control.focus();
+          return;
+        }
+        values[key] = value;
+      }
+    }
+    if (Object.entries(values).every(([key, value]) => gw.settings[key] === value)) {
+      this._setStatus(t.unchanged);
+      return;
+    }
+    try {
+      await this._hass.callWS({ type: "enocean_eltako/gateway_settings", entry_id: gw.entry_id, settings: values });
+    } catch (err) {
+      this._setStatus(t.failed, true);
+      return;
+    }
+    gw.settings = { ...gw.settings, ...values };
+    this._renderSettings();
+    this.shadowRoot.querySelector('#setPane button[type="submit"]')?.focus({ preventScroll: true });
+    this._setStatus(t.saved);
+    setTimeout(() => this.isConnected && this._refreshStatus(), RELOAD_AFTER); // the gateway reloads
+  },
+};

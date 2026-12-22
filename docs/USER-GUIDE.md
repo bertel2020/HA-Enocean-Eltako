@@ -717,8 +717,25 @@ row releases one once the actuator has forgotten it, after a confirmation. **Fre
 map frees every blocked ID of the pool, again after a confirmation. Do this only when every actuator
 has forgotten them: a new device that gets such an ID would switch the old actuator too.
 
+### Settings
+
+The gear in the panel's header opens the settings; Back of the browser leads out again. Beside the
+tabs, **Integration** leads to the integration's page in Home Assistant (add a gateway, change its
+connection, rename entity IDs).
+
+- **General:** colour scheme, light or dark and font size apply at once and follow your Home
+  Assistant user. **Reset view** clears what this browser keeps of the lists (columns, grouping,
+  filters, hidden cabinets); the appearance stays.
+- **Gateways:** the settings of one gateway (with several, choose it above): discover devices,
+  forget unknown senders after so many days (0 = never; parked senders and labels stay), pause
+  between telegrams, bus connection (bus gateways), replay over the Device Proxy (network
+  gateways), repeater (ESP3) and the gateway prefix in entity IDs. **Save** reconnects the gateway.
+- **About:** the version, this guide, what's new, reporting a bug or an idea, and ways to support
+  the project.
+
 ## Gateway settings and repairs
 
+The panel's settings (tab **Gateways**) and **Configure** on a gateway edit the same settings.
 **Configure** on a gateway opens a menu with **Settings** (pause between telegrams, discovery, bus
 connection, the ESP3 repeater and the gateway prefix in entity IDs) and **Rename entity IDs**.
 

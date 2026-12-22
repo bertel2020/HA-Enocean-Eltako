@@ -758,9 +758,27 @@ im **⋮**-Menü ihrer Zeile gibt eine nach einer Rückfrage frei, sobald der Ak
 einer Rückfrage. Nur tun, wenn jeder Aktor sie verlernt hat: Ein neues Gerät mit einer solchen ID
 würde den alten Aktor sonst mitsteuern.
 
+### Einstellungen
+
+Das Zahnrad im Kopf des Panels öffnet die Einstellungen; Zurück im Browser führt wieder hinaus.
+Neben den Reitern führt **Integration** zur Seite der Integration in Home Assistant (Gateway
+hinzufügen, Verbindung ändern, Entitäts-IDs umbenennen).
+
+- **Allgemein:** Farbschema, hell oder dunkel und Schriftgröße wirken sofort und gelten für deinen
+  Home-Assistant-Benutzer. **Ansicht zurücksetzen** löscht, was sich dieser Browser zu den Listen
+  merkt (Spalten, Gruppierung, Filter, ausgeblendete Schränke); die Darstellung bleibt.
+- **Gateways:** die Einstellungen eines Gateways (bei mehreren oben wählen): Geräte entdecken,
+  unbekannte Sender nach so vielen Tagen vergessen (0 = nie; geparkte Sender und Beschriftungen
+  bleiben), Pause zwischen Telegrammen, Bus-Verbindung (Bus-Gateways), Nachlieferung über den
+  Device Proxy (Netzwerk-Gateways), Repeater (ESP3) und das Gateway-Präfix in Entitäts-IDs.
+  **Speichern** verbindet das Gateway neu.
+- **Über:** die Version, diese Anleitung, Was ist neu, Fehler oder Idee melden und Wege, das
+  Projekt zu unterstützen.
+
 ## Gateway-Einstellungen und Reparaturen
 
-**Konfigurieren** an einem Gateway öffnet ein Menü mit **Einstellungen** (Pause zwischen
+Die Einstellungen des Panels (Reiter **Gateways**) und **Konfigurieren** an einem Gateway ändern
+dieselben Einstellungen. **Konfigurieren** an einem Gateway öffnet ein Menü mit **Einstellungen** (Pause zwischen
 Telegrammen, Discovery, Bus-Verbindung, ESP3-Repeater und Gateway-Präfix in Entitäts-IDs) und
 **Entitäts-IDs umbenennen**.
 

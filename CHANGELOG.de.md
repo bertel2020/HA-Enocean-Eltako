@@ -6,6 +6,16 @@
 
 ### Neu
 
+- **Einstellungsseite im Panel**
+  - Ein Zahnrad im Kopf ersetzt die Palette und den Pfeil zur Integration; die Seite hat die Reiter
+    **Allgemein**, **Gateways** und **Über**, daneben ein Link zur Integration
+  - **Allgemein**: Darstellung und **Ansicht zurücksetzen** für Spalten, Gruppierung und Filter, die
+    sich der Browser merkt
+  - **Gateways**: Discovery, Pause zwischen Telegrammen, Bus-Verbindung, Nachlieferung über den
+    Device Proxy, Repeater und Präfix der Entitäts-IDs, wie unter **Konfigurieren**
+  - **Unbekannte Sender vergessen nach** ist aus dem ⋮-Menü der Geräte dorthin gezogen
+  - **Über**: Version, Anleitung, Was ist neu, Fehler oder Idee melden und Wege, das Projekt zu
+    unterstützen
 - **Stumme Geräte**
   - **Als stumm melden nach** legt die Schwelle je Gerät in Minuten fest (Vorgabe: das Dreifache
     des üblichen Sendeabstands, 0 = nie); „Nicht verfügbar bei Stille“ nutzt dieselbe Schwelle

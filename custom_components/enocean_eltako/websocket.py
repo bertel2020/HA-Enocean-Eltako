@@ -19,24 +19,36 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigEntryState,
 )
-from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.const import CONF_DEVICE, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
 from .catalog import CATALOG, GENERIC_EEP
 from .const import (
     CONF_BASE_ID,
     CONF_BUS_GROUP,
+    CONF_DISCOVERY,
+    CONF_ENTITY_PREFIX,
     CONF_FORGET_DAYS,
+    CONF_GATEWAY_NUMBER,
+    CONF_MESSAGE_DELAY,
+    CONF_MODE,
     CONF_MODEL,
     CONF_MODEL_NAME,
     CONF_PROXY_REPLAY,
+    CONF_REPEATER,
     DEFAULT_FORGET_DAYS,
+    DEFAULT_MESSAGE_DELAY,
     DOMAIN,
+    MODE_ALWAYS,
+    MODE_ON_DEMAND,
+    REPEATER_LEVELS,
+    REPEATER_UNCHANGED,
 )
 from .device import UTE_WINDOW
 from .discovery import (
@@ -51,6 +63,7 @@ from .discovery import (
 )
 from .documentation import IMPORTABLE_VERSIONS
 from .documentation import collect as collect_documentation
+from .entity_ids import free_gateway_number
 from .heard import heard_by
 from .hub import async_get_hub
 from .installation import async_get_installation, get_installation
@@ -73,7 +86,7 @@ from .protocol.eep import EEPRef
 from .protocol.eep.codecs import decode_command, decode_telegram
 from .protocol.eep.teach_in import decode_teach_in_4bs
 from .protocol.ids import format_id, parse_id
-from .protocol.models import MODELS
+from .protocol.models import MODELS, Protocol
 from .protocol.monitor import MonitorEntry
 from .protocol.send_queue import Priority
 from .protocol.sender_pool import EXTERNAL, SenderIdError, SenderState
@@ -120,7 +133,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_hide_sender)
     websocket_api.async_register_command(hass, ws_park_senders)
     websocket_api.async_register_command(hass, ws_sender_label)
-    websocket_api.async_register_command(hass, ws_forget_days)
+    websocket_api.async_register_command(hass, ws_gateway_settings)
+    websocket_api.async_register_command(hass, ws_about)
     websocket_api.async_register_command(hass, ws_external_senders)
     websocket_api.async_register_command(hass, ws_forget_unknown)
     websocket_api.async_register_command(hass, ws_sender_pools)
@@ -444,6 +458,28 @@ def pool_overview(pool: Any) -> dict[str, Any]:
     return {"first": pool.start, "last": pool.start + pool.size - 1, "taken": taken}
 
 
+def gateway_settings(entry: ConfigEntry) -> dict[str, Any]:
+    """The settings this gateway has, as set or preset.
+
+    The same ones under the same conditions as the options flow's settings step (plus the days
+    after which unknown senders are forgotten, which only the panel edits).
+    """
+    model = MODELS.get(entry.data.get(CONF_MODEL, ""))
+    presets: dict[str, Any] = {
+        CONF_MESSAGE_DELAY: DEFAULT_MESSAGE_DELAY,
+        CONF_DISCOVERY: True,
+        CONF_FORGET_DAYS: DEFAULT_FORGET_DAYS,
+    }
+    if entry.data.get(CONF_DEVICE, {}).get("type") == "tcp":
+        presets[CONF_PROXY_REPLAY] = False
+    if model and model.bus:
+        presets[CONF_MODE] = MODE_ALWAYS
+    if model and model.protocol is Protocol.ESP3:
+        presets[CONF_REPEATER] = REPEATER_UNCHANGED
+    presets[CONF_ENTITY_PREFIX] = False
+    return {key: entry.options.get(key, preset) for key, preset in presets.items()}
+
+
 def gateway_status(entry: ConfigEntry) -> dict[str, Any]:
     model = MODELS.get(entry.data.get(CONF_MODEL, ""))
     status: dict[str, Any] = {
@@ -452,6 +488,8 @@ def gateway_status(entry: ConfigEntry) -> dict[str, Any]:
         "model": model.name if model else None,
         "base_id": entry.data.get(CONF_BASE_ID),
         "loaded": entry.state is ConfigEntryState.LOADED,
+        # the panel's settings form; also without a connection, as in the options flow
+        "settings": gateway_settings(entry),
         # the server's clock: the panel measures "x s ago" against it, not the browser's
         "server_time": time.time(),
     }
@@ -478,7 +516,6 @@ def gateway_status(entry: ConfigEntry) -> dict[str, Any]:
             "hidden": sorted(format_id(s) for s in runtime.hub.hidden.get(entry.entry_id, ())),
             # the same senders by kind (button, unused, ignored): the panel files them in groups
             "parked": {format_id(s): k for s, k in sorted(parked_kinds(entry).items())},
-            "forget_days": entry.options.get(CONF_FORGET_DAYS, DEFAULT_FORGET_DAYS),
             # the user's labels of unknown senders (function, place)
             "labels": {
                 format_id(s): v
@@ -1245,28 +1282,62 @@ async def ws_sender_label(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "enocean_eltako/forget_days",
+        vol.Required("type"): "enocean_eltako/gateway_settings",
         vol.Required("entry_id"): str,
-        vol.Required("days"): vol.All(int, vol.Range(min=0, max=3650)),
+        # the limits of the options flow
+        vol.Required("settings"): {
+            vol.Optional(CONF_MESSAGE_DELAY): vol.All(int, vol.Range(min=0, max=1000)),
+            vol.Optional(CONF_DISCOVERY): bool,
+            vol.Optional(CONF_FORGET_DAYS): vol.All(int, vol.Range(min=0, max=3650)),
+            vol.Optional(CONF_PROXY_REPLAY): bool,
+            vol.Optional(CONF_MODE): vol.In([MODE_ALWAYS, MODE_ON_DEMAND]),
+            vol.Optional(CONF_REPEATER): vol.In([REPEATER_UNCHANGED, *REPEATER_LEVELS]),
+            vol.Optional(CONF_ENTITY_PREFIX): bool,
+        },
     }
 )
 @websocket_api.require_admin
-@websocket_api.async_response
-async def ws_forget_days(
+@callback
+def ws_gateway_settings(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Panel device list: after how many days an unknown sender not heard is forgotten (0: never).
+    """Panel settings view: save the settings of one gateway.
 
-    The same option as under the gateway's settings; saving it reloads the gateway like there.
+    The same options as under the gateway's settings; saving them reloads the gateway like there.
+    Options not sent stay as they are.
     """
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     if entry is None or entry.domain != DOMAIN:
         connection.send_error(msg["id"], "not_found", "gateway not found")
         return
-    hass.config_entries.async_update_entry(
-        entry, options={**entry.options, CONF_FORGET_DAYS: msg["days"]}
-    )
+    if foreign := msg["settings"].keys() - gateway_settings(entry).keys():
+        connection.send_error(
+            msg["id"], "not_applicable", f"not a setting of this gateway: {sorted(foreign)}"
+        )
+        return
+    options = {**entry.options, **msg["settings"]}
+    if CONF_GATEWAY_NUMBER not in options:  # assigned once, as in the options flow
+        options[CONF_GATEWAY_NUMBER] = free_gateway_number(hass, entry)
+    hass.config_entries.async_update_entry(entry, options=options)
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): "enocean_eltako/about"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_about(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Version and links of the integration, from its manifest."""
+    integration = await async_get_integration(hass, DOMAIN)
+    connection.send_result(
+        msg["id"],
+        {
+            "version": str(integration.version),
+            "documentation": integration.documentation,
+            "issue_tracker": integration.issue_tracker,
+        },
+    )
 
 
 @websocket_api.websocket_command(

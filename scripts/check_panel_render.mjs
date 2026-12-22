@@ -1149,6 +1149,80 @@ for (const lang of ["en", "de"]) {
     root.querySelector('.bv-ask [data-ask="yes"]').click();
     expect("the panel dialog with a field gives its value", await ask, "abc");
   });
+  await check(`lang=${lang}&two`, async ({ root, fake, view, expect, panel }) => {
+    // the settings view behind the gear: its own address, two tabs, a form per gateway
+    const q = (selector) => root.querySelector(`#settings ${selector}`);
+    const at = () => `${new URLSearchParams(location.search).get("view")}/${new URLSearchParams(location.search).get("tab")}`;
+    const click = async (selector) => {
+      q(selector).click();
+      await settle();
+    };
+    const text = () => {
+      for (const bad of ["undefined", "NaN", "[object", "null"]) if (shown(root).includes(bad)) fail(`${lang} settings: shows "${bad}"`);
+    };
+    root.querySelector("#settingsBtn").click();
+    await settle();
+    expect("the gear opens the settings", `${root.getElementById("panel").dataset.view} ${at()}`, "settings settings/general");
+    expect("the gear is marked, no tab is chosen", `${root.querySelector("#settingsBtn").getAttribute("aria-current")} ${root.querySelectorAll('#view [aria-selected="true"]').length}`, "page 0");
+    expect("no gateway cards above the settings", root.getElementById("gatewaySection").hidden, true);
+    expect("the settings are not the view the panel reopens with", JSON.parse(localStorage.getItem("enocean_eltako_monitor")).view, "devices");
+    expect("three tabs and the link to the integration beside them", `${root.querySelectorAll("#setTabs [role=tab]").length} ${q(".subrow a[data-open-integration]")?.getAttribute("href")}`, "3 /config/integrations/integration/enocean_eltako");
+    await click('[data-look="size"][data-value="large"]');
+    expect("the font size applies at once", JSON.parse(localStorage.getItem("enocean_eltako_look")).size, "large");
+    // reset: what the browser keeps of the lists goes, the appearance and a takeover's choice stay
+    panel._set("unknown", true);
+    panel._devGroup = "kind";
+    localStorage.setItem("enocean_eltako_dev_group", "kind");
+    localStorage.setItem("enocean_eltako_bus_columns", "[]");
+    localStorage.setItem("enocean_eltako_takeover_carry", '["area"]');
+    await click("[data-set-reset]");
+    expect("reset clears the view", ["enocean_eltako_monitor", "enocean_eltako_dev_group", "enocean_eltako_bus_columns"].filter((key) => localStorage.getItem(key) !== null).join(), "");
+    expect("reset keeps appearance and takeover", !!localStorage.getItem("enocean_eltako_look") && !!localStorage.getItem("enocean_eltako_takeover_carry"), true);
+    expect("and the lists are as at first", `${panel._filter.unknown} ${panel._devGroup} ${panel._in.bus.cols.size > 0}`, "false area true");
+    text();
+    await click('[data-set-tab="about"]');
+    expect("About names version, gateways and devices", /1\.19\.0 · 2 .* · 6 /.test(q("#setFacts").textContent), true);
+    const links = [...root.querySelectorAll("#settings a.setlink")];
+    expect("help and support links open in a new tab", `${links.length} ${links.every((a) => a.target === "_blank" && a.rel.includes("noopener"))}`, "7 true");
+    expect("guide and news in the language of the panel", links.slice(0, 2).map((a) => a.getAttribute("href").split("/").pop()).join(), lang === "de" ? "USER-GUIDE.de.md,CHANGELOG.de.md" : "USER-GUIDE.md,CHANGELOG.md");
+    expect("the link to the integration stays", !!q(".subrow a[data-open-integration]"), true);
+    text();
+    await click('[data-set-tab="gateways"]');
+    expect("the second tab is in the address", at(), "settings/gateways");
+    const fields = () => [...root.querySelectorAll("#settings form [data-set]")].map((el) => el.dataset.set).join();
+    expect("a chip per gateway", root.querySelectorAll("#settings [data-set-gw]").length, 2);
+    expect("the settings this gateway has", fields(), "discovery,forget_unknown_days,message_delay,proxy_replay,entity_prefix");
+    await click('[data-set-gw="gw2"]');
+    expect("and those of the other", fields(), "discovery,forget_unknown_days,message_delay,mode,repeater,entity_prefix");
+    text();
+    const saved = () => fake.sent.filter((m) => m.type === "enocean_eltako/gateway_settings");
+    await click('button[type="submit"]');
+    expect("nothing changed, nothing sent", saved().length, 0);
+    q('[data-set="message_delay"]').value = "1001";
+    await click('button[type="submit"]');
+    expect("out of range is not sent", `${saved().length} ${q("#setStatus").classList.contains("bad")}`, "0 true");
+    q('[data-set="message_delay"]').value = "25";
+    await click('[data-set="discovery"]');
+    await click('[data-set="repeater"] [data-value="2"]');
+    await panel._refreshStatus();
+    expect("a status update keeps what is typed", q('[data-set="message_delay"]').value, "25");
+    await click('button[type="submit"]');
+    expect("Save sends the form of this gateway", JSON.stringify([saved()[0]?.entry_id, saved()[0]?.settings]), JSON.stringify(["gw2", { discovery: true, forget_unknown_days: 0, message_delay: 25, mode: "on_demand", repeater: "2", entity_prefix: true }]));
+    expect("and says so", q("#setStatus").textContent.length > 0 && !q("#setStatus").classList.contains("bad"), true);
+    history.replaceState(null, "", "/enocean-eltako?view=settings&tab=general"); // what Back would restore
+    window.dispatchEvent(new Event("popstate"));
+    await settle();
+    expect("Back returns to the first tab", q('[data-set-tab="general"]').getAttribute("aria-selected"), "true");
+    await view("devices");
+    expect("leaving the settings", `${at()} ${root.querySelector("#settingsBtn").getAttribute("aria-current")}`, "devices/null null");
+  });
+  await check(`lang=${lang}&empty`, async ({ root, expect }) => {
+    root.querySelector("#settingsBtn").click();
+    await settle();
+    root.querySelector('#settings [data-set-tab="gateways"]').click();
+    await settle();
+    expect("without a gateway: how to add one", !!root.querySelector("#settings [data-open-integration]"), true);
+  });
   await check(`lang=${lang}&closed`, async ({ root, view, expect }) => {
     expect("nothing to take over: no tab, the reports are in the menu", root.querySelector('#view [data-view="takeover"]').hidden, true);
     await view("devices");

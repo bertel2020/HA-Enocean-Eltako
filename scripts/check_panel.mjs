@@ -2,6 +2,7 @@
 // every file loads (syntax, imports between the parts, names used at load time) and the
 // English and German texts have the same keys. Run: node scripts/check_panel.mjs
 
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // just enough of a browser for the files to load
@@ -41,6 +42,14 @@ if (clean.scheme !== "ocean" || clean.mode !== "auto" || clean.size !== "normal"
 if (tokens({ scheme: "forest", mode: "light", size: "small" }, false)["--fs"] !== "0.9" || tokens({ scheme: "forest", mode: "light", size: "large" }, true)["--fs"] !== "1.143") errors.push("theme.js: size factors differ from 12.6/14/16 px");
 if (tokens({ scheme: "graphite", mode: "dark", size: "normal" }, true)["--accent"] !== "#d4dae2") errors.push("theme.js: graphite dark accent differs");
 if (SIZES.normal !== 14) errors.push("theme.js: the normal size is not 14 px");
+
+// every key the panel keeps in the browser is either cleared by "Reset view" or listed as kept
+const { VIEW_KEYS, KEPT_KEYS } = await import(new URL("settings.js?v=check", frontend).href);
+for (const file of readdirSync(frontend).filter((name) => name.endsWith(".js"))) {
+  for (const [, key] of readFileSync(new URL(file, frontend), "utf8").matchAll(/"(enocean_eltako_[a-z_]+)"/g)) {
+    if (!VIEW_KEYS.includes(key) && !KEPT_KEYS.includes(key)) errors.push(`${file}: ${key} is in neither VIEW_KEYS nor KEPT_KEYS (settings.js)`);
+  }
+}
 
 // a device report replaces IDs, gateway and times and keeps data, status and signal
 const { anonymisedCapture } = await import(new URL("shared.js?v=check", frontend).href);

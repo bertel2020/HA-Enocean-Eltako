@@ -9,7 +9,7 @@
 // a failed import is remembered by the browser, so a top-level await here would leave the panel
 // blank until a hard reload (a part fetched while Home Assistant starts or a proxy hiccups).
 const VERSION = new URL(import.meta.url).search;
-let applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens, ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg, TEXT, TAKEOVER_STYLE, takeover, takeoverState, INSTALLATION_STYLE, installation, installationState;
+let applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens, ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg, TEXT, TAKEOVER_STYLE, takeover, takeoverState, INSTALLATION_STYLE, installation, installationState, SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView;
 const LOAD_TRIES = 4;
 
 async function loadParts() {
@@ -18,17 +18,19 @@ async function loadParts() {
     // a retry asks for a new URL: the failed one stays failed in the module map
     const v = i ? `${VERSION}${VERSION ? "&" : "?"}r=${i}` : VERSION;
     try {
-      const [shared, texts, tk, inst, theme] = await Promise.all([
+      const [shared, texts, tk, inst, theme, settings] = await Promise.all([
         import(`./shared.js${v}`),
         import(`./texts.js${v}`),
         import(`./takeover.js${v}`),
         import(`./installation.js${v}`),
         import(`./theme.js${v}`),
+        import(`./settings.js${v}`),
       ]);
       ({ ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg } = shared);
       ({ TEXT } = texts);
       ({ applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens } = theme);
       ({ TAKEOVER_STYLE, takeover, takeoverState } = tk);
+      ({ SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView } = settings);
       ({ INSTALLATION_STYLE, installation, installationState } = inst);
       return;
     } catch (err) {
@@ -120,7 +122,7 @@ const STYLE = `
   .header-end { display: flex; align-items: center; gap: 8px; min-width: 0; }
   /* palette and integration link as in the Fritzbox Network panel: round 24px icon buttons */
   .header-end .icon-btn svg { width: 24px; height: 24px; }
-  .integration-link svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #settingsBtn[aria-current="page"] { background: var(--accent-soft); color: var(--accent-hover); }
   main { max-width: 1200px; margin: 0 auto; padding: 12px 12px 24px; display: grid;
     grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
   main > section { min-width: 0; }
@@ -220,13 +222,6 @@ const STYLE = `
     .panel[data-view="telegrams"] .icon-btn .lbl { display: inline; font-weight: 500; }
     .panel[data-view="telegrams"] #pause[hidden] { display: none; }
   }
-  .look-menu { min-width: 260px; padding: 8px 0; gap: 4px; }
-  .lookgroup { display: grid; padding: 4px 0; }
-  .lookgroup + .lookgroup { border-top: 1px solid var(--line-2); }
-  .lookhead { padding: 4px 16px; font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .look-menu button { min-height: 38px; font-size: calc(14px * var(--fs)); }
-  .look-menu button[aria-checked="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
-  .look-menu .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 1px solid var(--line); }
   .menu button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; text-align: left; white-space: nowrap; }
   .menu button:hover, .menu button:focus-visible { background: var(--accent-soft); }
   .menu svg { color: var(--muted); }
@@ -454,7 +449,8 @@ const STYLE = `
   .dev-detail .labels { display: flex; flex-wrap: wrap; gap: 4px; }
   .panel[data-view="devices"] .tg-only, .panel[data-view="senders"] .tg-only, .panel[data-view="senders"] .list-only,
   .panel[data-view="takeover"] .tg-only, .panel[data-view="takeover"] .list-only,
-  .panel[data-view="installation"] .tg-only, .panel[data-view="installation"] .list-only { display: none !important; }
+  .panel[data-view="installation"] .tg-only, .panel[data-view="installation"] .list-only,
+  .panel[data-view="settings"] .tg-only, .panel[data-view="settings"] .list-only { display: none !important; }
   /* the tabs head the installation: the bar with the view's name and reload button is only read out
      (the reload moved into the menu beside the tabs) */
   .panel[data-view="installation"] > .bar { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -703,11 +699,10 @@ const STYLE = `
   @media (max-width: 760px) {
     main { padding: 8px 8px 24px; }
     .header { padding: 0 8px; }
-    /* the link moves up to the logo's line, the tabs keep their own */
+    /* the gear moves up to the logo's line, the tabs keep their own */
     .header-end { display: contents; }
     .brand { order: -2; }
-    .look { order: -1; margin-left: auto; }
-    .integration-link { order: -1; }
+    #settingsBtn { order: -1; margin-left: auto; }
     .telegrams colgroup, .telegrams thead { display: none; }
     .telegrams, .telegrams tbody { display: block; }
     tr.row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 10px; padding: 12px;
@@ -858,7 +853,7 @@ const GROUP_KEY = "enocean_eltako_dev_group";
 
 const NO_FILTER = { gateway: "", text: "", dir: "", type: "", repeats: false, unknown: false, devStatus: "", area: "" };
 
-const VIEWS = ["devices", "telegrams", "senders", "installation", "takeover"];
+const VIEWS = ["devices", "telegrams", "senders", "installation", "takeover", "settings"];
 
 function loadView() {
   const fallback = { view: "devices", pageSize: 50, sort: { key: "time", desc: true }, devSort: { key: "name", desc: false }, filter: { ...NO_FILTER } };
@@ -916,6 +911,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._sidBlocked = []; // the blocked IDs of the pool: what Free all frees
     const view = loadView();
     this._savedView = view.view; // shown once the gateways and the Takeover check are in
+    this._lastView = view.view; // what is remembered while the settings are shown
     this._filter = view.filter;
     this._sort = view.sort;
     this._devSort = view.devSort;
@@ -962,10 +958,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     // Back and Forward of the browser: the address says what to show
     // a click anywhere outside the "more" menu closes it
     this._onPointer = (e) => {
-      const look = this.shadowRoot.querySelector(".look");
-      if (look && !e.composedPath().includes(look) && !this.shadowRoot.getElementById("lookMenu").hidden) this._toggleLook(false);
       if (!e.composedPath().some((el) => el.classList?.contains("addmenu") || el.classList?.contains("add") || el.classList?.contains("rowmore"))) this._closeAddMenu();
-      const more = this.shadowRoot.getElementById("more")?.closest(".more"); // not the look menu, which is a .more too
+      const more = this.shadowRoot.getElementById("more")?.closest(".more");
       if (more && !e.composedPath().includes(more) && !this.shadowRoot.getElementById("moreMenu").hidden) this._toggleMenu(false);
     };
     // a hidden tab asks for no status; back in view it catches up at once
@@ -1013,6 +1007,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     if (key === this._lookKey) return;
     this._lookKey = key;
     applyAppearance(this, this._look, dark);
+    if (this._view === "settings") this._renderSettings(); // the choices and their colour dots
   }
 
   // the choice of this Home Assistant user wins over the browser's cache
@@ -1023,7 +1018,6 @@ class EnOceanEltakoPanel extends HTMLElement {
       this._look = cleanPrefs(value);
       localStorage.setItem(LOOK_KEY, JSON.stringify(this._look));
       this._applyLook();
-      this._renderLookMenu();
     } catch {
       // no user data (older Home Assistant): the browser's cache stays
     }
@@ -1038,27 +1032,31 @@ class EnOceanEltakoPanel extends HTMLElement {
     }
     this._hass.callWS({ type: "frontend/set_user_data", key: LOOK_KEY, value: this._look }).catch(() => {});
     this._applyLook();
-    this._renderLookMenu();
   }
 
-  _renderLookMenu() {
-    const t = this._t.look;
-    const dark = this.hasAttribute("dark");
-    const group = (kind, label, options) => `<div class="lookgroup" role="radiogroup" aria-label="${esc(label)}"><span class="lookhead">${esc(label)}</span>${options
-      .map(([value, text, dot]) => `<button role="radio" aria-checked="${this._look[kind] === value}" data-look="${kind}" data-value="${esc(value)}">${dot ? `<i class="dot" style="background:${dot}"></i>` : ""}${esc(text)}</button>`)
-      .join("")}</div>`;
-    const accent = (name) => tokens({ ...this._look, scheme: name }, dark)["--accent"];
-    this.shadowRoot.getElementById("lookMenu").innerHTML =
-      group("scheme", t.scheme, Object.keys(SCHEMES).map((name) => [name, t.schemes[name], accent(name)])) +
-      group("mode", t.mode, MODES.map((name) => [name, t.modes[name]])) +
-      group("size", t.size, Object.keys(SIZES).map((name) => [name, t.sizes[name]]));
-  }
-
-  _toggleLook(open = this.shadowRoot.getElementById("lookMenu").hidden) {
+  // "Reset view": forget what this browser keeps of the lists, and show them as at first
+  _resetView() {
+    try {
+      for (const key of VIEW_KEYS) localStorage.removeItem(key);
+    } catch (err) {
+      // storage blocked: nothing was kept
+    }
+    const view = loadView();
+    Object.assign(this, { _filter: view.filter, _sort: view.sort, _devSort: view.devSort, _pageSize: view.pageSize, _devGroup: "area", _offset: 0, _lastView: view.view });
+    this._devCollapsed.clear();
+    const fresh = installationState();
+    const { columns, group, poolOpen } = fresh;
+    Object.assign(this._in, { columns, group, poolOpen });
+    Object.assign(this._in.bus, { list: fresh.bus.list, cols: fresh.bus.cols, hidden: fresh.bus.hidden, live: fresh.bus.live });
     const $ = (id) => this.shadowRoot.getElementById(id);
-    if (open) this._renderLookMenu();
-    $("lookMenu").hidden = !open;
-    $("lookBtn").setAttribute("aria-expanded", String(open));
+    $("text").value = "";
+    $("clearText").hidden = true;
+    $("pageSize").value = String(this._pageSize);
+    $("devGroup").value = this._devGroup;
+    this._renderDevSort();
+    this._renderHead();
+    this._renderFilters();
+    this._renderCards();
   }
 
   async _loadParts() {
@@ -1080,6 +1078,9 @@ class EnOceanEltakoPanel extends HTMLElement {
     }
     Object.assign(EnOceanEltakoPanel.prototype, takeover); // the Takeover view (takeover.js) adds its methods
     Object.assign(EnOceanEltakoPanel.prototype, installation); // the Installation view (installation.js)
+    Object.assign(EnOceanEltakoPanel.prototype, settingsView); // the Settings view (settings.js)
+    this._cfg = settingsState();
+    this._logo = LOGO; // the About tab shows it
     this._tk = takeoverState();
     this._in = installationState();
     this._restoreKept(this._waiting?.connection);
@@ -1208,7 +1209,7 @@ class EnOceanEltakoPanel extends HTMLElement {
   _build() {
     const t = this._t;
     this.shadowRoot.innerHTML = `
-      <style>${STYLE}${TAKEOVER_STYLE}${INSTALLATION_STYLE}</style>
+      <style>${STYLE}${TAKEOVER_STYLE}${INSTALLATION_STYLE}${SETTINGS_STYLE}</style>
       <header class="header">
         <div class="brand"><ha-menu-button></ha-menu-button>${LOGO}<div><b>${esc(t.title).replace(" ", "<br>")}</b></div></div>
         <div class="header-end">
@@ -1218,11 +1219,7 @@ class EnOceanEltakoPanel extends HTMLElement {
           <button role="tab" data-view="installation" aria-controls="panel" aria-selected="false" tabindex="-1">${svg(ICON.tower)}<span>${esc(t.viewInstallation)}</span></button>
           <button role="tab" data-view="takeover" aria-controls="panel" aria-selected="false" tabindex="-1" hidden>${svg(ICON.upload)}<span>${esc(t.viewTakeover)}</span></button>
         </nav>
-        <span class="more look">
-          <button class="icon-btn" id="lookBtn" title="${esc(t.look.title)}" aria-label="${esc(t.look.title)}" aria-haspopup="true" aria-expanded="false" aria-controls="lookMenu">${svg(ICON.palette)}</button>
-          <div class="menu look-menu" id="lookMenu" aria-label="${esc(t.look.title)}" hidden></div>
-        </span>
-        <button class="icon-btn integration-link" data-open-integration title="${esc(t.integration)}" aria-label="${esc(t.integration)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg></button>
+        <button class="icon-btn" id="settingsBtn" title="${esc(t.settings.title)}" aria-label="${esc(t.settings.title)}">${svg(ICON.settings)}</button>
         </div>
       </header>
       <main>
@@ -1250,7 +1247,6 @@ class EnOceanEltakoPanel extends HTMLElement {
                 <button role="menuitem" class="dev-only" data-act="reports" id="tkReport" hidden title="${esc(t.tkReportButton)}">${svg(ICON.download)}<span>${esc(t.tkReportButton)}</span></button>
                 <button role="menuitem" class="dup" data-act="export">${svg(ICON.download)}<span id="moreExport">${esc(t.exportShort)}</span></button>
                 <button role="menuitem" class="tg-only" data-act="clear">${svg(ICON.clear)}${esc(t.clear)}</button>
-                <button role="menuitem" class="dev-only" data-act="forget-days">${svg(ICON.clear)}<span>${esc(t.forgetDaysMenu)}</span></button>
                 <button role="menuitem" class="dev-only" data-act="doc-print">${svg(ICON.print)}${esc(t.doc.print)}</button>
                 <button role="menuitem" class="dev-only" data-act="doc-csv">${svg(ICON.download)}${esc(t.doc.csvItem)}</button>
                 <button role="menuitem" class="dev-only" data-act="doc-csv-links">${svg(ICON.download)}${esc(t.doc.linksCsvItem)}</button>
@@ -1304,7 +1300,6 @@ class EnOceanEltakoPanel extends HTMLElement {
           </form>
           <form class="sendform dev-only" id="teachForm" hidden></form>
           <form class="sendform dev-only" id="labelForm" hidden></form>
-          <form class="sendform dev-only" id="forgetForm" hidden></form>
           <div class="notice" id="notice" hidden><span></span><button class="icon-btn" id="closeNotice" aria-label="${esc(t.closeNotice)}" title="${esc(t.closeNotice)}">${svg(ICON.close)}</button></div>
           <div class="meta list-only"><label class="selall dev-only" id="selAllRow" hidden><input type="checkbox" id="selAll"><span>${esc(t.selAll)}</span></label><span id="count"></span><span class="active" id="forgetHint"></span><span class="active" id="activeFilters"></span><button class="chip text reset" id="resetTop" hidden>${esc(t.resetFilters)}</button><button class="chip text" id="restoreAll" hidden>${esc(t.restoreAll)}</button><button class="chip text" id="forgetUnknown" hidden title="${esc(t.forgetUnknownHint)}">${esc(t.forgetUnknown)}</button></div>
           <div class="selbar dev-only" id="selBar" hidden></div>
@@ -1318,6 +1313,7 @@ class EnOceanEltakoPanel extends HTMLElement {
           </details>
           <div id="instBody"></div></div>
           <div class="takeover" id="takeover"></div>
+          <div class="settings" id="settings"><div class="subrow"><div class="settabs" id="setTabs" role="tablist" aria-label="${esc(t.settings.title)}"></div><a class="intout" href="/config/integrations/integration/enocean_eltako" data-open-integration title="${esc(t.openIntegration)}" aria-label="${esc(t.openIntegration)}"><span class="t">${esc(t.settings.integration)}</span>${svg(ICON.open)}</a></div><div id="setPane" role="tabpanel"></div></div>
           <table class="telegrams tg-only" id="table"><colgroup id="cols"></colgroup><thead id="thead"></thead><tbody id="list"></tbody></table>
           <div class="pager list-only" id="pager">
             <button class="chip newer" id="newer" hidden></button>
@@ -1398,7 +1394,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     // the empty state without a gateway and the gateway details: to the integration
     this.shadowRoot.addEventListener("click", (e) => {
       const link = e.target.closest("[data-open-integration]");
-      if (!link) return;
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return; // a link opened elsewhere is the browser's
+      e.preventDefault();
       // from a gateway card: straight to that gateway's entry
       const entry = link.dataset.openIntegration;
       this._navigate(`/config/integrations/integration/enocean_eltako${entry ? `#config_entry=${entry}` : ""}`);
@@ -1650,16 +1647,13 @@ class EnOceanEltakoPanel extends HTMLElement {
     });
     $("export").addEventListener("click", () => this._export());
     $("more").addEventListener("click", () => this._toggleMenu());
-    $("lookBtn").addEventListener("click", () => this._toggleLook());
-    $("lookMenu").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-look]");
-      if (b) this._setLook({ [b.dataset.look]: b.dataset.value });
-    });
-    $("lookMenu").addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        this._toggleLook(false);
-        $("lookBtn").focus();
-      }
+    $("settingsBtn").addEventListener("click", () => this._setView("settings"));
+    $("settings").addEventListener("click", (e) => this._settingsClick(e));
+    $("settings").addEventListener("keydown", (e) => this._settingsKey(e));
+    $("settings").addEventListener("input", (e) => e.target.matches?.("[data-set]") && this._setStatus(""));
+    $("settings").addEventListener("submit", (e) => {
+      e.preventDefault();
+      this._saveSettings(e.target);
     });
     $("moreMenu").addEventListener("click", (e) => {
       const item = e.target.closest("[data-act]");
@@ -1670,7 +1664,6 @@ class EnOceanEltakoPanel extends HTMLElement {
       else if (item.dataset.act === "select") this._setSelMode(!this._selMode);
       else if (item.dataset.act === "reports") this._openReport();
       else if (item.dataset.act === "export") this._export();
-      else if (item.dataset.act === "forget-days") this._openForgetDays(true);
       else if (item.dataset.act === "doc-import") $("docFile").click();
       else if (item.dataset.act.startsWith("doc-")) this._documentation(item.dataset.act.slice(4));
       else $("clear").click();
@@ -1715,22 +1708,6 @@ class EnOceanEltakoPanel extends HTMLElement {
         e.stopPropagation();
         this._openTeach(null);
       }
-    });
-    $("forgetForm").addEventListener("click", (e) => {
-      if (e.target.closest("[data-forget-cancel]")) this._openForgetDays(false);
-    });
-    $("forgetForm").addEventListener("change", (e) => {
-      if (e.target.id === "forgetGateway") this._openForgetDays(true, e.target.value);
-    });
-    $("forgetForm").addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        this._openForgetDays(false);
-      }
-    });
-    $("forgetForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      this._saveForgetDays();
     });
     $("labelForm").addEventListener("click", (e) => {
       if (e.target.closest("[data-label-cancel]")) this._openLabel(null);
@@ -1909,6 +1886,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       }
       this._render(true); // "heard x ago" moves on
     }
+    if (this._view === "settings") this._renderSettings(); // redrawn only when something changed
     if (this._managing()) this._loadPools();
     const multi = gateways.length > 1;
     if (multi !== this._multi) {
@@ -1978,7 +1956,7 @@ class EnOceanEltakoPanel extends HTMLElement {
 
   _saveView() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ view: this._view, pageSize: this._pageSize, sort: this._sort, filter: this._filter }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ view: this._view === "settings" ? this._lastView : this._view, pageSize: this._pageSize, sort: this._sort, filter: this._filter }));
     } catch (err) {
       // private window or blocked storage: the view just is not remembered
     }
@@ -2009,6 +1987,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       view = "installation";
     }
     this._view = view;
+    if (view !== "settings") this._lastView = view; // the panel opens on a list, not on the settings
     this._offset = 0;
     this._release(); // an open telegram holds only the telegram list
     const $ = (id) => this.shadowRoot.getElementById(id);
@@ -2017,7 +1996,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     $("panel").dataset.view = view;
     this._setManage();
     // the gateway cards filter the telegrams; Sender IDs and Takeover pick their gateway themselves
-    $("gatewaySection").hidden = view === "takeover" || view === "installation";
+    $("gatewaySection").hidden = view === "takeover" || view === "installation" || view === "settings";
     this._setEmptyPanel();
     this._renderMini();
     // export saves what the view shows: telegrams, or the sender list
@@ -2029,11 +2008,16 @@ class EnOceanEltakoPanel extends HTMLElement {
     $("export").setAttribute("aria-label", exportLabel);
     if (view !== "telegrams") this._toggleSend(false);
     // the heading names the view; the section's label follows it
-    const title = { telegrams: this._t.telegrams, devices: this._t.viewDevices, senders: this._t.viewSenders, takeover: this._t.viewTakeover, installation: this._t.viewInstallation }[view];
+    const title = { telegrams: this._t.telegrams, devices: this._t.viewDevices, senders: this._t.viewSenders, takeover: this._t.viewTakeover, installation: this._t.viewInstallation, settings: this._t.settings.title }[view];
     $("viewTitle").textContent = title;
     $("panel").setAttribute("aria-label", title);
     if (view === "takeover") this._loadTakeover();
     if (view === "installation") this._loadInstallation();
+    if (view === "settings") {
+      this._renderSettings();
+      this._loadAbout();
+      $("settingsBtn").setAttribute("aria-current", "page");
+    } else $("settingsBtn").removeAttribute("aria-current");
     if (this._managing()) this._loadPools();
     if (view === "devices") this._loadRegistries().then(() => this._view === "devices" && this._render(true));
     for (const button of $("view").querySelectorAll("button")) {
@@ -2041,6 +2025,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       button.setAttribute("aria-selected", String(button.dataset.view === view));
       button.tabIndex = button.dataset.view === view ? 0 : -1;
     }
+    if (view === "settings") $("view").querySelector("button").tabIndex = 0; // no tab is chosen: the row stays reachable
     // phones: the chosen tab scrolls into the row
     const tabs = $("view");
     const tab = tabs.querySelector('[aria-selected="true"]');
@@ -2080,7 +2065,7 @@ class EnOceanEltakoPanel extends HTMLElement {
 
   _applyUrl() {
     // a link into the panel: /enocean-eltako?view=devices&sender=05-10-A2-B3&gateway=<entry id>
-    // (and &tab=links in the Installation). View and tab stay in the address, so Back, a reload and
+    // (and &tab=links in the Installation, &tab=gateways in the Settings). View and tab stay in the address, so Back, a reload and
     // a bookmark come back to them; the filters are applied once and leave it.
     const params = new URLSearchParams(location.search);
     if (location.pathname !== this._path || !["view", "sender", "gateway"].some((k) => params.has(k))) return false;
@@ -2106,6 +2091,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     let view = params.get("view");
     if (!VIEWS.includes(view) || (view === "takeover" && !this._tk.available && !this._tk.reports)) view = params.has("sender") ? "telegrams" : this._view;
     if (view === "installation" && this._in && ["cabinets", "devices", "senders", "links", "gwsenders", "log"].includes(tab) && (tab !== this._instCurrentTab() || !this._in.view)) this._instSetTab(tab);
+    if (view === "settings") this._cfg.tab = SETTINGS_TABS.includes(tab) ? tab : SETTINGS_TABS[0];
     this._setView(view);
     this._replacing = false;
     this._syncUrl();
@@ -2120,8 +2106,9 @@ class EnOceanEltakoPanel extends HTMLElement {
     const had = { view: params.get("view"), tab: params.get("tab"), extra: params.has("sender") || params.has("gateway") };
     const view = this._view;
     // the Installation knows its tab once it has been looked at
-    const tab = view === "installation" && this._in && (this._in.view || this._in.tab !== "devices") ? this._instCurrentTab() : null;
-    if (had.view === view && (view !== "installation" || !tab || had.tab === tab) && !had.extra && (view === "installation" || !had.tab)) return;
+    const tabbed = view === "installation" || view === "settings";
+    const tab = view === "settings" ? this._cfg.tab : view === "installation" && this._in && (this._in.view || this._in.tab !== "devices") ? this._instCurrentTab() : null;
+    if (had.view === view && (tabbed ? !tab || had.tab === tab : !had.tab) && !had.extra) return;
     if (this._replacing && had.extra) return; // the link is still being applied
     params.delete("sender");
     params.delete("gateway");
@@ -2328,7 +2315,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       return;
     }
     const question = days ? this._t.forgetOlderConfirm(open.length, days) : this._t.forgetUnknownConfirm;
-    if (!(await this._bvAsk({ title: this._t.forgetDaysMenu, text: question, ok: this._t.forgetOk, cancel: this._t.cancel }))) return;
+    if (!(await this._bvAsk({ title: this._t.forgetOk, text: question, ok: this._t.forgetOk, cancel: this._t.cancel }))) return;
     this._notice("");
     try {
       for (const g of gateways) await this._hass.callWS({ type: "enocean_eltako/forget_unknown", entry_id: g.entry_id, ...(days ? { days } : {}) });
@@ -2406,46 +2393,6 @@ class EnOceanEltakoPanel extends HTMLElement {
     const pool = d.mPool === "foreign" ? `<button role="menuitem" data-addact="pool:keep"><span>${esc(t.poolMenu.keep)}<small>${esc(t.poolMenu.keepHint)}</small></span></button>`
       : d.mPool === "external" ? `<button role="menuitem" data-addact="pool:release"><span>${esc(t.poolMenu.release)}<small>${esc(t.poolMenu.releaseHint)}</small></span></button>` : "";
     return pool + kinds.filter((k) => k !== d.mParked).map(entry).join("") + (d.mParked ? entry("restore") : "");
-  }
-
-  _openForgetDays(open, gateway) {
-    // the form above the list: after how many days an unknown sender not heard is forgotten, per gateway
-    const t = this._t;
-    const form = this.shadowRoot.getElementById("forgetForm");
-    const gateways = this._gateways.filter((g) => g.loaded);
-    form.hidden = !open || !gateways.length;
-    if (form.hidden) return;
-    const chosen = gateways.find((g) => g.entry_id === (gateway || this._filter.gateway)) || gateways[0];
-    const pick = gateways.length > 1
-      ? `<label><span>${esc(t.gateway)}</span><select class="select" id="forgetGateway">${gateways.map((g) => `<option value="${esc(g.entry_id)}"${g === chosen ? " selected" : ""}>${esc(g.title)}</option>`).join("")}</select></label>`
-      : "";
-    form.dataset.gateway = chosen.entry_id;
-    form.innerHTML = `<h3>${esc(t.forgetDaysTitle)}</h3><p>${esc(t.forgetDaysHint)}</p>
-      <div class="fields">${pick}<label><span>${esc(t.forgetDaysField)}</span><input class="text" id="forgetDays" type="number" min="0" max="3650" step="1" value="${chosen.forget_days ?? 30}"></label></div>
-      <div class="buttons"><button class="chip" type="button" data-forget-cancel>${esc(t.sendCancel)}</button><button class="chip primary" type="submit">${svg(ICON.check)}${esc(t.labelSave)}</button></div>`;
-    form.scrollIntoView?.({ block: "nearest" });
-    this.shadowRoot.getElementById("forgetDays").focus();
-  }
-
-  async _saveForgetDays() {
-    const form = this.shadowRoot.getElementById("forgetForm");
-    const days = Math.round(Number(this.shadowRoot.getElementById("forgetDays").value));
-    if (!Number.isFinite(days) || days < 0 || days > 3650) {
-      this._notice(this._t.forgetDaysInvalid);
-      return;
-    }
-    try {
-      await this._hass.callWS({ type: "enocean_eltako/forget_days", entry_id: form.dataset.gateway, days });
-    } catch (err) {
-      this._notice(this._t.forgetDaysFailed);
-      return;
-    }
-    this._openForgetDays(false);
-    this._notice(this._t.forgetDaysSaved(days), true);
-    setTimeout(async () => {
-      await this._refreshStatus(); // the gateway reloads with the new option
-      this._render();
-    }, 2500);
   }
 
   _labelOf(gateway, id) {
@@ -3040,7 +2987,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     const devices = this._view === "devices";
     $("forgetUnknown").hidden = !(devices && f.devStatus === "unknown");
     $("restoreAll").hidden = !(devices && PARK_KINDS.includes(f.devStatus) && this._deviceItems().some((d) => d.unknown && d.parked === f.devStatus));
-    const days = (this._gateways.find((g) => g.entry_id === f.gateway) || this._gateways.find((g) => g.loaded))?.forget_days;
+    const days = (this._gateways.find((g) => g.entry_id === f.gateway) || this._gateways.find((g) => g.loaded))?.settings?.forget_unknown_days;
     $("forgetHint").textContent = devices && f.devStatus === "unknown" && days != null ? (days ? t.forgetHintDays(days) : t.forgetHintNever) : "";
     $("resetTop").hidden = !(f.gateway || f.text || (devices ? f.devStatus || f.area : f.dir || f.type || f.repeats || f.unknown));
     // the filters of the menu that are set: a chip each, its cross removes it
@@ -3408,7 +3355,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       this._renderDevices(background);
       return;
     }
-    if (this._view === "takeover" || this._view === "installation") return;
+    if (["takeover", "installation", "settings"].includes(this._view)) return;
     const rows = this._visible().sort((a, b) => this._compare(a, b));
     const total = rows.length;
     this._total = total;

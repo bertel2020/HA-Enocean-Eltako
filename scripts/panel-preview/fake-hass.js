@@ -62,7 +62,8 @@ export function fakeHass(params = new URLSearchParams()) {
   const english = params.get("lang") === "en"; // sample notes in the language of the page
   const gateway = {
     entry_id: "gw1", title: "FAM-USB Keller", model: "Eltako FAM-USB", base_id: "FF-00-11-80", loaded: true, connected: true,
-    on_demand: false, connection: "tcp 127.0.0.1:9100", per_minute: 4, last_telegram: now - 3, queue: 0, unconfirmed: 0,
+    on_demand: false, connection: "tcp 127.0.0.1:9100", per_minute: 4,
+    settings: { message_delay: 10, discovery: true, forget_unknown_days: 30, proxy_replay: false, entity_prefix: false }, last_telegram: now - 3, queue: 0, unconfirmed: 0,
     devices: 3, free_senders: 120, senders: [{ id: "FF-00-11-81", device: "Licht Diele", profile: "central" }], hidden: params.has("hide") ? ["01-00-00-99"] : [],
     server_time: now + Number(params.get("skew") || 0), disconnected_since: null, proxy: null, via_proxy: false,
     note: english ? "Basement, right of the meter" : "Keller, rechts neben dem Zähler", orphan_notes: 0, supplies: [{ id: "s1", name: "FSNT14-12V", watts: "12", first: "1", last: "8" }, { id: "s2", name: "FSNT14-12V", watts: "12", first: "9", last: "126" }],
@@ -80,7 +81,8 @@ export function fakeHass(params = new URLSearchParams()) {
   const labels = [{ label_id: "lbl_battery", name: "Battery" }, { label_id: "lbl_window", name: "Window" }];
   const gateways = empty ? [] : [gateway];
   if (params.has("two") && !empty) {
-    gateways.push({ ...gateway, entry_id: "gw2", title: "MGW Garage", base_id: "FF-00-33-80", radio_devices: params.has("shared") ? [{ id: "05-00-00-01", device: "Licht Garage", category: "lighting", last_seen: now - 10, silent: false, eep: "M5-38-08:eltako", key: "sub9", teach: [] }] : [], connected: false, disconnected_since: now - 4000 });
+    gateways.push({ ...gateway, entry_id: "gw2", title: "MGW Garage", base_id: "FF-00-33-80", radio_devices: params.has("shared") ? [{ id: "05-00-00-01", device: "Licht Garage", category: "lighting", last_seen: now - 10, silent: false, eep: "M5-38-08:eltako", key: "sub9", teach: [] }] : [], connected: false, disconnected_since: now - 4000,
+      settings: { message_delay: 50, discovery: false, forget_unknown_days: 0, mode: "on_demand", repeater: "unchanged", entity_prefix: true } });
   }
   const at = (s) => new Date(Date.now() - s * 1000).toISOString();
   const history = empty ? [] : [
@@ -166,6 +168,14 @@ export function fakeHass(params = new URLSearchParams()) {
           return { installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" }, sender_names: msg.name ? { [msg.sender_id]: { name: msg.name, own: true } } : {} };
         case "enocean_eltako/gateways":
           return gateways;
+        case "enocean_eltako/gateway_settings": {
+          sent.push(msg);
+          const target = gateways.find((g) => g.entry_id === msg.entry_id);
+          target.settings = { ...target.settings, ...msg.settings };
+          return {};
+        }
+        case "enocean_eltako/about":
+          return { version: "1.19.0", documentation: "https://github.com/bertel2020/HA-Enocean-Eltako", issue_tracker: "https://github.com/bertel2020/HA-Enocean-Eltako/issues" };
         case "enocean_eltako/device_details": {
           const actuator = msg.device === "sub1";
           return {
