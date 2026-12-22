@@ -121,6 +121,7 @@ _MODELS: dict[tuple[int, int | None], str] = {
 _SENDER_ROWS: dict[int, int] = {
     0x01: 8,  # FSR14-1x, FSR14-4x
     0x02: 8,  # FSR14-2x
+    0x03: 8,  # FMS14 (compared with PCT14)
     0x04: 12,  # FUD14
     0x05: 8,  # FUD14/800W
     0x06: 8,  # FSB14

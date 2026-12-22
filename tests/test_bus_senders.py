@@ -858,3 +858,13 @@ async def test_an_fsb14_v5_keeps_its_id_table_eight_rows_later() -> None:
         "01-81-A0-17",
         "FF-B7-44-DF",
     ]
+
+
+async def test_an_fms14_has_its_senders_read() -> None:
+    simulated = FakeBus()
+    simulated.devices = {5: (2, 127, 0x08, bytes((0x04, 0x03, 0x11, 0x00)))}
+    simulated.memory[5, 12] = bytes.fromhex("FFB744B005020100")
+    inventory = await read_bus(simulated.request, with_senders=True)
+    assert [(s.row, format_id(s.id), s.key, s.function) for s in inventory.senders[5]] == [
+        (12, "FF-B7-44-B0", 5, 2)
+    ]

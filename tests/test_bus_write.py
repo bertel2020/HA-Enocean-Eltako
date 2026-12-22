@@ -11,6 +11,7 @@ from custom_components.enocean_eltako.protocol.bus.fam import (
     select_request,
     write_request,
 )
+from custom_components.enocean_eltako.protocol.bus.write import layout_for, plan_rows
 
 from .fake_bus import FakeBus
 
@@ -101,3 +102,140 @@ async def test_fake_bus_writes_only_when_locked_and_selected() -> None:
         assert await _answer(bus, write_request(37, ENTRY)) is None  # nothing selected
     assert not bus.memory
     assert not bus.writes
+
+
+FSB = layout_for(bytes.fromhex("04062100"), 2)
+FN = {f.id: f for f in FSB.functions}
+FUD = layout_for(bytes.fromhex("04041100"), 1)
+DIM = {f.id: f for f in FUD.functions}
+
+
+def test_one_row_per_channel_from_function_group_two() -> None:
+    plan = plan_rows(FSB, {}, 0xFEDCBA98, FN["rocker"], 6, 0b11)
+    assert plan.writes == (
+        (9, bytes.fromhex("FEDCBA9806020100")),
+        (10, bytes.fromhex("FEDCBA9806020200")),
+    )
+
+
+def test_central_takes_one_row_for_both_channels() -> None:
+    plan = plan_rows(FSB, {}, 0xFEDCBA98, FN["central"], 6, 0b01)
+    assert plan.writes == ((9, bytes.fromhex("FEDCBA98060C0300")),)
+    assert plan.channels == {0b11: "write"}
+
+
+def test_what_is_there_is_not_written_again() -> None:
+    rows = {9: bytes.fromhex("FEDCBA9806020100")}
+    plan = plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker"], 6, 0b11)
+    assert plan.channels == {0b01: "present", 0b10: "write"}
+    assert plan.writes == ((10, bytes.fromhex("FEDCBA9806020200")),)
+
+
+def test_the_same_button_with_another_function_is_a_conflict_but_another_button_is_not() -> None:
+    rows = {9: bytes.fromhex("FEDCBA98060C0300")}
+    assert plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker"], 6, 0b01).channels == {0b01: "conflict"}
+    assert plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker"], 5, 0b01).channels == {0b01: "write"}
+
+
+def test_central_is_a_conflict_when_one_channel_has_another_function() -> None:
+    rows = {9: bytes.fromhex("FEDCBA9806020200")}
+    plan = plan_rows(FSB, rows, 0xFEDCBA98, FN["central"], 6, 0b01)
+    assert plan.writes == () and plan.channels == {0b11: "conflict"}
+
+
+def test_function_group_one_counts_as_taught_in_but_is_never_written() -> None:
+    rows = {8: bytes.fromhex("FEDCBA9806020100")}
+    plan = plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker"], 6, 0b11)
+    assert plan.channels == {0b01: "present", 0b10: "write"}
+    assert plan.writes == ((9, bytes.fromhex("FEDCBA9806020200")),)
+
+
+def test_only_a_row_of_eight_zero_bytes_is_free() -> None:
+    rows = {9: bytes.fromhex("0000000000000001"), 10: bytes(8)}
+    plan = plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker"], 6, 0b01)
+    assert [row for row, _ in plan.writes] == [10]
+
+
+def test_a_full_table_overwrites_nothing() -> None:
+    rows = {r: bytes.fromhex("0101010106020100") for r in range(9, 128)}
+    plan = plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker"], 6, 0b01)
+    assert plan.writes == () and plan.channels == {0b01: "full"}
+
+
+def test_the_last_row_is_used_and_what_does_not_fit_is_full() -> None:
+    rows = {r: bytes.fromhex("0101010106020100") for r in range(9, 127)}
+    plan = plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker"], 6, 0b11)
+    assert plan.writes == ((127, bytes.fromhex("FEDCBA9806020100")),)
+    assert plan.channels == {0b01: "write", 0b10: "full"}
+
+
+def test_a_dimmer_writes_no_channel_and_ignores_the_byte_when_comparing() -> None:
+    plan = plan_rows(FUD, {}, 0xFEDCBA98, DIM["dim"], 0, 0b1)
+    assert plan.writes == ((12, bytes.fromhex("FEDCBA9800200000")),)
+    rows = {12: bytes.fromhex("FEDCBA9805025000")}  # its ramp speed in the channel byte
+    assert plan_rows(FUD, rows, 0xFEDCBA98, DIM["rocker"], 5, 0b1).channels == {0b1: "present"}
+    assert plan_rows(FUD, rows, 0xFEDCBA98, DIM["dim"], 0, 0b1).channels == {0b1: "write"}
+
+
+@pytest.mark.parametrize(
+    ("sender", "function", "key", "channels"),
+    [
+        (0xFEDCBA98, FN["rocker"], 0, 0b01),  # no such button
+        (0xFEDCBA98, FN["window"], 5, 0b01),
+        (0xFEDCBA98, FN["rocker"], 5, 0),  # no channel
+        (0xFEDCBA98, FN["rocker"], 5, 0b100),  # a channel it does not have
+        (0xFEDCBA98, FN["central"], 5, 0b100),
+        (0xFEDCBA98, DIM["dim"], 0, 0b01),  # a function of another device
+        (0, FN["rocker"], 5, 0b01),  # no sender
+    ],
+)
+def test_what_cannot_be_written_is_refused(sender, function, key, channels) -> None:
+    with pytest.raises(ValueError):
+        plan_rows(FSB, {}, sender, function, key, channels)
+
+
+@pytest.mark.parametrize(
+    ("kind", "version", "addresses", "memory_rows", "scan_from", "write_from", "functions"),
+    [
+        (0x06, 0x21, 2, 127, 8, 9, "FSB"),
+        (0x06, 0x32, 2, 127, 8, 9, "FSB"),
+        (0x06, 0x52, 2, 135, 16, 17, "FSB"),
+        (0x01, 0x11, 4, 127, 8, 12, "ROCKER"),
+        (0x01, 0x61, 4, 127, 8, 12, "ROCKER"),
+        (0x02, 0x11, 2, 127, 8, 12, "ROCKER"),
+        (0x02, 0x21, 2, 127, 8, 12, "ROCKER"),
+        (0x02, 0x33, 2, 127, 8, 12, "ROCKER"),
+        (0x04, 0x11, 1, 127, 12, 12, "FUD"),
+        (0x03, 0x11, 2, 127, 8, 12, "ROCKER"),
+    ],
+)
+def test_the_supported_actuators(
+    kind, version, addresses, memory_rows, scan_from, write_from, functions
+) -> None:
+    rocker = ("rocker", 2, (5, 6), False)
+    expected = {
+        "FSB": [
+            rocker,
+            ("central", 12, (5, 6), True),
+            ("window", 25, (0,), False),
+            ("controller", 31, (0,), False),
+        ],
+        "ROCKER": [rocker],
+        "FUD": [rocker, ("dim", 32, (0,), False)],
+    }[functions]
+    layout = layout_for(bytes((0x04, kind, version, 0x00)), addresses)
+    assert layout is not None
+    assert (layout.memory_rows, layout.scan_from, layout.write_from, layout.channels) == (
+        memory_rows,
+        scan_from,
+        write_from,
+        addresses,
+    )
+    assert [(f.id, f.number, f.keys, f.all_channels) for f in layout.functions] == expected
+
+
+def test_only_verified_types_and_versions() -> None:
+    assert layout_for(bytes.fromhex("04065200"), 2).write_from == 17
+    assert layout_for(bytes.fromhex("04064100"), 2) is None
+    assert layout_for(bytes.fromhex("04012500"), 4) is None
+    assert layout_for(bytes.fromhex("04062100"), 4) is None  # not this number of addresses
