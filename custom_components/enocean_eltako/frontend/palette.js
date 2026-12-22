@@ -162,7 +162,7 @@ export const paletteView = {
   // a dialog of the panel holds what was typed: the search does not open over it
   _searchBlocked() {
     const root = this.shadowRoot;
-    return Boolean(root.querySelector(".bv-ask") || (this._view === "installation" && root.querySelector('#installation [role="dialog"]')));
+    return Boolean(root.querySelector(".bv-ask, .bw-host") || (this._view === "installation" && root.querySelector('#installation [role="dialog"]')));
   },
 
   _openSearch() {
@@ -579,6 +579,7 @@ export const paletteView = {
         this._searchForm("sendForm");
       }, { shown: this._gateways.some((g) => g.loaded) }),
       action("read", "refresh", (T) => `${T.inst.busv.readBus} …`, `${t.viewInstallation} › ${t.inst.tabNames.cabinets}`, () => this._searchBusPage("read"), { shown: some && (!doc || Boolean(doc.installation?.buses.length)) }),
+      action("teachBus", "teach", (T) => `${T.inst.busv.write.openNew} (${T.inst.busv.write.experimental})`, `${t.viewInstallation} › ${t.inst.tabNames.senders}`, () => this._searchTab("senders").then(() => this._bwOpen()), { shown: some && (!doc || Boolean(doc.installation?.buses.length)), searchOnly: true }),
       action("add", "plus", (T) => T.inst.addDevice, "Home Assistant ↗", () => this._navigate("/config/integrations/integration/enocean_eltako")),
       action("print", "print", (T) => T.inst.print, t.viewInstallation, () => this._documentation("print"), { shown: some }),
       action("printCabinets", "print", (T) => T.inst.busv.print, `${t.viewInstallation} › ${t.inst.tabNames.cabinets}`, () => this._bvPrint(), { shown: Boolean(doc?.installation?.buses.length && doc.installation.cabinets.length) }),

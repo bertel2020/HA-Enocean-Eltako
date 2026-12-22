@@ -162,7 +162,9 @@ export const sendlistView = {
     const sub = `<p>${esc(S.intro)}</p>`;
     // reading the bus is what fills the "FAM14" source
     const main = state.doc.installation?.buses?.length ? `<button class="chip primary" data-in-main="read">${esc(t.inst.busv.readBus)}</button>` : "";
-    if (!rows.length) return { sub, main, body: `<div class="none">${esc(S.empty)}</div>` };
+    // a sender that is nowhere yet: its ID typed in or picked from the heard ones
+    const add = state.doc.installation?.buses?.length ? this._bwButton() : "";
+    if (!rows.length) return { sub, main, body: `${add}<div class="none">${esc(S.empty)}</div>` };
     const q = state.q.trim().toLowerCase();
     const shown = rows.filter(filters[filter]).filter((r) => !q || this._slFind(r).includes(q));
     const groupOf = (r) => (state.slGroup === "room" ? (r.kind === "ha" ? S.kinds.ha : r.room || S.noRoom) : state.slGroup === "kind" ? S.kinds[r.kind] : "");
@@ -179,7 +181,7 @@ export const sendlistView = {
     const list = keys.map((key) => `${key ? `<div class="sl-group">${esc(key)} · ${groups.get(key).length}</div>` : ""}${groups.get(key).map((r) => this._slRow(r)).join("")}`).join("");
     const cols = `<div class="sl-cols" aria-hidden="true"><span>${esc(S.cols.id)}</span><span>${esc(S.cols.name)}</span><span>${esc(S.cols.kind)}</span><span>${esc(S.cols.uses)}</span><span>${esc(S.cols.src)}</span><span></span></div>`;
     const table = this._ulCard(`${cols}${list || `<p class="sl-none">${esc(this._t.inst.busv.fam.noneFound)}</p>`}`, this._ulFoot(S.count(shown.length, rows.length)), "sl-list");
-    return { sub, main, body: `${this._ulFilter({ chips, selects: group, search: this._ulSearch(S.search) })}${table}${this._slDialog(rows)}` };
+    return { sub, main, body: `${add}${this._ulFilter({ chips, selects: group, search: this._ulSearch(S.search) })}${table}${this._slDialog(rows)}` };
   },
 
   _slFind(r) {
@@ -244,7 +246,7 @@ export const sendlistView = {
       r.id ? `<button class="chip" data-copy-id="${esc(r.id)}">${esc(t.copyId)}</button>` : "",
     ].join("");
     const title = `<span class="sl-id mono${r.kind === "ha" ? " ha" : ""}">${esc(r.id || r.name)}</span>${r.kind !== "ha" && r.name && r.id ? ` <span>${esc(r.name)}</span>` : ""}`;
-    return `<div class="bv-scrim" data-sl-close></div><aside class="bv-drawer sl-dialog" role="dialog" aria-modal="true" aria-label="${esc(S.details(r.id || r.name))}"><div class="bv-dhead"><div class="bar"><h2 class="grow">${title}</h2><button class="bv-ibtn" data-sl-close title="${esc(S.close)}" aria-label="${esc(S.close)}">✕</button></div></div><div class="bv-dbody"><dl class="sl-dl">${about}${note}${what}</dl>${editable ? `<p class="isub" style="margin:0">${esc(S.nameHint)}</p>` : ""}<h3>${esc(S.switchesN(r.uses.length))}</h3>${uses}<div class="sl-acts">${acts}</div></div></aside>`;
+    return `<div class="bv-scrim" data-sl-close></div><aside class="bv-drawer sl-dialog" role="dialog" aria-modal="true" aria-label="${esc(S.details(r.id || r.name))}"><div class="bv-dhead"><div class="bar"><h2 class="grow">${title}</h2><button class="bv-ibtn" data-sl-close title="${esc(S.close)}" aria-label="${esc(S.close)}">✕</button></div></div><div class="bv-dbody"><dl class="sl-dl">${about}${note}${what}</dl>${editable ? `<p class="isub" style="margin:0">${esc(S.nameHint)}</p>` : ""}<h3>${esc(S.switchesN(r.uses.length))}</h3>${uses}${r.id ? this._bwButton(r.id) : ""}<div class="sl-acts">${acts}</div></div></aside>`;
   },
 
   _slOpen(key) {

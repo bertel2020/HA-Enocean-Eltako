@@ -1523,7 +1523,7 @@ for (const lang of ["en", "de"]) {
       option?.click();
       await settle();
     };
-    const sends = () => fake.sent.filter((m) => ["enocean_eltako/send", "enocean_eltako/teach_in", "enocean_eltako/sender_test", "enocean_eltako/installation/listen", "enocean_eltako/installation/read_fam14"].includes(m.type)).length;
+    const sends = () => fake.sent.filter((m) => ["enocean_eltako/send", "enocean_eltako/teach_in", "enocean_eltako/sender_test", "enocean_eltako/installation/listen", "enocean_eltako/installation/write_senders", "enocean_eltako/installation/read_fam14"].includes(m.type)).length;
     const selected = (name) => root.querySelector(`#view [data-view="${name}"]`).getAttribute("aria-selected");
 
     root.getElementById("searchBtn").focus();
@@ -1781,6 +1781,151 @@ for (const lang of ["en", "de"]) {
     panel._sidFollowPool();
     await settle();
     expect("the table follows the pool chosen at the map", select().value, "gw2");
+  });
+  // teaching a sender in over the bus: nothing is written without the box ticked
+  await check(`lang=${lang}&fam14&write`, async ({ root, fake, view, expect, panel }) => {
+    const de = lang === "de";
+    const writes = () => fake.sent.filter((m) => m.type === "enocean_eltako/installation/write_senders");
+    const dialog = () => root.querySelector(".bw-host .bw-dialog");
+    const inDialog = (selector) => dialog().querySelector(selector);
+    const click = async (el) => {
+      el.click();
+      await settle();
+    };
+    const change = async (el, value) => {
+      if (value === undefined) el.checked = !el.checked;
+      else el.value = value;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      await settle();
+    };
+    await view("installation");
+    await click(root.querySelector('#installation [data-in-tab="senders"]'));
+    await click(root.querySelector('#installation [data-sl-row="008B4E40"]'));
+    const open = () => root.querySelector('#installation .sl-dialog [data-bw-open="00-8B-4E-40"]');
+    expect("the sender's details offer to teach it in, marked experimental", open()?.textContent.includes(de ? "Experimentell" : "Experimental") && !open().disabled, true);
+    await click(open());
+    const row = (key) => inDialog(`[data-bw-row="${key}"]`);
+    expect("a channel that has it already is ticked and locked", row("1:1").checked && row("1:1").disabled, true);
+    expect("other channels are free", row("1:2").disabled || row("1:2").checked, false);
+    expect("what only Home Assistant sends is not offered", [...dialog().querySelectorAll('[data-bw-fn="FSB14"] option')].map((o) => o.value).join(), "rocker,central,window");
+    expect("nothing chosen, no next step", inDialog('[data-bw-do="confirm"]').disabled, true);
+    // the other rocker: nothing is taught in there, the first channel is free
+    await change(inDialog('[data-bw-key="FSR14-4x"]'), "6");
+    expect("with another button the channel is free", row("1:1").disabled, false);
+    await change(inDialog('[data-bw-key="FSR14-4x"]'), "5");
+    await change(inDialog('[data-bw-fn="FSB14"]'), "central");
+    expect("central has one box for both channels", [...dialog().querySelectorAll('[data-bw-group="FSB14"] [data-bw-row]')].map((x) => x.dataset.bwRow).join(), "20:3");
+    await change(row("1:2"));
+    await change(row("20:3"));
+    await click(inDialog('[data-bw-do="confirm"]'));
+    expect("every actuator is listed before writing", dialog().querySelectorAll("[data-bw-target]").length, 2);
+    expect("with the bytes of the entries", /00 8B 4E 40 05 02 02 00/.test(dialog().textContent) && /00 8B 4E 40 05 0C 03 00/.test(dialog().textContent), true);
+    const write = () => inDialog('[data-bw-do="write"]');
+    expect("write is off without the box", write().disabled, true);
+    await click(write());
+    expect("and a click writes nothing", writes().length, 0);
+    await change(inDialog("[data-bw-ok]"));
+    expect("the box arms write", write().disabled, false);
+    // going back takes the yes away
+    await click(inDialog('[data-bw-do="back"]'));
+    await click(inDialog('[data-bw-do="confirm"]'));
+    expect("after going back the box is empty again", write().disabled && !inDialog("[data-bw-ok]").checked, true);
+    await change(inDialog("[data-bw-ok]"));
+    const button = write();
+    button.click();
+    button.click(); // the button is gone with the first one
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect("one command", writes().length, 1);
+    const [cmd] = writes();
+    expect("it carries the yes", cmd.confirmed, true);
+    expect("it is never sent again by itself", cmd.options?.resubscribe, false);
+    expect("sender and bus", `${cmd.bus_id} ${cmd.sender}`, "b1 00-8B-4E-40");
+    expect("the chosen targets", JSON.stringify(cmd.targets), JSON.stringify([{ address: 1, channels: 2, function: "rocker", key: 5 }, { address: 20, channels: 3, function: "central", key: 5 }]));
+    expect("written is said per channel", inDialog('[data-bw-result="1:2"]').textContent.includes(de ? "geschrieben" : "written"), true);
+    expect("a conflict is said", inDialog('[data-bw-result="20:3"]').textContent.includes(de ? "Konflikt" : "conflict"), true);
+    await click(inDialog('[data-bw-do="close"].chip'));
+    expect("closing removes the dialog and frees the panel", !dialog() && !root.querySelector("#panel[inert], .panel[inert]"), true);
+
+    // the drawer of a sender on the bus page has the same button below "Taught into"
+    await click(root.querySelector('#installation .sl-dialog [data-sl-close].bv-ibtn'));
+    await panel._searchDrawer("sender", "00-8B-4E-40", "b1");
+    await settle();
+    const inDrawer = () => root.querySelector('#installation aside.bv-drawer:not(.sl-dialog) [data-bw-open="00-8B-4E-40"]');
+    expect("the sender drawer offers it, marked experimental", inDrawer()?.textContent.includes(de ? "Experimentell" : "Experimental"), true);
+    await click(inDrawer());
+    expect("and opens the channels", !!inDialog("[data-bw-row]"), true);
+    panel._bwClose();
+    await panel._bvClose();
+    await settle();
+    await click(root.querySelector('#installation [data-in-tab="senders"]'));
+    await click(root.querySelector('#installation [data-sl-row="008B4E40"]'));
+
+    // Home Assistant's own sender: only its device, the function is fixed
+    panel._bwOpen("FF-00-11-83");
+    await settle();
+    expect("its one channel is chosen", [...dialog().querySelectorAll("[data-bw-row]")].map((x) => `${x.dataset.bwRow}:${x.checked}`).join(), "1:1:true");
+    expect("no choice of function or button", dialog().querySelectorAll("[data-bw-fn], [data-bw-key]").length, 0);
+    panel._bwClose();
+    expect("a sender that cannot go over the bus says why", panel._bwBlock("FF-00-11-81"), "ha_no_bus");
+
+    // a new sender: typed in; while writing the dialog stays and can stop
+    await click(root.querySelector('#installation .sl-dialog [data-sl-close].bv-ibtn'));
+    await click(root.querySelector('#installation [data-bw-open=""]'));
+    const id = inDialog("[data-bw-id]");
+    id.value = "fedcba";
+    id.dispatchEvent(new Event("input", { bubbles: true }));
+    expect("half an ID goes nowhere", inDialog('[data-bw-do="id"]').disabled, true);
+    expect("heard senders are offered", !!inDialog('[data-bw-heard] option[value="FE-DC-BA-98"]'), true);
+    await change(inDialog("[data-bw-heard]"), "FE-DC-BA-98");
+    await click(inDialog('[data-bw-do="id"]'));
+    await change(inDialog('[data-bw-row="40:1"]'));
+    await click(inDialog('[data-bw-do="confirm"]'));
+    await change(inDialog("[data-bw-ok]"));
+    const conn = fake.hass.connection;
+    const subscribe = conn.subscribeMessage;
+    let answer;
+    conn.subscribeMessage = (callback, msg, options) => {
+      fake.sent.push({ ...msg, options });
+      answer = callback;
+      return Promise.resolve(() => {});
+    };
+    await click(inDialog('[data-bw-do="write"]'));
+    answer({ type: "progress", index: 1, total: 1, address: 40 });
+    await settle();
+    dialog().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect("while writing Esc does not close", !!dialog() && !inDialog('[data-bw-do="close"]'), true);
+    await click(inDialog('[data-bw-do="stop"]'));
+    expect("cancel asks the server to stop", fake.sent.filter((m) => m.type === "enocean_eltako/installation/stop_write").map((m) => m.bus_id).join(), "b1");
+    fake.listeners.disconnected?.();
+    await settle();
+    expect("a lost connection is said, with PCT14", inDialog(".bw-error")?.textContent.includes("PCT14"), true);
+    conn.subscribeMessage = subscribe;
+    panel._bwClose();
+
+    // the command refused, and every code has a text of its own
+    const errors = panel._t.inst.busv.write.errors;
+    for (const code of ["busy", "no_gateway", "no_reading", "invalid_target", "ha_sender_foreign", "invalid_format", "no_fam", "no_answer", "other_bus", "not_connected", "other"]) {
+      if (!errors[code]) fail(`${lang}: no text for the error ${code}`);
+    }
+    conn.subscribeMessage = () => Promise.reject({ code: "busy", message: "" });
+    panel._bwOpen("FE-DC-BA-98");
+    await settle();
+    await change(inDialog('[data-bw-row="40:1"]'));
+    await click(inDialog('[data-bw-do="confirm"]'));
+    await change(inDialog("[data-bw-ok]"));
+    await click(inDialog('[data-bw-do="write"]'));
+    expect("a refused command shows its reason", inDialog(".bw-error")?.textContent, errors.busy);
+    conn.subscribeMessage = subscribe;
+    for (const bad of ["undefined", "NaN", "[object", "null"]) if (dialog().textContent.includes(bad)) fail(`${lang} write dialog shows "${bad}"`);
+    panel._bwClose();
+  });
+  await check(`lang=${lang}`, async ({ root, view, expect }) => {
+    await view("installation");
+    root.querySelector('#installation [data-in-tab="senders"]').click();
+    await settle();
+    const button = root.querySelector('#installation [data-bw-open=""]');
+    expect("without a FAM14 gateway the button is off and says why", button.disabled && button.parentElement.textContent.includes("FAM14"), true);
   });
 }
 

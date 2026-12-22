@@ -45,6 +45,22 @@ const INSTALLATION = {"installation": {"buses": [{"id": "b1", "name": "Hausbus",
 
 const device = (o) => ({ signal: null, follows: [], category: "lighting", group: "", bus_address: "", feedback_id: "", bus_power: "", eep_extra: [], virtual: false, wall_switch: null, senders: [], model: null, area: null, location: "", circuit: "", fuse: "", installed: "", revision: "", power: "", note: "", note_key: o.id, ...o });
 
+// ?fam14&write has a reading at once, with what can be written into its actuators ("write"), an FSB14,
+// heard senders and a sender of Home Assistant that goes over the bus; it answers write_senders
+// (?slow stays at the first actuator, ?writefail=<code> ends with "failed")
+const writable = (channels, ...ids) => {
+  const all = { rocker: { number: 2, keys: [5, 6] }, central: { number: 12, keys: [5, 6], all_channels: true }, window: { number: 25, keys: [0] }, controller: { number: 31, keys: [0] }, dim: { number: 32, keys: [0] } };
+  return { channels, functions: ids.map((id) => ({ id, all_channels: false, ...all[id] })) };
+};
+const famWrite = () => {
+  const read = famRead();
+  const [fsr, fud] = read.b1.devices;
+  fsr.write = writable(4, "rocker");
+  fud.write = writable(1, "rocker", "dim");
+  read.b1.devices.splice(1, 0, { address: 20, channels: 2, model: "FSB14", code: "04063200", version: "3.2", module: null, senders_readable: true, senders_complete: true, matches: [], senders: [], write: writable(2, "rocker", "central", "window", "controller") });
+  return read;
+};
+
 // ?fam14 shows "Read from the FAM14"; what it "reads" is made up
 const famRead = () => ({ b1: { time: Date.now() / 1000 - 3, base_id: "FF-9A-1C-80", version: "1.1", silent: 0, feedback_list: [1, 2, 3], devices: [
   { address: 1, channels: 4, model: "FSR14-4x", code: "04012500", version: "2.5", module: "m_fsr", senders_readable: true, senders_complete: true, senders_open: true,
@@ -79,6 +95,12 @@ export function fakeHass(params = new URLSearchParams()) {
       { id: "05-00-00-05", device: "Fensterkontakt Küche", category: "sensors", last_seen: null, silent: false, area: "Küche", entities: 1, eep: "D5-00-01" },
     ],
   };
+  const write = params.has("write") && !empty;
+  if (write) {
+    bus.fam14 = famWrite();
+    gateway.radio_devices[0].teach[1].bus = { bus_id: "b1", address: 1, channels: 1, function: "rocker", key: 6 };
+  }
+  const heard = write ? [{ id: "FE-DC-BA-98", last: new Date((now - 40) * 1000).toISOString(), dbm: -71 }, { id: "00-8B-4E-40", last: new Date((now - 400) * 1000).toISOString(), dbm: -64 }] : [];
   const labels = [{ label_id: "lbl_battery", name: "Battery" }, { label_id: "lbl_window", name: "Window" }];
   const gateways = empty ? [] : [gateway];
   if (params.has("two") && !empty) {
@@ -119,7 +141,23 @@ export function fakeHass(params = new URLSearchParams()) {
       connected: true,
       addEventListener: (event, callback) => (listeners[event] = callback),
       removeEventListener: () => {},
-      subscribeMessage: (callback, msg) => {
+      subscribeMessage: (callback, msg, options) => {
+        if (msg?.type === "enocean_eltako/installation/write_senders") {
+          sent.push({ ...msg, options });
+          const [first] = msg.targets;
+          setTimeout(() => callback({ type: "progress", index: 1, total: msg.targets.length, address: first.address }), 5);
+          if (params.has("slow")) return Promise.resolve(() => {});
+          setTimeout(() => {
+            if (params.get("writefail")) return callback({ type: "failed", code: params.get("writefail") });
+            // the first actuator takes it, on the others this button has another function
+            const results = msg.targets.map((t, i) => {
+              const masks = t.function === "central" ? [t.channels] : [1, 2, 4, 8].filter((m) => t.channels & m);
+              return { address: t.address, status: "done", channels: Object.fromEntries(masks.map((m) => [m, i ? "conflict" : "written"])), written: i ? [] : masks.map((m, n) => ({ row: 13 + n, bytes: "" })) };
+            });
+            callback({ type: "done", results, installation: bus.installation, checks: bus.checks, types: BUS_TYPES, fam14: bus.fam14, fam14_gateways: { b1: "gw1" }, sender_names: {} });
+          }, 30);
+          return Promise.resolve(() => {});
+        }
         if (msg?.type === "enocean_eltako/installation/listen") {
           // reading the bus: a progress event, then what was heard (sample data, the time is now)
           sent.push(msg);
@@ -157,6 +195,8 @@ export function fakeHass(params = new URLSearchParams()) {
     callWS: async (msg) => {
       sent.push(msg);
       switch (msg.type) {
+        case "enocean_eltako/installation/stop_write":
+          return { stopping: true };
         case "enocean_eltako/installation/document_fam14":
           {
             const module = bus.installation.modules.find((m) => m.id === "m_fsr");
@@ -225,7 +265,7 @@ export function fakeHass(params = new URLSearchParams()) {
             version: 3, generated: new Date().toISOString(), installation: empty ? { buses: [], cabinets: [], modules: [] } : bus.installation, installation_checks: empty ? { buses: {}, unassigned: [] } : bus.checks, installation_observed: bus.observed ?? {}, installation_fam14: bus.fam14 ?? {}, installation_fam14_gateways: params.has("fam14") && !empty ? { b1: "gw1" } : {}, installation_unlinked: params.has("fam14") && !empty ? [{ bus_id: "b1", address: 9, model: "FUD14", name: "Licht Kellertreppe", senders: [{ id: "00-00-17-3B", function: 32, name: "Taster Tür" }, { id: "FE-F1-2A-04", function: 32, name: "" }] }] : [], bus_types: BUS_TYPES,
             gateways: empty ? [] : [{
               entry_id: "gw1", title: "FAM-USB Keller", model: "fam_usb", model_name: "Eltako FAM-USB", base_id: "FF-00-11-80", hidden_senders: [],
-              note: gateway.note, manual: gateway.manual, supplies: gateway.supplies, heard: [], orphan_notes: 0,
+              note: gateway.note, manual: gateway.manual, supplies: gateway.supplies, heard, orphan_notes: 0,
               devices: [
                 device({ name: "Licht Diele", key: "sub1", id: "05-00-00-01", eep: "M5-38-08:eltako", area: "Flur", model: "FSR14-4x", bus_address: "1", feedback_id: "00000081", group: english ? "Light hallway" : "Licht Flur", bus_power_table: 0.7, location: english ? "Cabinet 2, row 1, slot 4" : "Schrank 2, Reihe 1, Platz 4", fuse: "F3 B16", installed: "2026-10-01", power: english ? "mains" : "Netz",
                   wall_switch: { id: "05-00-00-A1", on: "a0", off: "a1" }, senders: [{ profile: "central", id: "FF-00-11-81", ute: false, test: "confirmed" }, { profile: "rocker", id: "FF-00-11-83", ute: false, test: "unconfirmed" }] }),

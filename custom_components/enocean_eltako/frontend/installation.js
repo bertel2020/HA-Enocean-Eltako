@@ -2046,6 +2046,11 @@ export const installation = {
     for (const menu of this.shadowRoot.querySelectorAll("#installation details.imenu[open]")) {
       if (!menu.contains(e.target) || (e.target.closest(".items button") && !inSub)) menu.removeAttribute("open");
     }
+    const write = e.target.closest("[data-bw-open]");
+    if (write) {
+      if (!write.disabled) this._bwOpen(write.dataset.bwOpen, write);
+      return;
+    }
     // every way out of an open drawer asks first when it holds unsaved input; the guard clears
     // the flag on "discard", so the click is then handled again as usual
     if (state.bus.dirty && state.bus.drawer && e.target.closest("[data-in-goto], [data-in-snd], [data-in-back], [data-in-busgo], [data-bv-bus], [data-in-main], [data-in-view], [data-in-tab]")) {

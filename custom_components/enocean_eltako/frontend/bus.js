@@ -9,6 +9,7 @@
 const VERSION = new URL(import.meta.url).search;
 const { esc, svg, ICON } = await import(`./shared.js${VERSION}`);
 const { SENDERS_STYLE, sendersView } = await import(`./senders.js${VERSION}`);
+const { BW_STYLE, writeView } = await import(`./bus_write.js${VERSION}`);
 
 const MAIN = ["cabinets", "addresses", "supplies"]; // the looks at the cabinets
 const LISTEN = [0, 30, 60, 120]; // seconds a reading of the bus may listen
@@ -440,7 +441,7 @@ export const BUS_STYLE = `
   .installation .bv-note { font-size: calc(12px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
   .installation .bv-cab { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
   .installation details.bv-legacy > summary { cursor: pointer; font-weight: 500; padding: 6px 0; }
-${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; padding: 6px 0; }
+${SENDERS_STYLE}${BW_STYLE}  .installation details.bv-listen > summary { cursor: pointer; padding: 6px 0; }
   .installation .fb-body { display: grid; gap: 10px; }
   .installation .fb-body > p { margin: 0; }
   .installation .fb-cols, .installation .fb-row { display: grid; grid-template-columns: 40px 64px minmax(0, 1.1fr) minmax(0, 1.3fr) 112px minmax(0, 1.2fr); gap: 6px 12px; align-items: center; padding: 8px 12px; }
@@ -588,6 +589,7 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
 
 export const busView = {
   ...sendersView,
+  ...writeView,
 
   // ---- the data, looked up ------------------------------------------------------------------
 
@@ -1798,7 +1800,7 @@ export const busView = {
     }).join("");
     const numbers = ha ? this._bvSenderNumber(links[0].gw, first.from_id) : null;
     const crumbs = this._bvCrumbs([[v.bus ? this._bvBusName(v, v.bus) : B.bus, "view", "list"], [B.sender], [name]]);
-    return this._bvDHead(crumbs, esc(name), `<span class="tag">${esc(ha ? B.haSender : B.radioSender)}</span><span class="mono">${esc(first.from_id)}</span>`) + `<div class="bv-dbody"><dl class="bv-kv"><dt>ID</dt><dd class="mono">${esc(first.from_id || "–")}</dd>${numbers != null ? `<dt>${esc(B.pool)}</dt><dd>${esc(links[0].gw.title)} · ${esc(B.number(numbers))} <button class="bv-lnk" data-in-snd="${esc(links[0].gw.entry_id)}|${numbers}">${esc(B.toSenderTab)}</button></dd>` : ""}</dl><div class="bv-box"><div class="bv-bar"><h3>${esc(B.taughtInto)}</h3><span class="isub">${esc(B.channelsCount(links.length))}</span></div><div class="bv-chlist">${rows}</div></div></div>`;
+    return this._bvDHead(crumbs, esc(name), `<span class="tag">${esc(ha ? B.haSender : B.radioSender)}</span><span class="mono">${esc(first.from_id)}</span>`) + `<div class="bv-dbody"><dl class="bv-kv"><dt>ID</dt><dd class="mono">${esc(first.from_id || "–")}</dd>${numbers != null ? `<dt>${esc(B.pool)}</dt><dd>${esc(links[0].gw.title)} · ${esc(B.number(numbers))} <button class="bv-lnk" data-in-snd="${esc(links[0].gw.entry_id)}|${numbers}">${esc(B.toSenderTab)}</button></dd>` : ""}</dl><div class="bv-box"><div class="bv-bar"><h3>${esc(B.taughtInto)}</h3><span class="isub">${esc(B.channelsCount(links.length))}</span></div><div class="bv-chlist">${rows}</div></div>${first.from_id ? this._bwButton(first.from_id) : ""}</div>`;
   },
 
   _bvSuggestFeedback(v, m, c) {
