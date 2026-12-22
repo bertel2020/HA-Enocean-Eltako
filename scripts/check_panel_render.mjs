@@ -33,6 +33,7 @@ function shown(root) {
 
 async function check(query, run) {
   localStorage.clear();
+  history.replaceState(null, "", "/enocean-eltako"); // the address of the run before must not count
   const fake = fakeHass(new URLSearchParams(query));
   const panel = document.createElement("enocean-eltako-monitor");
   document.body.append(panel);
@@ -998,8 +999,29 @@ for (const lang of ["en", "de"]) {
     root.querySelector('.card.fault [data-gateway-action="details"]').click();
     expect("and can be closed", root.querySelector(".card.fault .gateway-details"), null);
   });
+  await check(`lang=${lang}`, async ({ root, view, expect, panel }) => {
+    // view and tab are in the address: a change is a step Back undoes
+    const at = () => `${new URLSearchParams(location.search).get("view")}/${new URLSearchParams(location.search).get("tab")}`;
+    expect("the address names the start view", at(), "devices/null");
+    await view("installation");
+    root.querySelector('#installation [data-in-tab="links"]').click();
+    await settle();
+    expect("and the tab of the Installation", at(), "installation/links");
+    history.replaceState(null, "", "/enocean-eltako?view=installation&tab=log"); // what Back would restore
+    window.dispatchEvent(new Event("popstate"));
+    await settle();
+    expect("Back shows what the address says", root.querySelector('#installation [data-in-tab="log"]').getAttribute("aria-selected"), "true");
+    history.replaceState(null, "", "/enocean-eltako?view=telegrams&sender=05-00-00-01");
+    window.dispatchEvent(new CustomEvent("location-changed"));
+    await settle();
+    expect("a link with a sender still filters and leaves the address", `${root.getElementById("text").value} ${location.search}`, "05-00-00-01 ?view=telegrams");
+    panel._setText("");
+    const ask = panel._bvAsk({ title: "t", ok: "ok", cancel: "no", input: { label: "l", value: "abc" } });
+    root.querySelector('.bv-ask [data-ask="yes"]').click();
+    expect("the panel dialog with a field gives its value", await ask, "abc");
+  });
   await check(`lang=${lang}&closed`, async ({ root, view, expect }) => {
-    expect("nothing to do, reports left: the tab stays", root.querySelector('#view [data-view="takeover"]').hidden, false);
+    expect("nothing to take over: no tab, the reports are in the menu", root.querySelector('#view [data-view="takeover"]').hidden, true);
     await view("devices");
     expect("reports in the menu under Devices", root.querySelector('#moreMenu [data-act="reports"]').hidden, false);
     root.querySelector("#tkReport").click();

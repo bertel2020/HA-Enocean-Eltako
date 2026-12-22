@@ -636,7 +636,7 @@
             "model": "Device"
           },
           "data_description": {
-            "back": "Switch on and press OK to go back to the previous step without saving."
+            "back": "Switch on and press Submit to go back to the previous step without saving."
           }
         },
         "eep": {
@@ -700,7 +700,7 @@
             "weather_wind": "Optional, any speed unit. Without it 0 m/s is sent.",
             "weather_rain": "Optional, on = rain.",
             "weather_brightness": "Optional, in lx; also sent as sun on all sides and for day/night (night below 10 lx).",
-            "back": "Switch on and press OK to go back to the previous step without saving.",
+            "back": "Switch on and press Submit to go back to the previous step without saving.",
             "name": "Name the function too, for example “Bath convector switch” and “Bath convector meter”: an actuator and its meter are two devices."
           },
           "sections": {
@@ -1435,16 +1435,16 @@
     },
     "button": {
       "teach_in_central": {
-        "name": "Teach-in central command"
+        "name": "Teach in central command"
       },
       "teach_in_rocker": {
-        "name": "Teach-in rocker"
+        "name": "Teach in rocker"
       },
       "teach_in_controller": {
-        "name": "Teach-in controller"
+        "name": "Teach in controller"
       },
       "teach_in_direction_rocker": {
-        "name": "Teach-in direction rocker"
+        "name": "Teach in direction rocker"
       },
       "unlock_learning_central": {
         "name": "Unlock learn mode (central command)"

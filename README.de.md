@@ -33,10 +33,10 @@ EnOcean Eltako bindet Eltako-Geräte (Baureihe 14 am Bus und Funk) und andere En
 - **Geräte:** Schaltaktoren, Dimmer, Rollläden, Heizungsaktoren und Raumregler, Fenstergriffe, Kontakte, Taster, Zähler, Sensoren, Permundo-Zwischenstecker und VLD-Aktoren. Jedes Standardprofil von EnOcean lässt sich als generisches Gerät anlegen. Vollständige Liste: [docs/devices.de.md](docs/devices.de.md).
 - **Rollläden** mit Controller- und Richtungstaster-Sender parallel, Positionsverfolgung, Lüftungsschlitzen, Lamellenstellung und Laufzeit-Assistent.
 - **Virtuelle Sensoren:** Home-Assistant-Entitäten als EnOcean-Kontakt, -Bewegungsmelder, -Temperatur, -Helligkeit, -Wetter oder -Taster senden, z. B. für die Beschattungsautomatik eines Aktors.
-- **Anlernen, Discovery und ein Live-Telegramm-Monitor** im Seitenleisten-Panel **EnOcean**, dazu Mitschnitt und Diagnosedaten für Fehlerberichte. Drei Farbschemata (hell/dunkel) und drei Schriftgrößen sind wählbar.
+- **Einlernen, Discovery und ein Live-Telegramm-Monitor** im Seitenleisten-Panel **EnOcean**, dazu Mitschnitt und Diagnosedaten für Fehlerberichte. Drei Farbschemata (hell/dunkel) und drei Schriftgrößen sind wählbar.
 - **[App Device Proxy](https://github.com/bertel2020/HA-Device-Proxy):** teilt ein Gateway zwischen Home Assistant und anderen Programmen, liefert die beim Neustart verpassten Telegramme nach und wird anhand ihrer Meldung eingerichtet.
 - **Übernahme** der Geräte der alten Integration `eltako`, ohne die Aktoren neu einzulernen.
-- **Installationsdokumentation** im Panel: Einbauorte, Stromkreise, Sicherungen, Sender-IDs und Verbindungen, dazu der **Eltako-Bus** nach seinem Master (FAM14) mit jedem Reiheneinbaugerät und seinen Kanälen, Schränken als maßstäbliche Hutschienen mit Etikettenstreifen zum Drucken, dem Adressplan 1–126, der Last der Netzteile und Prüfungen (doppelte und fehlende Adressen, Geräte, die nicht in Home Assistant sind); ein experimentelles Lesen des Busses durch Mithören gleicht die antwortenden Adressen mit der Dokumentation ab, und mit einem FAM14 an USB lassen sich dessen Base-ID, Geräteliste und die eingelernten Sender aus ihm lesen (experimentell).
+- **Installationsdokumentation** im Panel: Einbauorte, Stromkreise, Sicherungen, Sender-IDs und Verbindungen, dazu der **Eltako-Bus** nach seinem Master (FAM14) mit jedem Reiheneinbaugerät und seinen Kanälen, Schränken als maßstäbliche Hutschienen mit Etikettenstreifen zum Drucken, dem Adressplan 1–126, der Last der Netzteile und Prüfungen (doppelte und fehlende Adressen, Geräte, die nicht in Home Assistant sind); ein experimentelles Lesen des Busses durch Mithören gleicht die antwortenden Adressen mit der Dokumentation ab, und mit einem FAM14 an USB lassen sich dessen Basis-ID, Geräteliste und die eingelernten Sender aus ihm lesen (experimentell).
 - **Sicherheit bleibt im Aktor:** Wind-, Regen-, Frost- und Aussperrschutz werden nie ersetzt.
 
 ## Screenshots
@@ -95,7 +95,7 @@ starten.
 ## Schnellstart
 
 1. Die Integration pro Gateway einmal hinzufügen und Modell und Anbindung wählen (USB-Port oder Host und Port).
-2. Unter dem Gateway **Gerät hinzufügen** wählen: das Gerät durch Tastendruck anlernen oder aus dem Katalog aussuchen. Sender, die das Gateway von selbst hört, stehen dort unter **Entdeckte Geräte**.
+2. Unter dem Gateway **Gerät hinzufügen** wählen: das Gerät durch Tastendruck erkennen lassen oder aus dem Katalog aussuchen. Sender, die das Gateway von selbst hört, stehen dort unter **Entdeckte Geräte**.
 3. Im Seitenleisten-Panel (es heißt **EnOcean**, die Integration selbst **EnOcean Eltako**) Telegramme live beobachten und Sender-IDs prüfen.
 
 Jeder Schritt, alle Gerätearten, das Panel, die Übernahme, Blueprints, bekannte Einschränkungen und die Fehlersuche stehen im **[Benutzerhandbuch](docs/USER-GUIDE.de.md)**.

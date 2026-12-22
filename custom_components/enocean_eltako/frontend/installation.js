@@ -183,7 +183,7 @@ export const INSTALLATION_STYLE = `
   .installation .colgroup { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
   .installation .colgroup:first-child { margin-top: 0; }
   .installation .colgroup b { font-weight: 500; flex: 1; }
-  .installation .colgroup .tag { cursor: pointer; border: 0; font: inherit; font-size: calc(11px * var(--fs)); }
+  .installation .colgroup .tag { cursor: pointer; border: 0; font: inherit; font-size: calc(12px * var(--fs)); }
   /* the counters of the devices view: text, not boxes */
   .installation .stiles.quiet { gap: 6px 8px; }
   .installation .stiles.quiet .stile { background: var(--surface); border-color: var(--line); padding: 3px 12px; border-radius: 16px; }
@@ -236,6 +236,8 @@ export const INSTALLATION_STYLE = `
   .installation .itop .groups { display: flex; gap: 4px; flex: 1 1 340px; flex-wrap: wrap; }
   /* phones: the tabs wrap with the menu beside them, the tools of a list use the width */
   @media (max-width: 720px) {
+    /* links in text are tap targets on phones: at least 32px high */
+    .installation a[data-in-goto], .installation a[data-in-device], .installation a[href], .installation button.namelink, .installation button.bv-link { display: inline-block; min-height: 32px; padding-block: 7px; box-sizing: border-box; }
     .installation .itop { flex-wrap: nowrap; gap: 4px; align-items: flex-start; }
     .installation .itop .groups { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .installation .itop .groups.fade-end { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
@@ -297,8 +299,8 @@ export const INSTALLATION_STYLE = `
   .installation .progress { display: flex; align-items: center; gap: 10px; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .installation .progress .barbg { flex: 1; max-width: 260px; height: 6px; border-radius: 3px; background: var(--soft); border: 1px solid var(--line); overflow: hidden; }
   .installation .progress .barbg i { display: block; height: 100%; background: var(--ok); }
-  .installation .cerr { font-size: calc(11px * var(--fs)); color: var(--warn); padding: 2px 8px; }
-  .installation .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: calc(11px * var(--fs)); background: var(--soft); color: var(--muted); white-space: nowrap; }
+  .installation .cerr { font-size: calc(12px * var(--fs)); color: var(--warn); padding: 2px 8px; }
+  .installation .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: calc(12px * var(--fs)); background: var(--soft); color: var(--muted); white-space: nowrap; }
   .installation .tag.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: inherit; }
   .installation .tag.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: inherit; }
   .installation .load { display: grid; grid-template-columns: minmax(120px, 220px) minmax(80px, 1fr) minmax(120px, 200px); gap: 10px; align-items: center; font-size: calc(13px * var(--fs)); }
@@ -319,7 +321,7 @@ export const INSTALLATION_STYLE = `
   .installation .docform h4 { margin: 0 0 2px; font-size: calc(14px * var(--fs)); font-weight: 500; }
   .installation .docform .dfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; margin: 10px 0; }
   .installation .docform label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .installation .docform label > span { font-size: calc(11px * var(--fs)); color: var(--muted); }
+  .installation .docform label > span { font-size: calc(12px * var(--fs)); color: var(--muted); }
   .installation .docform label.wide { grid-column: span 2; }
   .installation .docform .place { display: flex; align-items: center; gap: 4px; }
   .installation .docform input, .installation .docform select { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 8px; border: 1px solid var(--input-line); border-radius: 8px; background: var(--surface); color: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
@@ -380,7 +382,7 @@ export const INSTALLATION_STYLE = `
   .installation .lstate { overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: calc(12px * var(--fs)); }
   .installation table.matrix th, .installation table.matrix td { text-align: center; min-width: 76px; }
   .installation table.matrix th:first-child, .installation table.matrix td:first-child { text-align: left; min-width: 150px; }
-  .installation .mcell { display: inline-block; max-width: 180px; white-space: normal; padding: 2px 8px; border-radius: 6px; font-size: calc(11px * var(--fs)); border: 1px solid var(--line); }
+  .installation .mcell { display: inline-block; max-width: 180px; white-space: normal; padding: 2px 8px; border-radius: 6px; font-size: calc(12px * var(--fs)); border: 1px solid var(--line); }
   .installation .mcell.assigned { background: color-mix(in srgb, var(--warn) 20%, transparent); border-color: transparent; }
   .installation .mcell.declared { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   .installation .mcell.entered { background: color-mix(in srgb, var(--ok) 18%, transparent); border-color: transparent; }
@@ -422,7 +424,7 @@ export const INSTALLATION_STYLE = `
   .installation .sheetrun { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .installation .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
   .installation .tile { background: var(--soft); border-radius: 12px; padding: 8px 10px; font-size: calc(13px * var(--fs)); }
-  .installation .tile small { display: block; color: var(--muted); font-size: calc(11px * var(--fs)); }
+  .installation .tile small { display: block; color: var(--muted); font-size: calc(12px * var(--fs)); }
   .installation .tile.bad { background: var(--warn-soft); }
   .installation .itable tr.psu td { background: var(--soft); padding: 8px; }
   .installation .itable tr.psu.bad td { background: color-mix(in srgb, var(--warn) 18%, transparent); }
@@ -454,7 +456,7 @@ export const INSTALLATION_STYLE = `
   .installation .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .installation .chips .chip { min-height: 32px; padding: 0 12px; border-radius: 16px; font-weight: 500; }
   .installation .chips .isub.lead { min-width: 40px; }
-  .installation button.tag { border: 0; font: inherit; font-size: calc(11px * var(--fs)); cursor: pointer; }
+  .installation button.tag { border: 0; font: inherit; font-size: calc(12px * var(--fs)); cursor: pointer; }
   .installation button.tag:hover { color: var(--text); }
   .installation .tag.bus { background: var(--accent-soft); color: var(--accent); }
   .installation .itable tr.grp td { background: var(--soft); font-weight: 500; cursor: pointer; padding: 6px 8px; }
@@ -577,7 +579,7 @@ export const INSTALLATION_STYLE = `
   .installation .tile small { font-weight: 400; text-transform: none; letter-spacing: 0; }
   .installation .tile.ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 9%, var(--soft)); }
   .installation .tile.bad { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
-  .installation .itable th { border-bottom: 1px solid var(--line); background: var(--soft); font-size: calc(11px * var(--fs)); text-transform: uppercase; letter-spacing: .04em; padding-top: 10px; padding-bottom: 10px; }
+  .installation .itable th { border-bottom: 1px solid var(--line); background: var(--soft); font-size: calc(12px * var(--fs)); text-transform: uppercase; letter-spacing: .04em; padding-top: 10px; padding-bottom: 10px; }
   .installation .itable tbody tr:not(.grp):not(.psu):not(.free):hover td { background: color-mix(in srgb, var(--soft) 60%, transparent); }
   .installation .itable tr.grp td { background: var(--soft); border-top: 1px solid var(--line); }
   .installation .itable tr.psu td { background: color-mix(in srgb, var(--k-psu) 14%, transparent); }
@@ -698,6 +700,7 @@ export const installation = {
     this._replace(head, `<div class="itop"><div class="groups" role="tablist">${groups}</div><div class="itools">${back}${tools}</div></div>${subtabs}`);
     this._replace(el, `<div class="ibody">${body}</div>`);
     this._bvDecorate();
+    this._syncUrl();
     if (state.hl) {
       const row = [...el.querySelectorAll("[data-in-row]")].find((r) => r.dataset.inRow === state.hl);
       state.hl = "";
@@ -1190,7 +1193,8 @@ export const installation = {
     // "add cabinet" in a place cell: a cabinet with one row (12 TE), then the place goes there
     const I = this._t.inst;
     const select = box.querySelector("[data-in-prow]");
-    const name = (globalThis.prompt?.(I.placeCabinetPrompt, I.busv.cabinetDefault((this._in.doc.installation?.cabinets.length ?? 0) + 1)) ?? "").trim();
+    const answer = await this._bvAsk({ title: I.placeNewCabinetTitle, text: I.placeCabinetPrompt, ok: I.busv.save, cancel: I.busv.cancel, input: { label: I.busv.name, value: I.busv.cabinetDefault((this._in.doc.installation?.cabinets.length ?? 0) + 1) } });
+    const name = (answer || "").trim();
     if (!name) {
       select.value = "";
       return;

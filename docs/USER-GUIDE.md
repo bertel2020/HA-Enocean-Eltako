@@ -386,8 +386,9 @@ skipped; imported ones are only replaced with `overwrite: true`.
 
 ## The EnOcean panel
 
-The **EnOcean** sidebar panel (admins only) has the views **Telegrams**, **Devices**, **Installation** and, while there is something to take over or a report to read, **Takeover** (tabs; the arrow keys move
-between them). Above Telegrams and Devices it shows a compact summary per gateway:
+The **EnOcean** sidebar panel (admins only) has the views **Telegrams**, **Devices**, **Installation** and, while there is something to take over, **Takeover** (tabs; the arrow keys move
+between them; reports left over are opened from the **⋮** menu of Devices). Without a gateway the panel shows one card
+with the first three steps and **Add gateway**. Above Telegrams and Devices it shows a compact summary per gateway:
 connection status, telegrams per minute, last telegram, devices and free sender IDs.
 With several gateways, **Telegrams** on a gateway filters by it. **Details** expands the connection, send queue
 and unconfirmed commands. For a gateway through the Device Proxy it also shows the app and its version,
@@ -398,7 +399,7 @@ per minute; a click on it scrolls back to the cards.
 ### Telegram list
 
 Every received and sent telegram appears live in a table, newest first, 50 per page: time,
-direction, device name (or "unknown sender") with sender ID, telegram type, the decoded values
+direction (received or sent), device name (or "unknown sender") with sender ID, telegram type, the decoded values
 with name and unit as the entities show them ("Power 15 W"), the signal strength and, with
 several gateways, the gateway.
 
@@ -408,7 +409,7 @@ several gateways, the gateway.
   and a button jumps to the new ones.
 - Sent telegrams name the device and sender profile; a teach-in of an unknown sender shows its
   EEP.
-- Click a telegram for its raw data, status, destination and signal in dBm, or to show only
+- Click a telegram for its raw data, profile, device type, time with milliseconds, status, destination and signal in dBm, or to show only
   that sender. **Open device** leads to the device's page in Home Assistant. Unknown senders also offer **Add device** there to open the integration page, where they wait under **Add device → Discovered devices**; a sender you hid from discovery is tagged **hidden** instead and left out of "unknown senders only".
 - The details also show the EEP (with its variant) and, for Eltako devices, the device type;
   what changed against the previous telegram of the sender (changed bytes and values); a
@@ -432,7 +433,8 @@ sent are right above the list. **Unknown only** sits right next to them. **Filte
 4BS, VLD …) or repetitions. Set filters show as chips above the list;
 their cross removes one, **Reset filters** clears them all. The panel remembers the filters in the
 browser. Pause (key `P`) keeps collecting (up to 1,000) and shows how many telegrams arrived;
-export saves all telegrams matching the filter (every page) as JSON lines; **Clear display** sits in the **⋮** menu (on a phone export does too). The chip **Unknown senders only** shows how many unknown senders the buffer holds. The badge next to
+**Reload**, the export (all telegrams matching the filter, every page, as JSON lines) and **Clear display** sit in the **⋮** menu;
+**Pause** and **Send a telegram** are buttons, labelled from tablet width. The chip **Unknown senders only** shows how many unknown senders the buffer holds. The badge next to
 the title says **Live**, **Paused**, **Connecting…** or **No connection** (then telegrams are
 missing until Home Assistant is reachable again). While text in the list is selected, for example
 to copy an ID, new telegrams wait until the selection ends.
@@ -447,7 +449,8 @@ format); "x s ago" counts on the server's clock, so a browser clock that is off 
 matter. Success messages disappear after 4 s, errors stay until closed; screen readers hear a
 lost connection and every message.
 
-The panel opens with the view you used last, and the first time with **Devices**. A link like
+The panel opens with the view you used last, and the first time with **Devices**. View and Installation tab are
+in the address (`?view=installation&tab=links`), so the browser's Back button, a reload and a bookmark come back to them. A link like
 `/enocean-eltako?view=devices&sender=05-10-A2-B3` (optionally `&gateway=<entry ID>`) opens a
 view with that filter, for example from a dashboard.
 

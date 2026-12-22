@@ -124,6 +124,8 @@ const STYLE = `
     grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
   main > section { min-width: 0; }
   h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 500; }
+  .firststeps { text-align: left; max-width: 420px; margin: 4px auto 8px; padding-left: 22px; display: grid; gap: 10px; }
+  .firststeps b { display: block; font-weight: 500; color: var(--text); }
   .mono { font-family: var(--code-font-family, ui-monospace, monospace); }
 
   /* gateway summary: status first, technical information under Details */
@@ -210,10 +212,17 @@ const STYLE = `
   .menu[hidden] { display: none; }
   /* clearing the list lives in the more menu; its export item repeats the icon only where the icon is hidden */
   #clear, .menu .dup { display: none; }
+  .panel[data-view="telegrams"] #refresh, .panel[data-view="telegrams"] #export, .panel[data-view="telegrams"] #clear { display: none; }
+  .panel[data-view="telegrams"] .menu .dup { display: flex; }
+  @media (min-width: 761px) {
+    .panel[data-view="telegrams"] #pause, .panel[data-view="telegrams"] #send { width: auto; display: inline-flex; gap: 8px; align-items: center; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line); }
+    .panel[data-view="telegrams"] .icon-btn .lbl { display: inline; font-weight: 500; }
+    .panel[data-view="telegrams"] #pause[hidden] { display: none; }
+  }
   .look-menu { min-width: 260px; padding: 8px 0; gap: 4px; }
   .lookgroup { display: grid; padding: 4px 0; }
   .lookgroup + .lookgroup { border-top: 1px solid var(--line-2); }
-  .lookhead { padding: 4px 16px; font-size: calc(11px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .lookhead { padding: 4px 16px; font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .look-menu button { min-height: 38px; font-size: calc(14px * var(--fs)); }
   .look-menu button[aria-checked="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
   .look-menu .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 1px solid var(--line); }
@@ -283,12 +292,12 @@ const STYLE = `
   .chip.on { border-color: var(--accent); }
   #filterBtn[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-hover); }
   .chip .count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-    font-size: calc(11px * var(--fs)); font-weight: 500; background: var(--accent); color: var(--on-accent); }
+    font-size: calc(12px * var(--fs)); font-weight: 500; background: var(--accent); color: var(--on-accent); }
   .chip .count[hidden] { display: none; }
   .filtermenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: end; gap: 10px 16px;
     padding: 12px 16px 14px; border-bottom: 1px solid var(--line); background: var(--soft); }
   .filtermenu[hidden] { display: none; }
-  .filtermenu .field { display: grid; gap: 4px; font-size: calc(11px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; min-width: 0; }
+  .filtermenu .field { display: grid; gap: 4px; font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; min-width: 0; }
   .filtermenu .field[hidden] { display: none; }
   .filtermenu .field .select { max-width: none; width: 100%; text-transform: none; letter-spacing: 0; }
   .filtermenu .opt { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: calc(13px * var(--fs)); cursor: pointer; }
@@ -310,7 +319,11 @@ const STYLE = `
   .select[hidden] { display: none; }
   .telegrams { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: calc(13px * var(--fs)); }
   .telegrams col.c-time { width: 128px; } /* room for "10:04:40 PM" */
-  .telegrams col.c-dir { width: 48px; }
+  .telegrams col.c-dir { width: 104px; }
+  .dirw { font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .dirw.tx { color: var(--accent); }
+  td.dirc .dir { display: none; }
+  .icon-btn .lbl { display: none; }
   .telegrams col.c-who { width: 30%; }
   .telegrams col.c-type { width: 76px; }
   .telegrams col.c-signal { width: 92px; }
@@ -319,7 +332,7 @@ const STYLE = `
   .telegrams th { position: sticky; top: calc(var(--head-h, 0px) + var(--bar-height, 0px)); z-index: 1; padding: 0; text-align: left;
     background: var(--soft); border-bottom: 1px solid var(--line); }
   .telegrams th > button, .telegrams th > span { display: flex; align-items: center; gap: 2px; width: 100%; height: 38px;
-    padding: 0 8px; font-size: calc(11px * var(--fs)); font-weight: 500; color: var(--muted); text-align: left; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
+    padding: 0 8px; font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); text-align: left; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
   .telegrams th:first-child > * { padding-left: 16px; }
   .telegrams th > button:hover, .telegrams th[aria-sort] > button { color: var(--text); }
   .telegrams th .sort { width: 16px; height: 16px; opacity: 0; transition: transform .15s, opacity .15s; }
@@ -375,7 +388,7 @@ const STYLE = `
   .details { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
   .details div { min-width: 0; }
   .details .hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline; align-self: start; background: var(--soft); border-radius: 8px; padding: 10px 12px; }
-  .details .hero .l { font-size: calc(11px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .details .hero .l { font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .details .hero .v { font-size: calc(16px * var(--fs)); letter-spacing: .06em; overflow-wrap: anywhere; }
   .details .hero .v.prev { color: var(--muted); }
   .details .hero .hint { grid-column: 1 / -1; font-size: calc(12px * var(--fs)); color: var(--muted); }
@@ -386,7 +399,7 @@ const STYLE = `
   .details .acts .icon-btn.add { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .details .acts .icon-btn.add:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
   .details .meta { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
-  .details dt { font-size: calc(11px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .details dt { font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .details dd { margin: 2px 0 0; font-size: calc(14px * var(--fs)); overflow-wrap: anywhere; }
   .details .wide { grid-column: 1 / -1; }
   .chg { background: color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 3px; padding: 0 2px; }
@@ -407,7 +420,7 @@ const STYLE = `
   .sendform .picks label > span { display: grid; }
   .sendform .steps { margin: 0 0 8px; padding-left: 22px; font-size: calc(13px * var(--fs)); display: grid; gap: 4px; }
   .sendform .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 12px; }
-  .sendform label { display: grid; gap: 4px; font-size: calc(11px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; min-width: 0; }
+  .sendform label { display: grid; gap: 4px; font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; min-width: 0; }
   .sendform .text { height: 38px; border-radius: 10px; border: 1px solid var(--input-line); background: var(--surface); color: var(--text);
     padding: 0 10px; font: calc(13px * var(--fs)) ui-monospace, monospace; text-transform: none; min-width: 0; }
   .sendform label.check { display: flex; align-items: center; gap: 8px; align-self: end; height: 38px; text-transform: none; letter-spacing: 0; font-size: calc(13px * var(--fs)); color: var(--text); }
@@ -487,7 +500,7 @@ const STYLE = `
   .devices { display: grid; grid-template-columns: 28px minmax(220px, 1.8fr) minmax(130px, 1fr) minmax(0, 1.5fr) minmax(150px, auto) minmax(96px, auto); column-gap: 16px; }
   .devices > .empty { grid-column: 1 / -1; }
   .devices .dev-head, .devices .dev { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: 4px 16px; align-items: center; padding: 12px 16px; }
-  .devices .dev-head { padding-top: 8px; padding-bottom: 8px; font-size: calc(11px * var(--fs)); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
+  .devices .dev-head { padding-top: 8px; padding-bottom: 8px; font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
     background: var(--soft); border-top: 1px solid var(--line); }
   .devices .dev-head button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border-radius: 4px; }
   .devices .dev-head button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -704,7 +717,10 @@ const STYLE = `
     tr.row:hover, tr.row.open { background: color-mix(in srgb, var(--soft) 60%, transparent); }
     tr.row.fresh { animation: fresh 1.2s ease-out; }
     tr.row > td.time { grid-area: time; font-size: calc(12px * var(--fs)); text-align: right; }
+    main a[href], .namelink { display: inline-block; min-height: 32px; padding-block: 7px; box-sizing: border-box; }
     tr.row > td.dirc { grid-area: dir; align-self: start; }
+    td.dirc .dir { display: grid; }
+    td.dirc .dirw { display: none; }
     tr.row > td.who { grid-area: who; }
     tr.row > td.content { grid-area: values; }
     tr.row > td.sig { grid-area: signal; align-self: center; }
@@ -745,7 +761,7 @@ const STYLE = `
     #view, #view.fade-start, #view.fade-end { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0); gap: 0;
       flex-basis: auto; overflow: visible; mask-image: none; background: var(--surface); border-top: 1px solid var(--line); }
     #view button { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 2px; border-radius: 0;
-      font-size: calc(11px * var(--fs)); background: none; }
+      font-size: calc(12px * var(--fs)); background: none; }
     #view button[aria-selected="true"] { background: none; }
     #view button svg { display: block; width: 22px; height: 22px; padding: 3px 14px; box-sizing: content-box; border-radius: 14px; transition: background .15s; }
     #view button[aria-selected="true"] svg { background: var(--accent-soft); }
@@ -942,6 +958,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._onLocation = () => {
       if (this._restored) this._applyUrl();
     };
+    // Back and Forward of the browser: the address says what to show
     // a click anywhere outside the "more" menu closes it
     this._onPointer = (e) => {
       const look = this.shadowRoot.querySelector(".look");
@@ -1160,6 +1177,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     document.addEventListener("visibilitychange", this._onVisible);
     document.addEventListener("pointerdown", this._onPointer);
     window.addEventListener("location-changed", this._onLocation);
+    window.addEventListener("popstate", this._onLocation);
     if (this._hass) this._watchConnection();
     if (this._hass && !this._unsub) this._subscribe();
   }
@@ -1170,6 +1188,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     document.removeEventListener("visibilitychange", this._onVisible);
     document.removeEventListener("pointerdown", this._onPointer);
     window.removeEventListener("location-changed", this._onLocation);
+    window.removeEventListener("popstate", this._onLocation);
     this._keepForNext();
     clearInterval(this._timer);
     this._timer = null;
@@ -1218,7 +1237,7 @@ class EnOceanEltakoPanel extends HTMLElement {
             <span class="spacer"></span>
             <button class="icon-btn" id="refresh" title="${esc(t.refresh)}" aria-label="${esc(t.refresh)}">${svg(ICON.refresh)}</button>
             <button class="icon-btn list-only" id="pause"></button>
-            <button class="icon-btn tg-only" id="send" title="${esc(t.send)}" aria-label="${esc(t.send)}" aria-expanded="false">${svg(ICON.send)}</button>
+            <button class="icon-btn tg-only" id="send" title="${esc(t.send)}" aria-label="${esc(t.send)}" aria-expanded="false">${svg(ICON.send)}<span class="lbl">${esc(t.send)}</span></button>
             <button class="icon-btn list-only d-only" id="export" title="${esc(t.export)}" aria-label="${esc(t.export)}">${svg(ICON.download)}</button>
             <button class="icon-btn tg-only d-only" id="clear" title="${esc(t.clear)}" aria-label="${esc(t.clear)}">${svg(ICON.clear)}</button>
             <span class="more m-only list-only">
@@ -1824,6 +1843,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     if (this._unsub !== unsub) return; // removed from the page (or subscribed anew) meanwhile
     if (!this._restored) {
       this._restored = true;
+      this._path = location.pathname;
       const takeover = this.shadowRoot.querySelector('#view button[data-view="takeover"]');
       this._applyUrl() || this._setView(this._savedView === "takeover" && takeover?.hidden ? "telegrams" : this._savedView);
     }
@@ -1999,10 +2019,13 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._offset = 0;
     this._release(); // an open telegram holds only the telegram list
     const $ = (id) => this.shadowRoot.getElementById(id);
+    const takeoverTab = this.shadowRoot.querySelector('#view button[data-view="takeover"]');
+    if (takeoverTab && this._tk) takeoverTab.hidden = !(this._tk.available || view === "takeover");
     $("panel").dataset.view = view;
     this._setManage();
     // the gateway cards filter the telegrams; Sender IDs and Takeover pick their gateway themselves
     $("gatewaySection").hidden = view === "takeover" || view === "installation";
+    this._setEmptyPanel();
     this._renderMini();
     // export saves what the view shows: telegrams, or the sender list
     const exportLabel = view === "devices" ? this._t.exportDevices : this._t.export;
@@ -2032,6 +2055,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._fadeTabs();
     this._render();
     this._saveView();
+    this._syncUrl();
   }
 
   _fadeTabs() {
@@ -2063,17 +2087,42 @@ class EnOceanEltakoPanel extends HTMLElement {
 
   _applyUrl() {
     // a link into the panel: /enocean-eltako?view=devices&sender=05-10-A2-B3&gateway=<entry id>
-    // sets view and filters once; the query then leaves the address so a reload keeps the view
+    // (and &tab=links in the Installation). View and tab stay in the address, so Back, a reload and
+    // a bookmark come back to them; the filters are applied once and leave it.
     const params = new URLSearchParams(location.search);
-    if (!location.pathname.endsWith("/enocean-eltako") || !["view", "sender", "gateway"].some((k) => params.has(k))) return false;
+    if (location.pathname !== this._path || !["view", "sender", "gateway"].some((k) => params.has(k))) return false;
+    this._replacing = true;
     const gateway = params.get("gateway");
     if (gateway && this._gateways.some((g) => g.entry_id === gateway)) this._set("gateway", gateway);
     if (params.has("sender")) this._setText(params.get("sender"));
-    const view = params.get("view");
-    const takeover = this.shadowRoot.querySelector('#view button[data-view="takeover"]');
-    this._setView(VIEWS.includes(view) && !(view === "takeover" && takeover?.hidden) ? view : params.has("sender") ? "telegrams" : this._view);
-    history.replaceState(history.state, "", location.pathname);
+    let view = params.get("view");
+    if (!VIEWS.includes(view) || (view === "takeover" && !this._tk.available && !this._tk.reports)) view = params.has("sender") ? "telegrams" : this._view;
+    const tab = params.get("tab");
+    if (view === "installation" && this._in && ["cabinets", "devices", "senders", "links", "gwsenders", "log"].includes(tab) && (tab !== this._instCurrentTab() || !this._in.view)) this._instSetTab(tab);
+    this._setView(view);
+    this._replacing = false;
+    this._syncUrl();
     return true;
+  }
+
+  _syncUrl() {
+    // a change of view or tab is a step Back can undo; everything else only corrects the address
+    if (!this._restored || location.pathname !== this._path) return;
+    const url = new URL(location.href);
+    const params = url.searchParams;
+    const had = { view: params.get("view"), tab: params.get("tab"), extra: params.has("sender") || params.has("gateway") };
+    const view = this._view;
+    // the Installation knows its tab once it has been looked at
+    const tab = view === "installation" && this._in && (this._in.view || this._in.tab !== "devices") ? this._instCurrentTab() : null;
+    if (had.view === view && (view !== "installation" || !tab || had.tab === tab) && !had.extra && (view === "installation" || !had.tab)) return;
+    if (this._replacing && had.extra) return; // the link is still being applied
+    params.delete("sender");
+    params.delete("gateway");
+    params.set("view", view);
+    if (tab) params.set("tab", tab);
+    else params.delete("tab");
+    const step = !this._replacing && had.view && (had.view !== view || (had.tab && tab && had.tab !== tab));
+    history[step ? "pushState" : "replaceState"](step ? null : history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }
 
   _setText(value) {
@@ -2243,7 +2292,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     // brings every sender of the chip shown (and the gateway chosen) back from parked
     const kind = this._filter.devStatus;
     const items = this._deviceItems().filter((d) => d.unknown && d.parked === kind && (!this._filter.gateway || d.gateway === this._filter.gateway));
-    if (!items.length || !window.confirm(this._t.restoreAllConfirm(items.length))) return;
+    if (!items.length || !(await this._bvAsk({ title: this._t.restoreAll, text: this._t.restoreAllConfirm(items.length), ok: this._t.restoreAll, cancel: this._t.cancel }))) return;
     const byGateway = new Map();
     for (const d of items) byGateway.set(d.gateway, [...(byGateway.get(d.gateway) || []), d.id]);
     for (const [gateway, senders] of byGateway) await this._park(gateway, senders, null);
@@ -2271,7 +2320,8 @@ class EnOceanEltakoPanel extends HTMLElement {
       this._notice(this._t.forgetNone);
       return;
     }
-    if (!window.confirm(days ? this._t.forgetOlderConfirm(open.length, days) : this._t.forgetUnknownConfirm)) return;
+    const question = days ? this._t.forgetOlderConfirm(open.length, days) : this._t.forgetUnknownConfirm;
+    if (!(await this._bvAsk({ title: this._t.forgetDaysMenu, text: question, ok: this._t.forgetOk, cancel: this._t.cancel }))) return;
     this._notice("");
     try {
       for (const g of gateways) await this._hass.callWS({ type: "enocean_eltako/forget_unknown", entry_id: g.entry_id, ...(days ? { days } : {}) });
@@ -2704,17 +2754,6 @@ class EnOceanEltakoPanel extends HTMLElement {
     return this._timeFormat(withDate, ms).format(date);
   }
 
-  _clock(date) {
-    // the list's time: milliseconds small, where the locale puts them ("1:02:03.456 PM")
-    const parts = this._timeFormat(false, true).formatToParts(date);
-    return parts
-      .map((p, i) => {
-        if (p.type === "fractionalSecond") return `<small>${esc(parts[i - 1]?.type === "literal" ? parts[i - 1].value : "")}${esc(p.value)}</small>`;
-        if (p.type === "literal" && parts[i + 1]?.type === "fractionalSecond") return "";
-        return esc(p.value);
-      })
-      .join("");
-  }
 
   _now() {
     // now on the server's clock (milliseconds), see _refreshStatus
@@ -2802,7 +2841,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     const range = this._gateways.find((x) => x.entry_id === gateway)?.bus_ranges?.find((r) => r.bus === busId);
     if (!range) return;
     const ids = this._deviceItems().filter((d) => d.unknown && !d.parked && d.gateway === gateway && d.bus?.bus === busId).map((d) => d.id);
-    if (!ids.length || !window.confirm(t.busPark.confirm(ids.length, range.name || range.base, range.first, range.last))) return;
+    if (!ids.length || !(await this._bvAsk({ title: t.busPark.title, text: t.busPark.confirm(ids.length, range.name || range.base, range.first, range.last), ok: t.busPark.ok, cancel: t.cancel }))) return;
     await this._park(gateway, ids, "unused");
   }
 
@@ -2954,7 +2993,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     live.querySelector("span").textContent = { live: t.live, paused: t.paused(this._missed), connecting: t.connecting, offline: t.offline }[state];
     const pause = this.shadowRoot.getElementById("pause");
     const label = `${this._paused ? t.resume : t.pause} (P)`;
-    pause.innerHTML = svg(this._paused ? ICON.play : ICON.pause);
+    pause.innerHTML = `${svg(this._paused ? ICON.play : ICON.pause)}<span class="lbl">${esc(this._paused ? t.resume : t.pause)}</span>`;
     pause.title = label;
     pause.setAttribute("aria-label", label);
     pause.classList.toggle("on", this._paused);
@@ -3106,6 +3145,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     const t = this._t;
     const cards = this.shadowRoot.getElementById("cards");
     if (!cards || this._hold("cards", cards, background)) return;
+    this._setEmptyPanel();
     if (!this._gateways.length) {
       this._replace(cards, `<div class="panel">${this._noGateway()}</div>`);
       return;
@@ -3260,7 +3300,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     const key = rowKey(r);
     const expanded = this._expanded.has(key);
     const time = new Date(r.time);
-    const clock = this._clock(time);
+    const clock = esc(this._time(time));
     const unknown = !r.device && r.dir === "rx";
     const hidden = unknown && this._isHidden(r.gateway, r.sender);
     // a telegram we sent is addressed to the device, it did not come from it
@@ -3277,7 +3317,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     const maybe = r.fits ? maybeTag(t, r.fits, t.fits, t.fitsHint) : maybeTag(t, r.candidates);
     const type = RORG[r.rorg] || r.rorg;
     // on phones type and gateway have no column of their own
-    const line2 = [`${sent ? `${esc(t.sentFrom)} ` : ""}<span class="mono">${esc(r.sender)}</span>`, r.profile ? esc(this._profile(r.profile)) : "", r.eep ? esc(r.eep) : "", r.eep?.endsWith(":eltako") && r.model ? esc(r.model) : ""].filter(Boolean).join(" · ") +
+    // profile, model and milliseconds are in the opened row; a command we sent names the sender used
+    const line2 = [`${sent ? `${esc(t.sentFrom)} ` : ""}<span class="mono">${esc(r.sender)}</span>`, sent && r.profile ? esc(this._profile(r.profile)) : ""].filter(Boolean).join(" · ") +
       `<span class="m-only"> · ${esc(type)}${this._multi ? ` · ${esc(r.gateway_name)}` : ""}</span>`;
     const fields = r.fields || (r.values ? Object.entries(r.values).map(([label, value]) => ({ label, value })) : null);
     const values = fields && fields.length
@@ -3329,7 +3370,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     const classes = ["row", r.dir === "tx" ? "tx" : "", unanswered ? "noans" : "", r.duplicate ? "dup" : "", expanded ? "open" : "", this._fresh.has(key) ? "fresh" : ""].filter(Boolean).join(" ");
     return `<tr class="${classes}" data-key="${esc(key)}">
       <td class="time">${clock}</td>
-      <td class="dirc"><span class="dir ${r.dir === "rx" ? "rx" : "tx"}" role="img" title="${esc(r.dir === "rx" ? t.rx : t.tx)}" aria-label="${esc(r.dir === "rx" ? t.rx : t.tx)}">${svg(r.dir === "rx" ? ICON.rx : ICON.tx)}</span></td>
+      <td class="dirc"><span class="dir ${r.dir === "rx" ? "rx" : "tx"}" role="img" title="${esc(r.dir === "rx" ? t.rx : t.tx)}" aria-label="${esc(r.dir === "rx" ? t.rx : t.tx)}">${svg(r.dir === "rx" ? ICON.rx : ICON.tx)}</span><span class="dirw ${r.dir === "rx" ? "rx" : "tx"}" aria-hidden="true">${esc((r.dir === "rx" ? t.rx : t.tx).toLowerCase())}</span></td>
       <td class="who" title="${esc([r.device, r.sender, r.gateway_name].filter(Boolean).join(" · "))}"><div class="line1">${name}${tags}</div><div class="line2">${line2}</div></td>
       <td class="type"><span class="rorg mono" title="${esc(r.rorg)}">${esc(type)}</span></td>
       <td class="content"><div class="values">${extra}${values}${maybe}</div></td>
@@ -3989,8 +4030,16 @@ class EnOceanEltakoPanel extends HTMLElement {
     return `<div class="empty${small ? " small" : ""}"><span class="ico">${svg(icon)}</span><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ""}${action}</div>`;
   }
 
+  _setEmptyPanel() {
+    // without a gateway there is nothing to list: the card with the first steps stands alone
+    const panel = this.shadowRoot.getElementById("panel");
+    if (panel) panel.hidden = !this._gateways.length && (this._view === "devices" || this._view === "telegrams");
+  }
+
   _noGateway() {
-    return this._emptyState(ICON.plus, this._t.noGateways, this._t.noGatewaysText, `<button class="chip primary" data-open-integration>${esc(this._t.openIntegration)}</button>`);
+    const t = this._t;
+    const steps = `<ol class="firststeps">${t.gatewaySteps.map(([title, text]) => `<li><b>${esc(title)}</b><span>${esc(text)}</span></li>`).join("")}</ol>`;
+    return this._emptyState(ICON.plus, t.noGateways, t.noGatewaysText, `${steps}<button class="chip primary" data-open-integration>${esc(t.addGateway)}</button>`);
   }
 
   _sparkline(dbm) {

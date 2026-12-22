@@ -25,7 +25,7 @@ Home Assistant ein. Alles wird über die Oberfläche eingerichtet, es gibt kein 
 
 - **Ein Eintrag pro Gateway, ein Untereintrag pro Gerät.** Löscht du ein Gateway, gehen seine
   Geräte mit. Um nur die Verbindungsart zu ändern, nimm **Neu konfigurieren**: Eintrag, Geräte und
-  Bus bleiben. Ein gelöschtes und mit gleicher Base-ID und gleichem Typ neu angelegtes Gateway
+  Bus bleiben. Ein gelöschtes und mit gleicher Basis-ID und gleichem Typ neu angelegtes Gateway
   bekommt seinen Bus zurück.
 - **Mehrere Sender je Aktor sind der Normalfall.** Ein Aktorkanal kann von einem
   Controller-Sender, einem Richtungstaster-Sender und weiteren parallel gesteuert werden; jeder
@@ -70,7 +70,7 @@ starten.
 Unter **Einstellungen → Geräte & Dienste → EnOcean Eltako** jeden Gateway-Eintrag löschen
 (seine Geräte gehen mit, Sender-IDs werden frei). Danach die Integration in HACS entfernen oder
 `/config/custom_components/enocean_eltako` löschen und Home Assistant neu starten. Aktoren
-behalten die gelernten Sender-IDs; am Aktor ablernen, wenn ein neuer Regler sie nutzen soll.
+behalten die gelernten Sender-IDs; am Aktor auslernen, wenn ein neuer Regler sie nutzen soll.
 
 ### Parallel zur alten Integration `eltako`
 
@@ -84,7 +84,7 @@ verschwindet, sobald der alte Eintrag aus ist.
 ## Gateway einrichten
 
 Die Integration pro Gateway einmal hinzufügen: Gateway-Modell wählen, dann Anbindung und
-Base-ID. Welche Gateways unterstützt sind und wie sie angebunden werden, steht in
+Basis-ID. Welche Gateways unterstützt sind und wie sie angebunden werden, steht in
 [devices.de.md](devices.de.md).
 
 - **USB-Gateways** werden mit der Port-Auswahl von Home Assistant gewählt. Der Port wird am
@@ -95,7 +95,7 @@ Base-ID. Welche Gateways unterstützt sind und wie sie angebunden werden, steht 
 - **FGW14-USB** (Eltako-Bus der Baureihe 14): siehe [Eltako-Bus mit dem FGW14-USB](#eltako-bus-mit-dem-fgw14-usb).
   Der FAM14 ist der Bus-Master und hat einen eigenen Mini-USB-Port, über den auch das PCT14
   arbeitet. Für den Betrieb braucht er keinen Gateway-Eintrag; du kannst ihn an diesem Port aber
-  als Gateway **Eltako FAM14** anlegen (die Base-ID trägst du von Hand ein). Gateways am selben
+  als Gateway **Eltako FAM14** anlegen (die Basis-ID trägst du von Hand ein). Gateways am selben
   Bus bilden eine Bus-Gruppe mit Failover. Neben einem anderen Bus-Gateway wird der FAM14 nur bei
   Bedarf verbunden und 5 Minuten nach dem letzten Senden wieder freigegeben. Den Port kann immer
   nur ein Programm nutzen: Deaktiviere den Eintrag, bevor du das PCT14 benutzt und er verbunden
@@ -107,12 +107,12 @@ Base-ID. Welche Gateways unterstützt sind und wie sie angebunden werden, steht 
   Eintrags passend. Haupt- und Ersatz-Gateway des Proxys tauschst du in der App, hier ist dafür
   nichts zu ändern. Ein defektes Gateway oder ein FAM-USB lässt sich durch ein anderes Modell
   ersetzen, z. B. ein Netzwerk-Gateway; Geräte, Sender-IDs und das Einlernen der Aktoren
-  bleiben. Das gelingt nur, wenn das neue Gateway dieselbe Base-ID meldet; bei einer anderen
+  bleiben. Das gelingt nur, wenn das neue Gateway dieselbe Basis-ID meldet; bei einer anderen
   wird der Wechsel abgelehnt (die Aktoren kennen nur die alten Sender-IDs). Bus-Gateways
   (FGW14-USB, FAM14) tauschen nur untereinander.
-- **Zwei Gateways mit derselben Base-ID** (z. B. zwei Funkgateways einer Anlage): Das zweite
+- **Zwei Gateways mit derselben Basis-ID** (z. B. zwei Funkgateways einer Anlage): Das zweite
   wird nach einer Rückfrage als `<Basis-ID>#2` angelegt. Sender-IDs werden über beide hinweg nie
-  doppelt vergeben. Ein gefundenes Gateway mit bekannter Base-ID gilt nur dann als umgezogen,
+  doppelt vergeben. Ein gefundenes Gateway mit bekannter Basis-ID gilt nur dann als umgezogen,
   wenn das bekannte nicht verbunden ist; sonst wird es als weiteres Gateway angeboten.
 
 ### Eltako-Bus mit dem FGW14-USB
@@ -122,7 +122,7 @@ und verbindet ihn per USB (oder ser2net) mit Home Assistant. Du legst **ein** Ga
 FGW14-USB. Aktoren am Bus (FSR14, FUD14, ...) sind Geräte dieses Gateways.
 
 - **Sender-IDs** von Geräten an einem Bus-Gateway kommen aus dem Bus-Pool
-  **00-00-B0-00 ... 00-00-B0-7F**, nicht aus Base-ID + 1...127. Der Pool gehört der Bus-Gruppe.
+  **00-00-B0-00 ... 00-00-B0-7F**, nicht aus Basis-ID + 1...127. Der Pool gehört der Bus-Gruppe.
   Die ID trägst du mit dem PCT14 in den Aktor ein (oder lernst sie ein, siehe
   [teach_in.de.md](teach_in.de.md)).
 - **Bestätigungen:** Ein Aktor antwortet nur dann mit einer Bestätigung, wenn er eine
@@ -133,7 +133,7 @@ FGW14-USB. Aktoren am Bus (FSR14, FUD14, ...) sind Geräte dieses Gateways.
 
 #### Den Bus über den FAM14 lesen
 
-Experimentell, nicht mit einem FAM14 geprüft. Home Assistant fragt den FAM14 nach seiner Base-ID
+Experimentell, nicht mit einem FAM14 geprüft. Home Assistant fragt den FAM14 nach seiner Basis-ID
 und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 
 1. Den Mini-USB-Port des FAM14 mit Home Assistant verbinden und das Gateway **Eltako FAM14**
@@ -158,7 +158,7 @@ der Sender. Danach zeigt die Liste **Geräte am Bus** sie mit an:
 - **Alle Sender ansehen →** führt in den Reiter **Taster & Sender**, wo jeder Sender einmal mit
   allem steht, was er schaltet.
 
-Über der Liste steht das Ergebnis mit den nächsten Schritten: Base-ID übernehmen, **Dokumentieren**
+Über der Liste steht das Ergebnis mit den nächsten Schritten: Basis-ID übernehmen, **Dokumentieren**
 und, wo der Sender von Home Assistant nicht gefunden wurde, ein Knopf zum Gerät, wo du **Einlernen** wählst.
 Noch werden nicht alle Speicherstellen erkannt: Reagiert das Gerät auf Home Assistant, ist es eingelernt.
 
@@ -178,8 +178,8 @@ Die Geräteliste bleibt auch erhalten, wenn du beim Lesen der Sender abbrichst.
 Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück, bis das Lesen beendet ist: seine Bus-Gruppe, die Gateways, die als Zugang zum Bus dokumentiert sind oder ein Gerät mit einer ID dieses Busses haben, und Funk-Gateways, die bei keinem Bus eingetragen sind. Gateways anderer Busse senden weiter. Geschrieben wird nichts. Ein
 Abbruch gibt den Bus frei. Reißt die Verbindung zum FAM14 dabei ab, wird die Freigabe bei der
 nächsten Verbindung nachgeholt; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt auch
-nach einem Neustart erhalten; Base-ID und fehlende Geräte kommen nur auf deinen Klick in die
-Dokumentation. Ein Gerät in Home Assistant, dessen ID die Base-ID des FAM14 plus Adresse ist, steht
+nach einem Neustart erhalten; Basis-ID und fehlende Geräte kommen nur auf deinen Klick in die
+Dokumentation. Ein Gerät in Home Assistant, dessen ID die Basis-ID des FAM14 plus Adresse ist, steht
 in der Zeile dieser Adresse. **Alle dokumentieren** legt an, was noch nicht dokumentiert ist, mit
 Typ, Adresse und diesen Geräten; ein ohne Adresse dokumentiertes Gerät bekommt sie. Nichts
 Notiertes wird entfernt oder überschrieben; wo etwas verloren ginge, wird das Gerät mit Grund
@@ -191,7 +191,7 @@ Eltako veröffentlicht dieses Protokoll nicht; die verwendeten Fakten stammen au
 
 Inbetriebnahme, in dieser Reihenfolge:
 
-1. FGW14-USB an Bus und Rechner anschließen. Gateway anlegen; die gemeldete Base-ID wird
+1. FGW14-USB an Bus und Rechner anschließen. Gateway anlegen; die gemeldete Basis-ID wird
    angezeigt, prüfe, ob sie zu deiner Anlage passt.
 2. In der Telegrammansicht **nur zuhören**: Telegramme von Bus-Geräten müssen erscheinen.
    Noch keine Geräte anlegen.
@@ -208,7 +208,7 @@ Inbetriebnahme, in dieser Reihenfolge:
 
 Ein Gerät kommt unter dem Gateway mit **Gerät hinzufügen** dazu, auf einem von sechs Wegen:
 
-- **Gerät anlernen** (empfohlen): eine Taste am Gerät drücken oder den Aktor vor Ort
+- **Gerät erkennen** (empfohlen): eine Taste am Gerät drücken oder den Aktor vor Ort
   schalten; die Geräteart wird aus dem Telegramm vorgeschlagen.
 - **Eltako-Gerät** oder **EnOcean-Gerät anderer Hersteller**: Kategorie und Geräteart aus
   dem Katalog wählen.
@@ -405,8 +405,9 @@ Die Definitionen stehen sofort unter **Gerät hinzufügen → Eigene Definition*
 ## Das Panel EnOcean
 
 Das Seitenleisten-Panel **EnOcean** (nur für Administratoren) hat die Ansichten **Telegramme**,
-**Geräte**, **Anlage** und, solange etwas zu übernehmen ist oder ein Bericht zu lesen, **Übernahme** (Tabs; die
-Pfeiltasten wechseln zwischen ihnen). Über Telegramme und Geräte steht eine kompakte
+**Geräte**, **Anlage** und, solange etwas zu übernehmen ist, **Übernahme** (Tabs; die
+Pfeiltasten wechseln zwischen ihnen; verbliebene Berichte öffnet das **⋮**-Menü der Geräte). Ohne Gateway zeigt das
+Panel eine Karte mit den ersten drei Schritten und **Gateway hinzufügen**. Über Telegramme und Geräte steht eine kompakte
 Zusammenfassung je Gateway: Verbindung, Telegramme pro Minute, letztes Telegramm, Geräte
 und freie Sender-IDs. Bei mehreren Gateways filtert **Telegramme** auf das jeweilige Gateway. **Details** zeigt
 Anschluss, Sendewarteschlange und unbestätigte Befehle. Bei einem Gateway über den Device Proxy
@@ -418,7 +419,7 @@ darauf führt zurück zu den Karten.
 ### Telegrammliste
 
 Jedes empfangene und gesendete Telegramm erscheint live in einer Tabelle, das neueste oben,
-50 je Seite: Zeit, Richtung, Gerätename (oder „Unbekannter Sender“) mit Sender-ID,
+50 je Seite: Zeit, Richtung (empfangen oder gesendet), Gerätename (oder „Unbekannter Sender“) mit Sender-ID,
 Telegrammtyp, die entschlüsselten Werte mit Namen und Einheit wie bei den Entitäten („Leistung
 15 W“), die Signalstärke und bei mehreren Gateways das Gateway.
 
@@ -428,7 +429,7 @@ Telegrammtyp, die entschlüsselten Werte mit Namen und Einheit wie bei den Entit
   Telegramme die Zeilen nicht: Die Seite bleibt, ein Knopf springt zu den neuen.
 - Gesendete Telegramme nennen Gerät und Sender-Profil; beim Lerntelegramm eines unbekannten
   Senders steht die EEP dabei.
-- Ein Klick auf ein Telegramm zeigt Rohdaten, Status, Ziel und Signal in dBm oder filtert auf
+- Ein Klick auf ein Telegramm zeigt Rohdaten, Profil, Gerätetyp, Zeit mit Millisekunden, Status, Ziel und Signal in dBm oder filtert auf
   diesen Sender. **Gerät öffnen** führt zur Geräteseite in Home Assistant. Bei unbekannten
   Sendern öffnet dort **Gerät hinzufügen** die Integrationsseite, wo sie unter **Gerät
   hinzufügen → Entdeckte Geräte** warten; ein Sender, den du in der Discovery ausgeblendet hast,
@@ -457,8 +458,9 @@ Gateway, ein Telegrammtyp (RPS, 1BS, 4BS, VLD …) oder Wiederholungen.
 Gesetzte Filter stehen als Chips über der Liste, ihr Kreuz hebt sie einzeln auf, **Filter
 zurücksetzen** alle. Das Panel
 merkt sich die Filter im Browser. Anhalten (Taste `P`) sammelt weiter (bis zu 1.000) und zeigt,
-wie viele Telegramme eingetroffen sind; Exportieren speichert alle Telegramme, die zum Filter
-passen (alle Seiten), als JSON-Zeilen; **Anzeige leeren** steht im Menü **⋮** (auf dem Handy auch Exportieren). Der Chip **Nur unbekannte Sender** zeigt, wie viele unbekannte Sender der Puffer enthält. Das Kennzeichen neben dem Titel zeigt **Live**,
+wie viele Telegramme eingetroffen sind; **Aktualisieren**, der Export (alle Telegramme, die zum Filter
+passen, alle Seiten, als JSON-Zeilen) und **Anzeige leeren** stehen im Menü **⋮**; **Anhalten** und
+**Telegramm senden** sind Knöpfe, ab Tablet-Breite beschriftet. Der Chip **Nur unbekannte Sender** zeigt, wie viele unbekannte Sender der Puffer enthält. Das Kennzeichen neben dem Titel zeigt **Live**,
 **Pausiert**, **Verbinde…** oder **Keine Verbindung** (dann fehlen Telegramme, bis Home Assistant
 wieder erreichbar ist).
 Solange in der Liste Text markiert ist, etwa um eine ID zu kopieren, warten neue Telegramme,
@@ -474,7 +476,9 @@ Server, Zahlenformat); „vor x s“ rechnet mit der Serveruhr, eine falsch gehe
 stört also nicht. Erfolgsmeldungen verschwinden nach 4 s, Fehler bleiben bis zum Schließen;
 Screenreader hören einen Verbindungsverlust und jede Meldung.
 
-Das Panel öffnet mit der zuletzt genutzten Ansicht, beim ersten Mal mit **Geräte**. Ein Link wie
+Das Panel öffnet mit der zuletzt genutzten Ansicht, beim ersten Mal mit **Geräte**. Ansicht und Reiter der
+Anlage stehen in der Adresse (`?view=installation&tab=links`), damit führen **Zurück** im Browser, Neuladen und
+ein Lesezeichen wieder dorthin. Ein Link wie
 `/enocean-eltako?view=devices&sender=05-10-A2-B3` (optional `&gateway=<Entry-ID>`) öffnet eine
 Ansicht mit diesem Filter, etwa von einem Dashboard aus.
 
@@ -502,7 +506,7 @@ in sechs Reitern: **Schränke**, **Geräteliste**, **Taster & Sender**, **Verbin
 aktualisiert, druckt, exportiert und importiert.
 
 Mit dokumentiertem Eltako-Bus und Schränken öffnet die Anlage mit **Schränke**. Über den Schränken
-und der Geräteliste steht der Bus in einer Zeile (Master, Einbauort, Base-ID, Zugang aus Home
+und der Geräteliste steht der Bus in einer Zeile (Master, Einbauort, Basis-ID, Zugang aus Home
 Assistant) mit dem schwerwiegendsten Befund der Prüfungen und **Ansehen**, dazu zwei Menüs:
 **Hinzufügen** (**Bus-Gerät dokumentieren**, **Gerät ohne Bus**, **Schrank anlegen**) und **Bus**
 (**Bus bearbeiten**, **Bus lesen**, **Alle Prüfungen**, **Schaltschrank drucken / PDF**).
@@ -557,7 +561,7 @@ Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **B
   Assistant legt nichts an und lernt nichts ein.
 - **Virtuell** zeigt, was Home Assistant sendet: Pool-Nummer, Sender-ID, die Entitäten, denen ein
   virtuelles Gerät folgt, und die Aktoren, in die es laut Notiz eingelernt ist. Bei einem Gateway
-  mit anderer Base-ID muss jeder dieser Sender neu eingelernt werden.
+  mit anderer Basis-ID muss jeder dieser Sender neu eingelernt werden.
 
 **Taster & Sender** listet jeden Sender aller Gateways und Busse einmal: Taster und andere
 Funksender, Sender am Bus (00-00-…) und die eigenen Sender-IDs von Home Assistant. Jede Zeile hat die
@@ -628,7 +632,7 @@ Zeitraum und Ereignis. Drucken, die Ausgaben als CSV und JSON und der Notizen-Im
 - **JSON** (Version 2: typisierte Felder, Verbindungen und das Protokoll; der Import liest weiter
   Version 1).
 
-Die Checkliste ist für den Wechsel auf ein Funkgateway mit anderer Base-ID: seine Sender-IDs sind
+Die Checkliste ist für den Wechsel auf ein Funkgateway mit anderer Basis-ID: seine Sender-IDs sind
 neu und die Aktoren kennen nur die alten, also muss jeder vergebene Sender neu eingelernt werden.
 Sie listet sie auf, jeden mit seiner Lernposition, falls du eine notiert hast, und verweist auf die
 Tabelle der Lernfunktionen (`docs/teach_in.de.md`), denn die richtige Funktion hängt von Typ und
@@ -650,9 +654,9 @@ seiner Adresse und sind wieder da, wenn du das Gerät neu anlegst; die Gateway-D
 die der gelöschten Geräte zu vergessen.
 
 **Notizen aus JSON importieren** (Reiter Anlage) liest einen Export wieder ein, etwa für ein
-neues Gateway: Gateways werden über die Base-ID zugeordnet, Geräte über die Adresse, und nur was
+neues Gateway: Gateways werden über die Basis-ID zugeordnet, Geräte über die Adresse, und nur was
 noch leer ist, wird gefüllt. Felder, weitere Geräte, eingetragene Verbindungen und Lernpositionen
-kommen mit, die Geräte selbst nie. Hat ein Gateway eine andere Base-ID, bietet das Panel an, das
+kommen mit, die Geräte selbst nie. Hat ein Gateway eine andere Basis-ID, bietet das Panel an, das
 eine Gateway der Datei ohne Treffer in das eine hier eingerichtete Gateway ohne Treffer zu
 importieren.
 **Telegramme** öffnet die Telegramme dieses Geräts, das **+** eines unbekannten Senders fragt, ob du ihn
@@ -708,11 +712,11 @@ als gesendet. In den Details eines gesendeten Telegramms schickt **Nochmal sende
 Der **Sender-ID-Pool** (Anlage → Sender-IDs, über der Tabelle, einklappbar) zeigt, wie voll der Pool
 ist: je Gateway (und je Bus-Gruppe) die Pool-Karte mit jeder ID als kleinem Feld (frei, zugewiesen,
 gesperrt, anderweitig belegt; die Legende darunter nennt die Farben). Der Tooltip nennt ID und
-Gerät, ein Klick springt zur Zeile in der Tabelle darunter. Funkgateways vergeben Base-ID + 1…127.
+Gerät, ein Klick springt zur Zeile in der Tabelle darunter. Funkgateways vergeben Basis-ID + 1…127.
 
 Nach dem Löschen eines Geräts bleibt seine ID **gesperrt**, bis sie aus allen Aktoren abgelernt
 ist. Gesperrte IDs stehen in der Tabelle zuerst, der Reiter zeigt, wie viele warten. **Freigeben …** über der Tabelle
-gibt eine nach einer Rückfrage frei, sobald der Aktor sie verlernt hat (Teach-out). **Alle
+gibt eine nach einer Rückfrage frei, sobald der Aktor sie verlernt hat (Auslernen). **Alle
 freigeben** über der Karte gibt jede gesperrte ID des Pools frei, ebenfalls nach einer Rückfrage.
 Nur tun, wenn jeder Aktor sie verlernt
 hat: Ein neues Gerät mit einer solchen ID würde den alten Aktor sonst mitsteuern.
@@ -766,7 +770,7 @@ Reparaturen weisen darauf hin, wo etwas zu tun ist:
 - ein Gateway bleibt getrennt oder ein Gerät meldet sich nicht mehr
 - eine Verbindung bricht immer wieder ab (3-mal in 10 Minuten), meist weil eine andere
   Integration denselben Port öffnet; geladene Integrationen am selben Port werden genannt
-- ein Gateway meldet eine andere Base-ID als eingerichtet (Gateway oder Funkmodul getauscht):
+- ein Gateway meldet eine andere Basis-ID als eingerichtet (Gateway oder Funkmodul getauscht):
   die Aktoren kennen die alten Sender-IDs, Befehle kämen nicht an
 - Bus-Aktoren bestätigen Befehle im Mittel erst nach mehr als 3 s: der FAM14 gibt
   Bestätigungen nur in Betriebsart 5 mit einer per PCT14 erstellten Geräteliste sofort weiter
@@ -778,7 +782,7 @@ Reparaturen weisen darauf hin, wo etwas zu tun ist:
 ## Übernahme der alten Integration eltako
 
 Die Ansicht **Übernahme** des Panels liest die Geräte der alten Integration `eltako` aus der
-`configuration.yaml` (das Gateway mit derselben Base-ID) und richtet die gewählten mit ihren
+`configuration.yaml` (das Gateway mit derselben Basis-ID) und richtet die gewählten mit ihren
 IDs, Namen und Sender-IDs ein; die Aktoren brauchen kein neues Einlernen. Drei Schritte oben
 zeigen, wo du stehst; die Ansicht öffnet beim ersten Schritt, in dem noch etwas offen ist.
 **Berichte** neben den Schritten hält fest, was jede Übernahme getan hat (siehe unten).
@@ -889,7 +893,7 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 - Die App meldet ihre Gateways an: Jedes erscheint hier als entdeckt (**Device Proxy**);
   Modell wählen, und das Gateway ist mit **Nachlieferung über den Device Proxy** eingerichtet.
   Nennt die App das Modell in ihrer Meldung (`model`, zum Beispiel `fam_usb`), entfällt die
-  Frage; sonst wird es am Namen des Gateways erraten. Die Base-ID wird vom Gateway gelesen;
+  Frage; sonst wird es am Namen des Gateways erraten. Die Basis-ID wird vom Gateway gelesen;
   antwortet es nicht, liefert sie der Status der App.
 - Nach einem Neustart von Home Assistant liefert die App die Telegramme nach, die inzwischen
   ankamen (nur Funktelegramme, standardmäßig höchstens 15 Minuten alt), mit ihrer
@@ -907,14 +911,14 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 - Ihre Oberfläche zeigt jedes Telegramm live, testet das Gateway, sendet einzelne Telegramme,
   nimmt Mitschnitte auf (z. B. PCT14 mit FAM14) und zeigt die Funkbelegung gegenüber dem
   1-%-Limit.
-- Legt die App ein Gateway auf einen anderen Port, findet die Integration es über die Base-ID
+- Legt die App ein Gateway auf einen anderen Port, findet die Integration es über die Basis-ID
   wieder und passt den Eintrag selbst an.
 - Meldet die App ein Gateway unter einer anderen Adresse an (App neu installiert, aus einem
-  anderen Repository), findet die Integration es ebenfalls über die Base-ID: Nur die Adresse
+  anderen Repository), findet die Integration es ebenfalls über die Basis-ID: Nur die Adresse
   ändert sich, Geräte und Entitäten bleiben.
 - Die Gateways sind nur aus Home Assistant und den anderen Apps erreichbar, solange in der App
   keine weiteren Adressen erlaubt sind.
-- Die App kann einem Gateway einen Ersatz geben: ein zweites Gateway mit derselben Base-ID, das
+- Die App kann einem Gateway einen Ersatz geben: ein zweites Gateway mit derselben Basis-ID, das
   einspringt, wenn das erste ausfällt. Die Integration bleibt verbunden und merkt nichts; ihre
   Gateway-Karte zeigt solange gelb „Verbunden über Ersatz …“, und die Details sagen, ob der
   Ersatz bereit ist. Der Sensor Verbindung des Gateways trägt dasselbe als Attribute
@@ -922,7 +926,7 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 
 ## Bekannte Einschränkungen
 
-- **Bus-Speicher:** Aus dem FAM14 werden nur Base-ID, Geräteliste und auf Wunsch die eingelernten Sender gelesen (experimentell).
+- **Bus-Speicher:** Aus dem FAM14 werden nur Basis-ID, Geräteliste und auf Wunsch die eingelernten Sender gelesen (experimentell).
   Geschrieben wird nichts (Aktor-Konfiguration).
 - **Netzwerk-Gateways bedienen eine Verbindung:** Das PioTek MGW-ETH nimmt weitere
   Verbindungen an, antwortet ihnen aber nicht; eine hängende Verbindung bleibt, bis das Gateway
@@ -935,7 +939,7 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 - **Ein Programm pro Port:** Ein serielles Gateway kann nur von einer Integration genutzt
   werden. Vorher aus der alten Integration `eltako` entfernen oder über die App Device Proxy
   teilen.
-- **VLD-Anlernen:** D2-01- und D2-05-Aktoren lernen per UTE, dafür ist ein ESP3-Gateway nötig
+- **VLD-Einlernen:** D2-01- und D2-05-Aktoren lernen per UTE, dafür ist ein ESP3-Gateway nötig
   (USB300, MGW-ETH, generisch ESP3); ESP2-Gateways wie der FAM-USB können nicht antworten.
 - **Generische Profile:** Geräte per EEP entschlüsseln jedes Standardprofil, aber Profile
   außerhalb des Katalogs sind nicht mit Hardware geprüft; einige offizielle Testcontainer
@@ -953,7 +957,7 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
    Taste gedrückt wird? Unbekannte Sender erscheinen dort; ihre Details bieten
    **Gerät hinzufügen**.
 2. Unter **Einstellungen → Reparaturen** nachsehen: getrennte oder instabile Gateways, stumme
-   Geräte, geänderte Base-ID, langsame Bus-Bestätigungen.
+   Geräte, geänderte Basis-ID, langsame Bus-Bestätigungen.
 3. „Connection … lost: device disconnected or in use by another process“ immer wieder im
    Protokoll: Ein anderes Programm nutzt denselben seriellen Port, etwa eine zweite
    EnOcean-Integration oder eine App. Einen Port darf nur eines öffnen; zum Teilen eines

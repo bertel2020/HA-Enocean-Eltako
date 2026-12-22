@@ -40,13 +40,13 @@ within 10 seconds, turn the lower one to its left stop three times and back.
 
 "Any" means the manual asks for no learn position for this sender.
 
-| Teach-in button | FSR14-4x | FUD14 | FSB14 | FHK14 | FUD61NPN (lower switch) |
+| Teach in button | FSR14-4x | FUD14 | FSB14 | FHK14 | FUD61NPN (lower switch) |
 |---|---|---|---|---|---|
-| Teach-in rocker (switch, dimmer) | 0 direction rocker; 5 universal ES; 10 universal ER | LC2 direction rocker; EC2 universal | – | – | EC1 direction rocker; LC2 universal (teach top and bottom the same) |
-| Teach-in central command | any (controller) | PCT | – | – | any (dim command as from the GFVS; turns on the confirmation telegrams) |
-| Teach-in direction rocker (cover) | – | – | 10 motor 1; 30 motor 2 | – | – |
-| Teach-in controller (cover) | – | – | 180 motor 1; 200 motor 2 | – | – |
-| Teach-in controller (heating) | – | – | – | right stop (4.5) | – |
+| Teach in rocker (switch, dimmer) | 0 direction rocker; 5 universal ES; 10 universal ER | LC2 direction rocker; EC2 universal | – | – | EC1 direction rocker; LC2 universal (teach top and bottom the same) |
+| Teach in central command | any (controller) | PCT | – | – | any (dim command as from the GFVS; turns on the confirmation telegrams) |
+| Teach in direction rocker (cover) | – | – | 10 motor 1; 30 motor 2 | – | – |
+| Teach in controller (cover) | – | – | 180 motor 1; 200 motor 2 | – | – |
+| Teach in controller (heating) | – | – | – | right stop (4.5) | – |
 | Virtual rocker as central button | 45 on, 90 off; 15 on, 20 off with priority | LC1 central on; EC1 central off | 60 without priority; 90 with priority (pressing toggles it) | – | LC3 central on; LC1 central off |
 | Teach in window contact | any (the middle switch AUTO 1–4 sets the logic) | LC2 make contact; LC3 break contact | 20 motor 1; 40 motor 2, also sets up the lock-out protection | right stop (4.5) | – |
 | Teach in motion | any | – | – | – | motion/brightness sensor (FBH): the position sets the brightness threshold, about 30 lx at AUTO to about 300 lx at EC2; at EC1 only motion counts |

@@ -34,7 +34,7 @@
       },
       "reconfigure": {
         "title": "Gateway wechseln",
-        "description": "Aktuell {model}, Base-ID {base_id}. Wie ist das neue Gateway angeschlossen? Geräte und Sender-IDs bleiben unverändert. Die Base-ID des neuen Gateways muss {base_id} sein, sonst würden die Aktoren es nicht kennen.\n\nHaupt- und Ersatz-Gateway der App Device Proxy tauschst du in der App, hier ist dafür nichts zu ändern.",
+        "description": "Aktuell {model}, Basis-ID {base_id}. Wie ist das neue Gateway angeschlossen? Geräte und Sender-IDs bleiben unverändert. Die Basis-ID des neuen Gateways muss {base_id} sein, sonst würden die Aktoren es nicht kennen.\n\nHaupt- und Ersatz-Gateway der App Device Proxy tauschst du in der App, hier ist dafür nichts zu ändern.",
         "menu_options": {
           "reconfigure_proxy": "Über die App Device Proxy",
           "reconfigure_direct": "Direkt angeschlossen (USB oder Netzwerk)"
@@ -42,7 +42,7 @@
       },
       "reconfigure_direct": {
         "title": "Direkt angeschlossenes Gateway",
-        "description": "Aktuell {model}, Base-ID {base_id}. Wähle das Modell des Gateways, das ab jetzt genutzt wird, zum Beispiel beim Ersatz eines defekten Gateways oder wenn ein USB-Gateway durch ein Netzwerk-Gateway ersetzt wird. Die Proxy-Einstellungen dieses Eintrags werden entfernt. Die nächsten Schritte lesen die Base-ID des neuen Gateways; sie muss {base_id} sein.",
+        "description": "Aktuell {model}, Basis-ID {base_id}. Wähle das Modell des Gateways, das ab jetzt genutzt wird, zum Beispiel beim Ersatz eines defekten Gateways oder wenn ein USB-Gateway durch ein Netzwerk-Gateway ersetzt wird. Die Proxy-Einstellungen dieses Eintrags werden entfernt. Die nächsten Schritte lesen die Basis-ID des neuen Gateways; sie muss {base_id} sein.",
         "data": {
           "model": "Gateway"
         }
@@ -98,10 +98,10 @@
         }
       },
       "base_id": {
-        "title": "Base-ID",
-        "description": "Der {model} hat seine Base-ID nicht gemeldet. Gib sie ein (zum Beispiel FF-AA-80-00); sie steht auf dem Gerät oder im PCT14. Beim FAM14 wird sie später mit dem Bus-Import aus seinem Speicher gelesen.",
+        "title": "Basis-ID",
+        "description": "Der {model} hat seine Basis-ID nicht gemeldet. Gib sie ein (zum Beispiel FF-AA-80-00); sie steht auf dem Gerät oder im PCT14. Beim FAM14 wird sie später mit dem Bus-Import aus seinem Speicher gelesen.",
         "data": {
-          "base_id": "Base-ID"
+          "base_id": "Basis-ID"
         }
       },
       "bus_group": {
@@ -117,7 +117,7 @@
       },
       "name": {
         "title": "Name",
-        "description": "Verbunden, Base-ID {base_id}. Gib dem Gateway einen Namen, zum Beispiel nach Ort oder Reichweite.",
+        "description": "Verbunden, Basis-ID {base_id}. Gib dem Gateway einen Namen, zum Beispiel nach Ort oder Reichweite.",
         "data": {
           "name": "Name"
         },
@@ -152,10 +152,10 @@
       "proxy_unreachable": "Die App Device Proxy antwortet nicht. Prüfe Host und Status-Port.",
       "proxy_no_gateways": "Die App listet keine Gateways.",
       "cannot_connect": "Die Verbindung lässt sich nicht öffnen. Prüfe Schnittstelle, Host und Baudrate.",
-      "invalid_base_id": "Keine gültige Base-ID. Sie liegt zwischen FF-80-00-00 und FF-FF-FF-80 und endet auf 00 oder 80.",
+      "invalid_base_id": "Keine gültige Basis-ID. Sie liegt zwischen FF-80-00-00 und FF-FF-FF-80 und endet auf 00 oder 80.",
       "invalid_id": "Keine gültige ID. Vier Hex-Bytes, zum Beispiel 05-10-A2-B3, 05:10:A2:B3, 05 10 A2 B3 oder 0510A2B3.",
       "sender_invalid_id": "Keine gültige ID. Vier Hex-Bytes, zum Beispiel FF-B7-44-81 oder FFB74481.",
-      "sender_out_of_range": "Außerhalb des Bereichs dieses Gateways (Base-ID + 1…127).",
+      "sender_out_of_range": "Außerhalb des Bereichs dieses Gateways (Basis-ID + 1…127).",
       "sender_in_use": "Wird schon von einem anderen Gerät benutzt.",
       "sender_none": "Mindestens eine Sender-ID eintragen.",
       "sender_blocked": "Gesperrt, bis das Auslernen des entfernten Geräts bestätigt ist.",
@@ -166,9 +166,9 @@
       "proxy_all_configured": "Alle Gateways der App sind schon eingerichtet."
     },
     "abort": {
-      "already_configured": "Ein Gateway mit dieser Base-ID ist schon eingerichtet.",
+      "already_configured": "Ein Gateway mit dieser Basis-ID ist schon eingerichtet.",
       "reconfigure_successful": "Die Verbindung wurde geändert.",
-      "wrong_gateway": "Das ist ein anderes Gateway (andere Base-ID). Lege es stattdessen als neues Gateway an.",
+      "wrong_gateway": "Das ist ein anderes Gateway (andere Basis-ID). Lege es stattdessen als neues Gateway an.",
       "gateway_not_loaded": "Das Gateway ist nicht geladen. Geräte lassen sich hinzufügen, sobald es verbunden ist.",
       "invalid_discovery_info": "Die Device-Proxy-App hat Gateway-Angaben gesendet, die diese Version nicht lesen kann. Integration und App aktualisieren.",
       "no_discovered": "Es gibt keine entdeckten Geräte (mehr).",
@@ -481,7 +481,7 @@
           "title": "Gerät hinzufügen",
           "description": "Wie möchtest du das Gerät hinzufügen?",
           "menu_options": {
-            "learn": "Gerät anlernen (empfohlen)",
+            "learn": "Gerät erkennen (empfohlen)",
             "eltako": "Eltako-Gerät",
             "enocean": "EnOcean-Gerät anderer Hersteller",
             "virtual": "Virtueller Sensor (Home Assistant sendet)",
@@ -636,7 +636,7 @@
             "model": "Gerät"
           },
           "data_description": {
-            "back": "Einschalten und OK drücken: zurück zum vorigen Schritt, ohne zu speichern."
+            "back": "Einschalten und „Absenden“ drücken: zurück zum vorigen Schritt, ohne zu speichern."
           }
         },
         "eep": {
@@ -695,12 +695,12 @@
             "sender_temperature": "Die Sender-ID ist zugleich die ID dieses virtuellen Geräts; sie bleibt danach fest.",
             "sender_motion": "Die Sender-ID ist zugleich die ID dieses virtuellen Geräts; sie bleibt danach fest.",
             "channel": "Ausgang des Aktors (0 = erster Kanal).",
-            "sender_vld": "Wird beim Anlernen per UTE an den Aktor gemeldet.",
+            "sender_vld": "Wird beim Einlernen per UTE an den Aktor gemeldet.",
             "weather_temperature": "Optional. Ohne Angabe werden 20 °C gesendet.",
             "weather_wind": "Optional, beliebige Einheit. Ohne Angabe werden 0 m/s gesendet.",
             "weather_rain": "Optional, ein = Regen.",
             "weather_brightness": "Optional, in lx; zugleich Sonne auf allen Seiten und Tag/Nacht (Nacht unter 10 lx).",
-            "back": "Einschalten und OK drücken: zurück zum vorigen Schritt, ohne zu speichern.",
+            "back": "Einschalten und „Absenden“ drücken: zurück zum vorigen Schritt, ohne zu speichern.",
             "name": "Nenne auch die Funktion, zum Beispiel „Bad Konvektor Schalter“ und „Bad Konvektor Zähler“: Aktor und Zähler sind zwei Geräte."
           },
           "sections": {
@@ -872,7 +872,7 @@
             "sender_cooling": "Optional. Heizungsaktoren schalten bei einem eingelernten Tastendruck (0x50) auf Kühlen; Home Assistant wiederholt ihn alle 10 min, solange der Modus Kühlen ist.",
             "source": "Entität, deren Zustand gesendet wird. Kontakt: an = offen.",
             "channel": "Ausgang des Aktors (0 = erster Kanal).",
-            "sender_vld": "Wird beim Anlernen per UTE an den Aktor gemeldet.",
+            "sender_vld": "Wird beim Einlernen per UTE an den Aktor gemeldet.",
             "weather_temperature": "Optional. Ohne Angabe werden 20 °C gesendet.",
             "weather_wind": "Optional, beliebige Einheit. Ohne Angabe werden 0 m/s gesendet.",
             "weather_rain": "Optional, ein = Regen.",
@@ -1096,7 +1096,7 @@
         "invalid_id": "Keine gültige ID. Vier Hex-Bytes, zum Beispiel 05-10-A2-B3, 05:10:A2:B3, 05 10 A2 B3 oder 0510A2B3.",
         "already_configured": "Diese Geräte-ID ist an diesem Gateway schon eingerichtet.",
         "sender_invalid_id": "Keine gültige ID. Vier Hex-Bytes, zum Beispiel FF-B7-44-81 oder FFB74481.",
-        "sender_out_of_range": "Außerhalb des Bereichs dieses Gateways (Base-ID + 1…127).",
+        "sender_out_of_range": "Außerhalb des Bereichs dieses Gateways (Basis-ID + 1…127).",
         "sender_in_use": "Wird schon von einem anderen Gerät benutzt.",
         "required": "Bitte ausfüllen.",
         "sender_none": "Mindestens eine Sender-ID eintragen.",
@@ -1227,7 +1227,7 @@
         "name": "Unbestätigt gesendet"
       },
       "gateway_base_id": {
-        "name": "Base-ID"
+        "name": "Basis-ID"
       },
       "gateway_active_gateway": {
         "name": "Aktives Gateway"
@@ -1427,7 +1427,7 @@
               "short_press": "Kurz gedrückt",
               "long_press": "Lang gedrückt",
               "double_press": "Doppelt gedrückt",
-              "combined_press": "Zusammen mit einer anderen taste gedrückt"
+              "combined_press": "Zusammen mit einer anderen Taste gedrückt"
             }
           }
         }
@@ -1435,28 +1435,28 @@
     },
     "button": {
       "teach_in_central": {
-        "name": "Einlernen Zentralbefehl"
+        "name": "Zentralbefehl einlernen"
       },
       "teach_in_rocker": {
-        "name": "Einlernen Taster"
+        "name": "Taster einlernen"
       },
       "teach_in_controller": {
-        "name": "Einlernen Controller"
+        "name": "Controller einlernen"
       },
       "teach_in_direction_rocker": {
-        "name": "Einlernen Richtungstaster"
+        "name": "Richtungstaster einlernen"
       },
       "unlock_learning_central": {
         "name": "Lernmodus entsperren (Zentralbefehl)"
       },
       "teach_out_central": {
-        "name": "Zentralbefehl ausmelden"
+        "name": "Zentralbefehl auslernen"
       },
       "unlock_learning_controller": {
-        "name": "Lernmodus entsperren (Steuerung)"
+        "name": "Lernmodus entsperren (Controller)"
       },
       "teach_out_controller": {
-        "name": "Steuerung ausmelden"
+        "name": "Controller auslernen"
       },
       "calibrate": {
         "name": "Kalibrieren"
@@ -1468,7 +1468,7 @@
         "name": "Neu verbinden"
       },
       "teach_in_cooling": {
-        "name": "Einlernen Kühlschalter"
+        "name": "Kühlschalter einlernen"
       },
       "send_now": {
         "name": "Jetzt senden"
@@ -1486,16 +1486,16 @@
         "name": "Taste links unten (A1)"
       },
       "teach_in_contact": {
-        "name": "Einlernen Fensterkontakt"
+        "name": "Fensterkontakt einlernen"
       },
       "teach_in_temperature": {
-        "name": "Einlernen Temperatur"
+        "name": "Temperatur einlernen"
       },
       "teach_in_motion": {
-        "name": "Einlernen Bewegung"
+        "name": "Bewegung einlernen"
       },
       "teach_in_vld": {
-        "name": "Einlernen (UTE)"
+        "name": "UTE einlernen"
       },
       "teach_in_brightness": {
         "name": "Helligkeitssensor einlernen"
@@ -1560,8 +1560,8 @@
       "description": "Die Verbindung zu {name} ({connection}) ist seit mehr als 5 Minuten unterbrochen; Home Assistant versucht es weiter. USB-Kabel bzw. den ser2net-Dienst und das Netzwerk prüfen."
     },
     "base_id_changed": {
-      "title": "{name} meldet eine andere Base-ID",
-      "description": "Das Gateway meldet die Base-ID **{reported}**, eingerichtet ist **{configured}**. Wurde das Gateway oder sein Funkmodul getauscht? Die Aktoren kennen die alten Sender-IDs, und das neue Gateway kann nicht von ihnen senden: Befehle aus Home Assistant kommen nicht an.\n\nEntweder das ursprüngliche Gateway wieder anschließen oder dieses Gateway neu einrichten und die Aktoren mit den neuen Sender-IDs neu anlernen."
+      "title": "{name} meldet eine andere Basis-ID",
+      "description": "Das Gateway meldet die Basis-ID **{reported}**, eingerichtet ist **{configured}**. Wurde das Gateway oder sein Funkmodul getauscht? Die Aktoren kennen die alten Sender-IDs, und das neue Gateway kann nicht von ihnen senden: Befehle aus Home Assistant kommen nicht an.\n\nEntweder das ursprüngliche Gateway wieder anschließen oder dieses Gateway neu einrichten und die Aktoren mit den neuen Sender-IDs neu einlernen."
     },
     "bus_slow_confirmations": {
       "title": "Bus-Aktoren an {name} bestätigen langsam",

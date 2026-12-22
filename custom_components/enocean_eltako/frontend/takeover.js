@@ -119,13 +119,13 @@ export const TAKEOVER_STYLE = `
   .takeover .olddl dt { color: var(--muted); }
   .takeover .olddl dd { margin: 0; overflow-wrap: anywhere; }
   .takeover .olddl .title { grid-column: 1 / -1; font-weight: 500; color: var(--text); }
-  .takeover .chip-s { display: inline-block; font-size: calc(11px * var(--fs)); padding: 1px 7px; border-radius: 999px; margin: 0 4px 2px 0; background: var(--soft); color: var(--text); }
+  .takeover .chip-s { display: inline-block; font-size: calc(12px * var(--fs)); padding: 1px 7px; border-radius: 999px; margin: 0 4px 2px 0; background: var(--soft); color: var(--text); }
   .takeover .chip-s.used { background: color-mix(in srgb, var(--warn) 25%, transparent); }
   .takeover .chip-s.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); }
   .takeover .chip-s.val { background: var(--accent-soft); color: var(--accent-hover); }
   .takeover .chip-s.off { background: none; color: var(--muted); border: 1px dashed var(--line); }
   .takeover .chip-s.avail { color: var(--muted); border: 1px dashed var(--line); background: none; }
-  .takeover button.chip-s { font: inherit; font-size: calc(11px * var(--fs)); border: 0; cursor: pointer; text-align: left; }
+  .takeover button.chip-s { font: inherit; font-size: calc(12px * var(--fs)); border: 0; cursor: pointer; text-align: left; }
   .takeover button.chip-s:hover { text-decoration: underline; }
   /* the two counts above the list tell what there is to take over: a size to be read, not a footnote */
   .takeover .counts .chip-s { font-size: calc(13px * var(--fs)); padding: 4px 12px; margin: 0 6px 4px 0; }
@@ -195,7 +195,8 @@ export const takeover = {
       const wasWizard = this._tkSection() === "wizard";
       tk.available = !!status.available;
       tk.reports = status.reports || 0;
-      const shown = tk.available || tk.reports > 0;
+      // the tab is there while something is to be taken over; reports left are opened from the menu
+      const shown = tk.available || (this._view === "takeover" && tk.reports > 0);
       const button = this.shadowRoot.querySelector('#view button[data-view="takeover"]');
       if (button) button.hidden = !shown;
       const report = this.shadowRoot.getElementById("tkReport");

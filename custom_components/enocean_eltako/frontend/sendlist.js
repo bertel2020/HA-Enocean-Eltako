@@ -20,7 +20,7 @@ export const SENDLIST_STYLE = `
   .installation .sl-bar select { font: inherit; font-size: calc(13px * var(--fs)); padding: 5px 8px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
   .installation .sl-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .installation .sl-cols, .installation .sl-row { display: grid; grid-template-columns: 112px minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 2fr) 104px 16px; gap: 12px; align-items: center; padding: 9px 14px; }
-  .installation .sl-cols { background: var(--soft); font-size: calc(11px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
+  .installation .sl-cols { background: var(--soft); font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
   .installation .sl-group { padding: 6px 14px; background: var(--soft); border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
   .installation .sl-row { border-top: 1px solid var(--line); cursor: pointer; }
   .installation .sl-row:hover { background: var(--soft); }
@@ -37,7 +37,7 @@ export const SENDLIST_STYLE = `
   .installation .sl-uses { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
   .installation .sl-uses .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .installation .sl-src { display: flex; gap: 4px; flex-wrap: wrap; }
-  .installation .sl-src i { font-style: normal; font-size: calc(11px * var(--fs)); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--muted); opacity: .55; }
+  .installation .sl-src i { font-style: normal; font-size: calc(12px * var(--fs)); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--muted); opacity: .55; }
   .installation .sl-src i.on { color: var(--text); background: var(--soft); opacity: 1; }
   .installation .sl-chev { color: var(--muted); justify-self: end; }
   .installation .sl-none { padding: 12px 14px; margin: 0; color: var(--muted); }

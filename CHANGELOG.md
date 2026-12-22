@@ -18,6 +18,8 @@
 
 ### Changed
 
+- **Panel, smaller things:** without a gateway it shows one card with three steps and **Add gateway**. View and tab are in the address, so **Back**, a reload and links work. Questions use the panel's own dialog instead of the browser's. **Takeover** is a tab only while something is to be taken over; reports are opened from the **⋮** menu. In **Telegrams**, **Pause** and **Send a telegram** are labelled, reload, export and clear sit in the **⋮** menu, the direction is a word, profile, model and milliseconds are in the opened row. Larger small print, taller links on phones.
+- **Wording:** the teach-in buttons are all named "Teach in …" (entity IDs stay).
 - **Links, Sender IDs, Log and bus devices tidied up:** **Links** has one filter row (without a link, no answer, source, test result, order) instead of tiles and rows of chips; role and source are text in fixed columns and no longer overlap. Sender IDs are written with dashes everywhere (printout and CSV too), and a blocked ID says what to do before **Free …**. **Log** chooses period and event from lists and has fixed columns. A bus device opens for reading, **Edit** swaps to the form with the buttons fixed below it, and a duplicate address says which device is the open one.
 - Sidebar panel on phones: a lower gateway card, filter, sorting and grouping in one line, one scrolling line of tabs in the installation view, and larger touch targets.
 - **Bus documentation:** the details of a device, channel, sender or bus open as a dialog in the middle instead of a panel on the right; on a phone they fill the screen.

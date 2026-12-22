@@ -290,7 +290,7 @@ export const BUS_STYLE = `
   .installation button.bv-lnk { all: unset; cursor: pointer; color: var(--accent); overflow-wrap: anywhere; }
   .installation button.bv-lnk:hover { text-decoration: underline; }
   .installation button.bv-lnk:focus-visible { outline: 2px solid var(--focus); border-radius: 3px; }
-  .installation .bv-cnt { font-size: calc(11px * var(--fs)); font-weight: 500; padding: 0 6px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); margin-left: 4px; }
+  .installation .bv-cnt { font-size: calc(12px * var(--fs)); font-weight: 500; padding: 0 6px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); margin-left: 4px; }
   .installation .bv-cnt.warn { background: var(--warn-soft); color: var(--warn); }
   .installation [data-r="master"], .installation [data-r="gateway"] { --k: var(--k-bus); }
   .installation [data-r="actuator"] { --k: var(--k-aktor); }
@@ -322,7 +322,7 @@ export const BUS_STYLE = `
   .installation .bv-load i.reserve { background: var(--warn); }
   .installation .bv-load i.over { background: var(--bad); }
   .installation .bv-load .mark { position: absolute; top: -4px; bottom: -4px; border-left: 2px dotted var(--muted); }
-  .installation .bv-load .mark span { position: absolute; top: 14px; left: -10px; font-size: calc(10px * var(--fs)); color: var(--muted); white-space: nowrap; }
+  .installation .bv-load .mark span { position: absolute; top: 14px; left: -10px; font-size: calc(12px * var(--fs)); color: var(--muted); white-space: nowrap; }
   .installation .bv-checks { display: grid; gap: 8px; }
   .installation .bv-check { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
   .installation .bv-check .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: calc(13px * var(--fs)); }
@@ -337,6 +337,8 @@ export const BUS_STYLE = `
   .bv-ask { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px var(--shadow-c); padding: 18px; width: min(420px, 100%); display: grid; gap: 12px; }
   .bv-ask h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 600; overflow-wrap: anywhere; }
   .bv-ask p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .bv-ask .bv-askin { display: grid; gap: 4px; margin: 8px 0 12px; }
+  .bv-ask .bv-askin input { font: inherit; padding: 8px 10px; border: 1px solid var(--input-line, var(--line)); border-radius: 8px; background: var(--surface); color: inherit; }
   .bv-ask .bar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; position: static; padding: 0; border: 0; background: none; }
   .installation .bv-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 20; }
   /* the details of a device, channel, sender or bus: a dialog in the middle, on a phone the whole screen */
@@ -1810,23 +1812,28 @@ export const busView = {
   },
 
   // a small dialog of the panel in place of the browser's confirm(); resolves true on the main button
-  _bvAsk({ title, text = "", ok, cancel }) {
+  _bvAsk({ title, text = "", ok, cancel, input = null }) {
     const root = this.shadowRoot;
     const before = root.activeElement;
     const host = document.createElement("div");
     host.className = "installation";
-    host.innerHTML = `<div class="bv-ask-scrim"><div class="bv-ask" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}<div class="bar"><button class="chip" data-ask="no">${esc(cancel)}</button><button class="chip primary" data-ask="yes">${esc(ok)}</button></div></div></div>`;
+    host.innerHTML = `<div class="bv-ask-scrim"><div class="bv-ask" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}${input ? `<label class="bv-askin"><span>${esc(input.label)}</span><input value="${esc(input.value)}" autocomplete="off"></label>` : ""}<div class="bar"><button class="chip" data-ask="no">${esc(cancel)}</button><button class="chip primary" data-ask="yes">${esc(ok)}</button></div></div></div>`;
     const app = [...root.children].filter((el) => el !== host);
     app.forEach((el) => el.setAttribute?.("inert", ""));
     root.appendChild(host);
     const [no, yes] = host.querySelectorAll("button");
-    no.focus();
+    const field = host.querySelector("input");
+    const stops = [field, no, yes].filter(Boolean);
+    if (field) {
+      field.focus();
+      field.select();
+    } else no.focus();
     return new Promise((resolve) => {
       const done = (answer) => {
         host.remove();
         app.forEach((el) => el.removeAttribute?.("inert"));
         before?.focus?.();
-        resolve(answer);
+        resolve(answer && field ? field.value : answer);
       };
       host.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-ask]");
@@ -1838,9 +1845,12 @@ export const busView = {
           e.preventDefault();
           e.stopPropagation();
           done(false);
+        } else if (e.key === "Enter" && e.target === field) {
+          e.preventDefault();
+          done(true);
         } else if (e.key === "Tab") {
           e.preventDefault();
-          (e.target === no ? yes : no).focus();
+          stops[(stops.indexOf(e.target) + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
         }
       });
     });
