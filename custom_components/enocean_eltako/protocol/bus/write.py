@@ -1,14 +1,32 @@
-"""Which actuators can be written to, and which row of their memory a new sender goes into.
+"""Write new senders into the ID tables of actuators, through the FAM14.
 
 A row of the ID table is: sender ID (4 bytes), key, function, channel mask, 0. Only types and
-versions whose layout and function bytes were seen in entries written by PCT14 are listed. This
-module only plans; it sends nothing.
+versions whose layout and function bytes were seen in entries written by PCT14 are listed.
+
+Only rows of eight zero bytes are written: nothing is changed or deleted, and the FAM14 itself is
+never written. Whatever is in doubt is not written.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+
+from .. import esp2
+from .fam import (
+    BASE_ID_ROW,
+    FAM_ADDRESS,
+    LAST_ADDRESS,
+    TIMEOUT,
+    BusReadError,
+    Request,
+    ask,
+    bus_locked,
+    discover,
+    memory_request,
+    select_request,
+    write_request,
+)
 
 ROW_SIZE = 8
 _EMPTY = bytes(ROW_SIZE)
@@ -133,3 +151,177 @@ def plan_rows(
             writes.append((row, sender_id + bytes((key, function.number, byte, 0))))
             result[mask] = "write"
     return Plan(tuple(writes), result)
+
+
+@dataclass(frozen=True)
+class Job:
+    """Teach a sender into one actuator."""
+
+    address: int  # its first address
+    model: bytes  # as the reading says; must still be there
+    function: str  # Function.id
+    key: int
+    channels: int  # bit mask
+
+
+@dataclass(frozen=True)
+class JobResult:
+    address: int
+    status: str  # "done" | "other_device" | "unreadable" | "write_failed" | "not_run"
+    # as Plan.channels, but "written" instead of "write"; "write_failed" for the channel whose row
+    # could not be written, "not_run" for what was not tried
+    channels: Mapping[int, str]
+    written: tuple[tuple[int, bytes], ...]  # the rows that read back as sent
+    # the rows of the ID table that are not empty, as they are now; None: not read, or not known
+    rows: Mapping[int, bytes] | None
+
+
+@dataclass(frozen=True)
+class _Prepared:
+    job: Job
+    layout: Layout
+    function: Function
+    masks: tuple[int, ...]  # the keys of Plan.channels
+
+    def not_written(self, status: str) -> JobResult:
+        return JobResult(self.job.address, status, dict.fromkeys(self.masks, "not_run"), (), None)
+
+
+def _prepare(job: Job, sender: int) -> _Prepared:
+    """Raise ValueError for a job that must never reach the bus."""
+    if not 1 <= job.address <= LAST_ADDRESS:  # 255 is the FAM14: never written
+        raise ValueError("not the address of an actuator")
+    layout = _LAYOUTS.get((job.model[1], job.model[2])) if len(job.model) == 4 else None
+    if layout is None:
+        raise ValueError("this device cannot be written to")
+    function = next((f for f in layout.functions if f.id == job.function), None)
+    if function is None:
+        raise ValueError("this device has no such function")
+    plan = plan_rows(layout, {}, sender, function, job.key, job.channels)
+    return _Prepared(job, layout, function, tuple(plan.channels))
+
+
+async def _read_row(request: Request, address: int, row: int) -> bytes | None:
+    """The eight bytes of a memory row, None without an answer."""
+
+    def match(frame: esp2.Esp2Frame) -> bool:
+        return frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_MEMORY and frame.status == row
+
+    answer = await ask(request, memory_request(address, row), match)
+    return None if answer is None else answer.data + answer.sender.to_bytes(4, "big")
+
+
+async def _select(request: Request, address: int) -> bool:
+    def match(frame: esp2.Esp2Frame) -> bool:
+        return (
+            frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_SELECT and frame.status == address
+        )
+
+    return await ask(request, select_request(address), match) is not None
+
+
+async def _write_row(request: Request, row: int, data: bytes) -> bool:
+    """Send one row to the selected device, once: a repetition would not directly follow the
+    select. True when the answer repeats the row and the data."""
+
+    def match(frame: esp2.Esp2Frame) -> bool:
+        return (
+            frame.hseq == esp2.HSeq.RMT
+            and frame.org == esp2.BUS_WRITE
+            and frame.status == row
+            and frame.data + frame.sender.to_bytes(4, "big") == data
+        )
+
+    return await request(write_request(row, data), match, TIMEOUT) is not None
+
+
+async def _run(request: Request, prepared: _Prepared, sender: int) -> JobResult:
+    job, layout = prepared.job, prepared.layout
+    found, answered = await discover(request, job.address)
+    if not answered:
+        return prepared.not_written("unreadable")
+    if (
+        found is None
+        or found.fam
+        or found.model != job.model
+        or layout_for(found.model, found.addresses) is not layout
+        or found.memory_rows != layout.memory_rows
+    ):
+        return prepared.not_written("other_device")
+
+    # every row before planning: plan_rows takes a row it does not get for a free one
+    rows: dict[int, bytes] = {}
+    for row in range(layout.scan_from, layout.memory_rows + 1):
+        if (value := await _read_row(request, job.address, row)) is None:
+            return prepared.not_written("unreadable")
+        if value != _EMPTY:
+            rows[row] = value
+
+    plan = plan_rows(layout, rows, sender, prepared.function, job.key, job.channels)
+    channels = dict(plan.channels)
+    masks = [mask for mask, state in channels.items() if state == "write"]
+    channels.update(dict.fromkeys(masks, "not_run"))
+    written: list[tuple[int, bytes]] = []
+    known = True  # whether `rows` still is what the device holds
+    status = "done"
+    for mask, (row, data) in zip(masks, plan.writes, strict=True):
+        try:
+            # once more right before writing: another program may have taken the row meanwhile
+            now = await _read_row(request, job.address, row)
+            ok = False
+            if now == _EMPTY and await _select(request, job.address):
+                acknowledged = await _write_row(request, row, data)
+                now = await _read_row(request, job.address, row)
+                if now == data:
+                    written.append((row, data))
+                ok = acknowledged and now == data
+        except OSError:  # connection lost (TimeoutError too): keep what is known
+            ok, now = False, None
+        if now is None:
+            known = False
+        elif now != _EMPTY:
+            rows[row] = now
+        channels[mask] = "written" if ok else "write_failed"
+        if not ok:
+            status = "write_failed"
+            break
+    return JobResult(job.address, status, channels, tuple(written), rows if known else None)
+
+
+async def write_senders(
+    request: Request,
+    base_id: int,
+    sender: int,
+    jobs: Sequence[Job],
+    *,
+    progress: Callable[[int, int], None] | None = None,
+    should_stop: Callable[[], bool] = lambda: False,
+    on_unlock_failed: Callable[[], None] | None = None,
+) -> list[JobResult]:
+    """Teach `sender` into the actuators of the jobs, under the bus lock; one result per job.
+
+    Raises ValueError before anything is sent for a job that cannot be written, BusReadError
+    ("no_fam", "no_answer", "other_bus": the FAM14 has another base ID than `base_id`) before
+    anything is written. progress(number of the job from 1, address) and should_stop() are called
+    between jobs. After a failed write or a lost connection the remaining jobs are not run."""
+    prepared = [_prepare(job, sender) for job in jobs]
+    results: list[JobResult] = []
+    async with bus_locked(request, on_unlock_failed):
+        if (own := await _read_row(request, FAM_ADDRESS, BASE_ID_ROW)) is None:
+            raise BusReadError("no_answer")
+        if int.from_bytes(own[:4], "big") != base_id:
+            raise BusReadError("other_bus")
+        for index, item in enumerate(prepared, 1):
+            if should_stop():
+                break
+            if progress is not None:
+                progress(index, item.job.address)
+            try:
+                result = await _run(request, item, sender)
+            except OSError:  # before any write: the connection is gone
+                results.append(item.not_written("unreadable"))
+                break
+            results.append(result)
+            if result.status == "write_failed":
+                break
+    return results + [item.not_written("not_run") for item in prepared[len(results) :]]

@@ -142,7 +142,7 @@ _FEEDBACK_ROW = 32
 
 
 class BusReadError(Exception):
-    """The bus could not be read; code: "no_fam" or "no_answer"."""
+    """The bus could not be read; code: "no_fam", "no_answer" or (writing) "other_bus"."""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
