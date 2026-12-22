@@ -154,4 +154,7 @@ async def test_repeater_level_is_written_on_connect(hass: HomeAssistant) -> None
 async def test_options_offer_repeater_only_for_esp3(hass: HomeAssistant, gateway) -> None:
     entry, _server = gateway  # FAM-USB, ESP2
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
     assert "repeater" not in result["data_schema"].schema

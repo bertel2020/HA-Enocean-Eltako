@@ -45,6 +45,7 @@ from .const import (
     CONF_BASE_ID,
     CONF_BAUDRATE,
     CONF_BUS_GROUP,
+    CONF_CONFIRM_RENAME,
     CONF_DEVICE,
     CONF_DEVICE_ID,
     CONF_DISCOVERY,
@@ -57,7 +58,6 @@ from .const import (
     CONF_NAME,
     CONF_PATH,
     CONF_PROXY_REPLAY,
-    CONF_RENAME_ENTITIES,
     CONF_REPEATER,
     DEFAULT_FORGET_DAYS,
     DEFAULT_MESSAGE_DELAY,
@@ -69,7 +69,7 @@ from .const import (
     REPEATER_UNCHANGED,
 )
 from .discovery import async_set_hidden, card_title, card_unique_id, pending, sender_options
-from .entity_ids import free_gateway_number, rename_entities
+from .entity_ids import free_gateway_number, planned_renames, rename_entities
 from .protocol.gateway import Gateway
 from .protocol.ids import format_id, is_valid_base_id, parse_id
 from .protocol.models import MODELS, GatewayModel, Protocol
@@ -80,6 +80,7 @@ from .subentry_flow import (
     SUBENTRY_FLOWS,
     DeviceForm,
 )
+from .usage import async_usage
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1003,7 +1004,39 @@ class EnOceanEltakoOptionsFlow(OptionsFlow):
     """
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self.async_step_settings()
+        return self.async_show_menu(step_id="init", menu_options=["settings", "rename"])
+
+    async def async_step_rename(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Rename the gateway's entities to the scheme of the settings, after a preview."""
+        errors: dict[str, str] = {}
+        options = dict(self.config_entry.options)
+        planned = planned_renames(self.hass, self.config_entry, options)
+        if not planned:
+            return self.async_abort(reason="nothing_to_rename")
+        if user_input is not None:
+            if user_input[CONF_CONFIRM_RENAME]:
+                rename_entities(self.hass, self.config_entry, options)
+                return self.async_create_entry(data=options)
+            errors[CONF_CONFIRM_RENAME] = "confirm_rename"
+        usage = await async_usage(self.hass, [old for old, _new in planned])
+        places = {
+            kind: sorted({str(p["name"]) for found in usage.values() for p in found[kind]})
+            for kind in ("automation", "script", "scene", "dashboard")
+        }
+        return self.async_show_form(
+            step_id="rename",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_CONFIRM_RENAME, default=False): BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders={
+                "count": str(len(planned)),
+                "gateway": self.config_entry.title,
+                "examples": "\n".join(f"- `{old}` → `{new}`" for old, new in planned[:3]),
+                **{f"{kind}s": str(len(names)) for kind, names in places.items()},
+                "places": ", ".join(n for names in places.values() for n in names) or "-",
+            },
+        )
 
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
@@ -1022,9 +1055,6 @@ class EnOceanEltakoOptionsFlow(OptionsFlow):
                     CONF_GATEWAY_NUMBER, free_gateway_number(self.hass, self.config_entry)
                 ),
             }
-            rename = data.pop(CONF_RENAME_ENTITIES, False)
-            if rename:
-                rename_entities(self.hass, self.config_entry, data)
             return self.async_create_entry(data=data)
         schema: dict[Any, Any] = {
             vol.Required(CONF_MESSAGE_DELAY, default=DEFAULT_MESSAGE_DELAY): NumberSelector(
@@ -1053,7 +1083,6 @@ class EnOceanEltakoOptionsFlow(OptionsFlow):
                 )
             )
         schema[vol.Required(CONF_ENTITY_PREFIX, default=False)] = BooleanSelector()
-        schema[vol.Required(CONF_RENAME_ENTITIES, default=False)] = BooleanSelector()
         suggested = {**self.config_entry.options, **(user_input or {})}
         return self.async_show_form(
             step_id="settings",

@@ -16,7 +16,7 @@ from .fake_gateway import FakeGateway
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
-PREFIX = {"entity_prefix", "rename_entities"}  # gateway prefix in entity IDs
+PREFIX = {"entity_prefix"}  # gateway prefix in entity IDs
 
 PORT = "/dev/serial/by-id/usb-EnOcean_FAM-USB"
 
@@ -232,7 +232,10 @@ async def test_options_flow(hass: HomeAssistant) -> None:
     )
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["step_id"] == "settings"  # no menu: sender IDs and takeover are in the panel
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    assert result["step_id"] == "settings"  # sender IDs and takeover are in the panel
     assert set(result["data_schema"].schema) == {
         "message_delay",
         "discovery",
@@ -260,6 +263,9 @@ async def test_options_flow_keeps_forget_days_set_in_the_panel(hass: HomeAssista
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"message_delay": 25.0, "discovery": True}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -270,6 +276,9 @@ async def test_options_flow_radio_gateway_has_no_mode(hass: HomeAssistant) -> No
     entry = MockConfigEntry(domain=DOMAIN, data={"model": "fam_usb"})
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
     assert set(result["data_schema"].schema) == {
         "message_delay",
         "discovery",

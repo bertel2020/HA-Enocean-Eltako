@@ -574,9 +574,33 @@ export const TEXT = {
     noGateways: "No gateway set up yet",
     resend: "Send again", resendHint: "Send this telegram again (a rocker press with its release)",
     teach: "Teach in", teachHint: "Teach this device into its actuator", teachTitle: (name) => `Teach in: ${name}`,
-    teachSteps: "Put the actuator into learn mode (on Eltako actuators usually the rotary switch to LRN), then send. The actuator confirms, for example by blinking or switching.",
-    teachUteSteps: "VLD actuator: send first, then put the actuator into learn mode within 60 s; the integration answers its request.",
-    teachSender: "Sender ID", teachSend: "Send teach-in",
+    teachWhich: "Which sender?", teachAtActuator: "At the actuator", teachDocs: "Full instructions",
+    teachGuide: (kind, profile, ute, onBus) => {
+      const lrn = "<b>Middle</b> rotary switch to <b>LRN</b>; the LED blinks slowly.";
+      const steps = ute
+        ? ["Press <b>Send teach-in</b> below first.", "Then, within 60 s, put the actuator into learn mode (for example with its button). The integration answers its request.", "This needs an ESP3 gateway (USB 300, MGW-ETH, generic ESP3); ESP2 gateways such as the FAM-USB cannot send the answer."]
+        : kind === "switch"
+          ? ["Choose the channel with the <b>lower</b> rotary switch (FSR14-4x).", profile === "central" ? "<b>Upper</b> rotary switch: any position for the central command." : "<b>Upper</b> rotary switch to the learn function: <b>0</b> = direction rocker, <b>5</b> or <b>10</b> = universal button.", lrn]
+          : kind === "dimmer"
+            ? [profile === "central" ? "<b>Upper</b> rotary switch to <b>PCT</b> (central command)." : "<b>Upper</b> rotary switch to the learn function: <b>LC2</b> = direction rocker, <b>EC2</b> = universal button.", lrn]
+            : kind === "cover"
+              ? [profile === "direction_rocker" ? "<b>Upper</b> rotary switch: <b>10</b> = direction rocker motor 1, <b>30</b> = motor 2." : "<b>Upper</b> rotary switch: <b>180</b> = controller motor 1, <b>200</b> = motor 2.", lrn]
+              : {
+                  psc: ["Start learn mode on the PSC (PSC132: touch about 3 s, PSC234: longer than 5 s; the LED blinks red).", "Send within 15 s. The PSC first sends a request of its own, which is ignored.", "Done when the LED blinks green 5 times."],
+                  heating_actuator: ["Put the actuator into learn mode for a room controller.", "For cooling, teach in the cooling switch as well."],
+                  virtual_contact: ["Put the actuator into learn mode for a window contact (FSR14: any learn position; FUD14: LC2 = NO, LC3 = NC; FSB14: function 20/40, which also sets up lock-out protection; FHK14: upper switch fully right)."],
+                  virtual_temperature: ["Put the actuator into learn mode for a temperature sensor (FHK14: the hysteresis switch sets the target temperature while teaching in, middle = 21 °C)."],
+                  virtual_motion: ["Put the actuator into learn mode for a motion detector (FSR14: any learn position)."],
+                  virtual_brightness: ["Put the actuator into learn mode for a brightness sensor (FSB14: function 150 for shading; FSR14: any learn position, then the upper switch sets the threshold)."],
+                  virtual_weather: ["Put the actuator into learn mode for a weather station (FSB14: any learn function; it takes either a FAH60 or an FWS61)."],
+                  virtual_scene: ["Put the actuator into learn mode for a scene switch (FSR14: 30, FUD14: LC4, FSB14: function 180/200).", "The actuator stores the scenes as its manual describes."],
+                }[kind] || ["Put the actuator into learn mode (rotary switch LRN or learn button)."];
+      if (!ute && kind !== "psc") steps.push("Then send. The actuator confirms, for example by blinking or switching.");
+      if (kind === "switch" && profile !== "central") steps.push("Garage door or drive that needs an impulse: teach in as universal button ER (upper switch 10) and set the upper switch for the switch-off delay to 1 to 2 s.");
+      if (onBus) steps.push("On the Eltako bus: for the actuator to send a confirmation, the upper rotary switch of the FAM14 must be at <b>2</b> while teaching in.");
+      return steps;
+    },
+    teachSend: "Send teach-in",
     teachSent: (name) => `Teach-in of ${name} sent`, teachArmed: (s) => `Waiting ${s} s for the actuator's request: put it into learn mode now`,
     teachFailed: "Teach-in could not be sent: gateway not loaded or device gone",
     noGatewaysText: "Add a gateway (USB stick, bus gateway or Device Proxy) in the integration.", openIntegration: "Open the integration", integration: "Integration",
@@ -1154,9 +1178,33 @@ export const TEXT = {
     noGateways: "Noch kein Gateway eingerichtet",
     resend: "Nochmal senden", resendHint: "Dieses Telegramm nochmal senden (einen Tastendruck mit Loslassen)",
     teach: "Einlernen", teachHint: "Dieses Gerät in seinen Aktor einlernen", teachTitle: (name) => `Einlernen: ${name}`,
-    teachSteps: "Den Aktor in den Lernmodus bringen (bei Eltako meist Drehschalter auf LRN), dann senden. Der Aktor bestätigt, zum Beispiel durch Blinken oder Schalten.",
-    teachUteSteps: "VLD-Aktor: erst senden, dann den Aktor innerhalb von 60 s in den Lernmodus bringen; die Integration beantwortet seine Anfrage.",
-    teachSender: "Sender-ID", teachSend: "Einlernen senden",
+    teachWhich: "Welcher Sender?", teachAtActuator: "Am Aktor", teachDocs: "Ausführliche Anleitung",
+    teachGuide: (kind, profile, ute, onBus) => {
+      const lrn = "<b>Mittlerer</b> Drehschalter auf <b>LRN</b>; die LED blinkt langsam.";
+      const steps = ute
+        ? ["Unten zuerst <b>Einlernen senden</b> drücken.", "Dann innerhalb von 60 s den Aktor in den Lernmodus bringen (z. B. Taste am Aktor). Die Integration beantwortet seine Anfrage.", "Dafür ist ein ESP3-Gateway nötig (USB 300, MGW-ETH, generisch ESP3); ESP2-Gateways wie der FAM-USB können die Antwort nicht senden."]
+        : kind === "switch"
+          ? ["Mit dem <b>unteren</b> Drehschalter den Kanal wählen (FSR14-4x).", profile === "central" ? "<b>Oberer</b> Drehschalter: beim Zentralbefehl jede Stellung." : "<b>Oberen</b> Drehschalter auf die Lernfunktion stellen: <b>0</b> = Richtungstaster, <b>5</b> oder <b>10</b> = Universaltaster.", lrn]
+          : kind === "dimmer"
+            ? [profile === "central" ? "<b>Oberen</b> Drehschalter auf <b>PCT</b> stellen (Zentralbefehl)." : "<b>Oberen</b> Drehschalter auf die Lernfunktion stellen: <b>LC2</b> = Richtungstaster, <b>EC2</b> = Universaltaster.", lrn]
+            : kind === "cover"
+              ? [profile === "direction_rocker" ? "<b>Oberer</b> Drehschalter: <b>10</b> = Richtungstaster Motor 1, <b>30</b> = Motor 2." : "<b>Oberer</b> Drehschalter: <b>180</b> = Controller Motor 1, <b>200</b> = Motor 2.", lrn]
+              : {
+                  psc: ["Lernmodus am PSC starten (PSC132: Touch ca. 3 s, PSC234: länger als 5 s; die LED blinkt rot).", "Innerhalb von 15 s senden. Der PSC sendet vorher eine eigene Anfrage, die ignoriert wird.", "Fertig, wenn die LED 5× grün blinkt."],
+                  heating_actuator: ["Aktor in den Lernmodus für einen Raumregler bringen.", "Für Kühlen zusätzlich den Kühlschalter einlernen."],
+                  virtual_contact: ["Aktor in den Lernmodus für einen Fensterkontakt bringen (FSR14: beliebige Lernstellung; FUD14: LC2 = Schließer, LC3 = Öffner; FSB14: Funktion 20/40, richtet zugleich den Aussperrschutz ein; FHK14: oberer Drehschalter auf Rechtsanschlag)."],
+                  virtual_temperature: ["Aktor in den Lernmodus für einen Temperaturfühler bringen (FHK14: der Hysterese-Drehschalter bestimmt beim Einlernen die Solltemperatur, Mittelstellung = 21 °C)."],
+                  virtual_motion: ["Aktor in den Lernmodus für einen Bewegungsmelder bringen (FSR14: beliebige Lernstellung)."],
+                  virtual_brightness: ["Aktor in den Lernmodus für einen Helligkeitssensor bringen (FSB14: Funktion 150 für die Beschattung; FSR14: beliebige Lernstellung, danach legt der obere Drehschalter die Schaltschwelle fest)."],
+                  virtual_weather: ["Aktor in den Lernmodus für eine Wetterstation bringen (FSB14: beliebige Einlernfunktion; er nimmt entweder einen FAH60 oder einen FWS61)."],
+                  virtual_scene: ["Aktor in den Lernmodus für einen Szenentaster bringen (FSR14: 30, FUD14: LC4, FSB14: Funktion 180/200).", "Die Szenen speichert der Aktor wie in seiner Anleitung beschrieben."],
+                }[kind] || ["Aktor in den Lernmodus bringen (Drehschalter LRN oder Lerntaste)."];
+      if (!ute && kind !== "psc") steps.push("Dann senden. Der Aktor bestätigt, zum Beispiel durch Blinken oder Schalten.");
+      if (kind === "switch" && profile !== "central") steps.push("Garagentor oder Antrieb, der einen Impuls braucht: als Universaltaster ER einlernen (oberer Schalter 10) und den oberen Schalter für die Ausschaltverzögerung auf 1 bis 2 s stellen.");
+      if (onBus) steps.push("Am Eltako-Bus: damit der Aktor eine Bestätigung sendet, muss der obere Drehschalter des FAM14 beim Einlernen auf Position <b>2</b> stehen.");
+      return steps;
+    },
+    teachSend: "Einlernen senden",
     teachSent: (name) => `Einlerntelegramm von ${name} gesendet`, teachArmed: (s) => `Warte ${s} s auf die Anfrage des Aktors: jetzt in den Lernmodus bringen`,
     teachFailed: "Einlernen nicht möglich: Gateway nicht geladen oder Gerät nicht mehr da",
     noGatewaysText: "Ein Gateway (USB-Stick, Bus-Gateway oder Device Proxy) in der Integration hinzufügen.", openIntegration: "Integration öffnen", integration: "Integration",

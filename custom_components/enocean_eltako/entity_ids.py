@@ -8,7 +8,7 @@ request (rename_entities), since automations and dashboards are not adapted with
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -97,6 +97,35 @@ class PrefixedEntityId(Entity):
         self.entity_id = f"{platform.domain}.{object_id(prefix, device, name)}"
 
 
+def _wanted_ids(
+    hass: HomeAssistant, entry: ConfigEntry, options: Mapping[str, Any]
+) -> Iterator[tuple[er.RegistryEntry, str]]:
+    """The gateway's entities whose ID differs from the scheme of options, with the new one."""
+    entities = er.async_get(hass)
+    devices = dr.async_get(hass)
+    prefix = gateway_prefix(options)
+    for reg in er.async_entries_for_config_entry(entities, entry.entry_id):
+        device = devices.async_get(reg.device_id) if reg.device_id else None
+        own = device is not None and (DOMAIN, entry.entry_id) in device.identifiers
+        device_name = (device.name_by_user or device.name) if device and not own else None
+        wanted = object_id(
+            own_prefix(options) if own else prefix, device_name, reg.name or reg.original_name
+        )
+        if wanted and reg.entity_id != f"{reg.domain}.{wanted}":
+            yield reg, wanted
+
+
+@callback
+def planned_renames(
+    hass: HomeAssistant, entry: ConfigEntry, options: Mapping[str, Any]
+) -> list[tuple[str, str]]:
+    """What renaming would change: (old, new) entity IDs, without collision suffixes."""
+    return [
+        (reg.entity_id, f"{reg.domain}.{wanted}")
+        for reg, wanted in _wanted_ids(hass, entry, options)
+    ]
+
+
 @callback
 def rename_entities(
     hass: HomeAssistant,
@@ -107,19 +136,9 @@ def rename_entities(
     """Rename the gateway's entities (only those `only` accepts) to the scheme of options;
     the number renamed."""
     entities = er.async_get(hass)
-    devices = dr.async_get(hass)
-    prefix = gateway_prefix(options)
     renamed = 0
-    for reg in er.async_entries_for_config_entry(entities, entry.entry_id):
+    for reg, wanted in _wanted_ids(hass, entry, options):
         if only is not None and not only(reg):
-            continue
-        device = devices.async_get(reg.device_id) if reg.device_id else None
-        own = device is not None and (DOMAIN, entry.entry_id) in device.identifiers
-        device_name = (device.name_by_user or device.name) if device and not own else None
-        wanted = object_id(
-            own_prefix(options) if own else prefix, device_name, reg.name or reg.original_name
-        )
-        if not wanted or reg.entity_id == f"{reg.domain}.{wanted}":
             continue
         new_id = entities.async_get_available_entity_id(
             reg.domain, wanted, current_entity_id=reg.entity_id

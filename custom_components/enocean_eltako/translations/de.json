@@ -317,22 +317,7 @@
     },
     "teach_hint": {
       "options": {
-        "default": "Anlernen: Aktor in den Lernmodus bringen (Drehschalter LRN oder Lerntaste), dann auf dieser Geräteseite den passenden Einlernen-Button drücken.",
-        "psc": "Anlernen: Lernmodus am PSC starten (PSC132: Touch ca. 3 s, PSC234: länger als 5 s, LED blinkt rot), dann innerhalb von 15 s auf dieser Geräteseite „Einlernen Controller“ drücken. Der PSC sendet vorher eine eigene Anfrage, die ignoriert wird. Fertig, wenn die LED 5× grün blinkt.",
-        "cover": "Anlernen (Eltako-Rollladenaktor, z. B. FSB14): den oberen Drehschalter auf die Lernfunktion stellen (180 = Controller Motor 1, 200 = Controller Motor 2, 10 = Richtungstaster Motor 1, 30 = Richtungstaster Motor 2), den mittleren Schalter auf LRN stellen (LED blinkt langsam), dann auf dieser Geräteseite den passenden Einlernen-Button drücken. Einzelheiten: docs/teach_in.de.md.",
-        "heating_actuator": "Anlernen: Aktor in den Lernmodus für einen Raumregler bringen, dann „Einlernen Controller“ drücken; für Kühlen zusätzlich den Kühlschalter einlernen.",
-        "virtual_contact": "Anlernen: Aktor in den Lernmodus für einen Fensterkontakt bringen (FSR14: beliebige Lernstellung; FUD14: LC2 = Schließer, LC3 = Öffner; FSB14: Funktion 20/40, richtet zugleich den Aussperrschutz ein; FHK14: oberer Drehschalter auf Rechtsanschlag), dann „Einlernen Fensterkontakt“ drücken.",
-        "virtual_temperature": "Anlernen: Aktor in den Lernmodus für einen Temperaturfühler bringen (FHK14: der Hysterese-Drehschalter bestimmt beim Einlernen die Solltemperatur, Mittelstellung = 21 °C), dann „Einlernen Temperatur“ drücken.",
-        "virtual_motion": "Anlernen: Aktor in den Lernmodus für einen Bewegungsmelder bringen (FSR14: beliebige Lernstellung), dann „Einlernen Bewegung“ drücken.",
-        "virtual_rocker": "Anlernen: Aktor in den Lernmodus bringen, dann auf dieser Geräteseite die Taste drücken, die er lernen soll.",
-        "bus": "Am Eltako-Bus: Damit der Aktor eine Bestätigung sendet, muss der obere Drehschalter des FAM14 beim Anlernen auf Position 2 stehen.",
-        "vld_switch": "Anlernen: Auf dieser Geräteseite „Einlernen (UTE)“ drücken, dann innerhalb von 60 s den Aktor in den Lernmodus bringen (z. B. Taste am Aktor). Er sendet eine Anfrage, die Home Assistant beantwortet. Dafür ist ein ESP3-Gateway nötig (USB300, MGW-ETH, generisch ESP3); ESP2-Gateways wie der FAM-USB können die Antwort nicht senden.",
-        "vld_cover": "Anlernen: Auf dieser Geräteseite „Einlernen (UTE)“ drücken, dann innerhalb von 60 s den Aktor in den Lernmodus bringen. Er sendet eine Anfrage, die Home Assistant beantwortet. Dafür ist ein ESP3-Gateway nötig (USB300, MGW-ETH, generisch ESP3).",
-        "virtual_brightness": "Anlernen: Aktor in den Lernmodus für einen Helligkeitssensor bringen (FSB14: Funktion 150 für die Beschattungsautomatik; FSR14: beliebige Lernstellung, danach legt der obere Drehschalter die Schaltschwelle fest), dann „Helligkeitssensor einlernen“ drücken.",
-        "virtual_weather": "Anlernen: Aktor in den Lernmodus für eine Wetterstation bringen (FSB14: beliebige Einlernfunktion; er nimmt entweder einen FAH60 oder einen FWS61), dann „Wetterstation einlernen“ drücken.",
-        "virtual_scene": "Anlernen: Aktor in den Lernmodus für einen Szenentaster bringen (FSR14: 30, FUD14: LC4, FSB14: Funktion 180/200), dann einen der Szenen-Buttons auf dieser Geräteseite drücken. Die Szenen speichert der Aktor wie in seiner Anleitung beschrieben.",
-        "switch": "Anlernen (Eltako Baureihe 14, z. B. FSR14-4x): Kanal mit dem unteren Drehschalter wählen, den oberen Drehschalter auf die Lernfunktion stellen (0 = Richtungstaster, 5 oder 10 = Universaltaster; beim Zentralbefehl jede Stellung), den mittleren Schalter auf LRN stellen (LED blinkt langsam), dann auf dieser Geräteseite den passenden Einlernen-Button drücken. Einzelheiten zu anderen Geräten: docs/teach_in.de.md. Für ein Garagentor oder einen Antrieb, der einen Impuls braucht: den Typ „Impuls (Taste)“ wählen, als Universaltaster ER einlernen (oberer Schalter 10) und den oberen Schalter für die Ausschaltverzögerung (EW-Zeit) auf 1–2 s stellen, damit das Relais von selbst abfällt.",
-        "dimmer": "Anlernen (Eltako-Dimmer, z. B. FUD14): den oberen Drehschalter auf die Lernfunktion stellen (LC2 = Richtungstaster, EC2 = Universaltaster, PCT = Zentralbefehl), den mittleren Schalter auf LRN stellen (LED blinkt langsam), dann auf dieser Geräteseite den passenden Einlernen-Button drücken. Einzelheiten zu anderen Geräten: docs/teach_in.de.md."
+        "default": "Eingelernt wird danach Schritt für Schritt im EnOcean-Panel: Gerät öffnen, **Einlernen**."
       }
     },
     "when_unavailable": {
@@ -443,6 +428,13 @@
   },
   "options": {
     "step": {
+      "init": {
+        "title": "Gateway",
+        "menu_options": {
+          "settings": "Einstellungen",
+          "rename": "Entitäts-IDs umbenennen"
+        }
+      },
       "settings": {
         "title": "Einstellungen",
         "data": {
@@ -451,8 +443,7 @@
           "repeater": "Repeater",
           "discovery": "Geräte entdecken",
           "proxy_replay": "Nachlieferung über den Device Proxy",
-          "entity_prefix": "Gateway-Präfix in Entitäts-IDs",
-          "rename_entities": "Bestehende Entitäten jetzt umbenennen"
+          "entity_prefix": "Gateway-Präfix in Entitäts-IDs"
         },
         "data_description": {
           "message_delay": "Mindestabstand zwischen zwei Telegrammen, die dieses Gateway sendet.",
@@ -460,15 +451,24 @@
           "repeater": "Ob das Gateway Telegramme anderer Geräte wiederholt (nur ESP3). Wird bei jedem Verbinden gesetzt.",
           "discovery": "Unbekannte Sender, die dieses Gateway empfängt, als entdeckte Geräte anbieten.",
           "proxy_replay": "Nur wenn dieses Gateway über die App Device Proxy verbunden ist: Nach jedem Verbinden liefert die App die Telegramme nach, die während eines Neustarts von Home Assistant ankamen.",
-          "entity_prefix": "Neue Entitäten der Geräte dieses Gateways bekommen Entitäts-IDs wie light.eno_gw1_kuche statt light.kuche. Nützlich bei mehreren Gateways. Die Entitäten des Gateways selbst tragen das Präfix immer (sensor.eno_gw1_letztes_telegramm).",
-          "rename_entities": "Gibt den Entitäten, die dieses Gateway schon hat, Entitäts-IDs nach der Einstellung oben (aus Geräte- und Entitätsname, nicht aus der alten ID). Automationen, Skripte, Szenen, Gruppen, Dashboards und das Energie-Dashboard werden nicht angepasst: vorher ein Backup machen, danach prüfen."
+          "entity_prefix": "Neue Entitäten der Geräte dieses Gateways bekommen Entitäts-IDs wie light.eno_gw1_kuche statt light.kuche. Nützlich bei mehreren Gateways. Die Entitäten des Gateways selbst tragen das Präfix immer (sensor.eno_gw1_letztes_telegramm). Bestehende Entitäten benennt **Entitäts-IDs umbenennen** im Menü davor um."
+        }
+      },
+      "rename": {
+        "title": "Entitäts-IDs umbenennen",
+        "description": "Entitäten von {gateway}, die neue IDs bekommen: **{count}**, zum Beispiel:\n\n{examples}\n\nFundstellen der alten IDs: Automationen {automations}, Skripte {scripts}, Szenen {scenes}, Dashboards {dashboards} ({places}). Sie werden nicht angepasst, ebenso wenig Gruppen und das Energie-Dashboard: das geht danach nur von Hand. Vorher ein Backup anlegen.",
+        "data": {
+          "confirm_rename": "Ich habe ein Backup und möchte umbenennen"
         }
       }
     },
     "abort": {
-      "gateway_not_loaded": "Das Gateway ist nicht geladen. Geräte lassen sich hinzufügen, sobald es verbunden ist."
+      "gateway_not_loaded": "Das Gateway ist nicht geladen. Geräte lassen sich hinzufügen, sobald es verbunden ist.",
+      "nothing_to_rename": "Alle Entitäts-IDs entsprechen bereits der Einstellung."
     },
-    "error": {}
+    "error": {
+      "confirm_rename": "Erst bestätigen, dann wird umbenannt. Sonst den Dialog schließen."
+    }
   },
   "config_subentries": {
     "device": {
@@ -648,51 +648,37 @@
         },
         "device": {
           "title": "Gerät",
-          "description": "Beispiele: {examples}. Empfängt {receive}; Sender: {send}. Die erste Sender-ID wird aus dem Pool dieses Gateways vorgeschlagen; weitere Sender sind optional (leer lassen). Jeden mit seinem Button einlernen.\n\n{hint}",
+          "description": "Beispiele: {examples}. Die Pflichtfelder genügen, alles andere ist sinnvoll vorbelegt.\n\n{hint}",
           "data": {
             "back": "Zurück (ohne Speichern)",
             "name": "Name",
             "device_id": "Geräte-ID",
-            "platform": "Art",
+            "platform": "Erscheint als",
             "time_opens": "Laufzeit auf",
             "time_closes": "Laufzeit ab",
-            "device_class": "Art",
-            "invert": "Umkehren",
-            "sender_central": "Sender-ID: Zentralbefehl (A5-38-08)",
-            "sender_rocker": "Sender-ID: Taster (F6-02-01)",
+            "device_class": "Erscheint als",
+            "sender_central": "Sender-ID: Zentralbefehl",
+            "sender_rocker": "Sender-ID: Taster",
             "sender_controller": "Sender-ID: Controller",
-            "sender_direction_rocker": "Sender-ID: Richtungstaster (F6-02-01)",
+            "sender_direction_rocker": "Sender-ID: Richtungstaster",
             "routing": "Fahren über",
             "buttons": "Tasten",
             "on_button": "Ein mit",
             "off_button": "Aus mit",
             "temperature_sensor": "Raumtemperatur",
             "send_interval": "Sendeintervall",
-            "unavailable_when_silent": "Nicht verfügbar, wenn stumm",
-            "status_request": "Zustand beim Start abfragen",
-            "long_press": "Lang ab",
-            "double_press": "Doppelt innerhalb",
-            "rain_hold": "Regen: „kürzlich“ bleibt an für",
-            "calibration": "Kalibrierung",
             "fields": "Angezeigte Werte",
-            "sender_cooling": "Sender-ID: Kühlschalter (F6-02-01)",
-            "vent_time": "Lüftungsschlitz-Zeit",
-            "tilt_time": "Wendezeit Lamellen",
+            "sender_cooling": "Sender-ID: Kühlschalter",
             "source": "Quelle",
-            "when_unavailable": "Quelle nicht verfügbar",
-            "priority": "Mit Priorität senden",
-            "sender_contact": "Sender-ID: Fensterkontakt (D5-00-01)",
-            "sender_temperature": "Sender-ID: Temperatur (A5-02-05)",
-            "sender_motion": "Sender-ID: Bewegung (A5-07-01)",
+            "sender_contact": "Sender-ID: Fensterkontakt",
+            "sender_temperature": "Sender-ID: Temperatur",
+            "sender_motion": "Sender-ID: Bewegung",
             "channel": "Kanal",
             "sender_vld": "Sender-ID: VLD-Befehle",
             "weather_temperature": "Temperatur",
             "weather_wind": "Windgeschwindigkeit",
             "weather_rain": "Regen",
-            "weather_brightness": "Helligkeit",
-            "run_time_tenths": "Fahrzeiten in 100 ms",
-            "model_name": "Modell (optional)",
-            "part_of": "Gehört zu Gerät"
+            "weather_brightness": "Helligkeit"
           },
           "data_description": {
             "device_id": "ID, mit der das Gerät sendet, zum Beispiel 05-10-A2-B3, 05:10:A2:B3, 05 10 A2 B3 oder 0510A2B3 (bei Aktoren die ID ihrer Statustelegramme).",
@@ -701,17 +687,10 @@
             "routing": "Welcher Sender den Rollladen fährt. Positionen nutzen immer den Controller, wenn er eingetragen ist.",
             "temperature_sensor": "Sensor, dessen Temperatur an den Aktor gesendet wird (beliebiger Temperatursensor in Home Assistant). Leer: Home Assistant sendet nur den Sollwert, der im Aktor eingelernte Thermostat misst.",
             "send_interval": "Wie oft gesendet wird. Heizungsaktor: mindestens alle 10 min, sonst geht er nach 1 h in den Störbetrieb. Virtueller Sensor: Wiederholung zusätzlich zu jeder Änderung, 0 = nur bei Änderung.",
-            "unavailable_when_silent": "Entitäten als nicht verfügbar zeigen, wenn das Gerät dreimal so lange wie üblich nicht gehört wurde.",
-            "status_request": "Nur für Aktoren, die eine Bestätigungsanforderung beantworten (FL62, FR62, FD62). Andere behalten ihren letzten Zustand, als angenommen markiert, bis sie sich melden.",
-            "calibration": "Vor einer unsicheren Fahrt fährt der Rollladen zuerst in die nähere Endlage, wenn seine Position um mehr als 10 Punkte abweichen kann.",
             "fields": "Werte des Profils, die als Sensor erscheinen.",
             "sender_central": "Optional, wenn der Taster-Sender gesetzt ist: ohne ihn schaltet Home Assistant per Tastendruck (Dimmer dann ohne Helligkeit, keine Zustandsabfrage beim Start).",
             "sender_cooling": "Optional. Heizungsaktoren schalten bei einem eingelernten Tastendruck (0x50) auf Kühlen; Home Assistant wiederholt ihn alle 10 min, solange der Modus Kühlen ist.",
-            "vent_time": "Rollläden mit Lüftungsschlitzen: Sekunden am Ende der Ab-Fahrt, in denen nur noch die Schlitze schließen. Position 1 % ist dann „unten, Schlitze offen“. 0 = keine.",
-            "tilt_time": "Jalousien: Sekunden für eine volle Lamellendrehung. Über 0 wird der Rollladen zur Jalousie mit Lamellenstellung; jede Fahrt dreht zuerst die Lamellen.",
             "source": "Entität, deren Zustand gesendet wird. Kontakt: an = offen.",
-            "when_unavailable": "Sicherer Wert: „offen“ senden, damit z. B. der Aussperrschutz greift.",
-            "priority": "Aussperrschutz: Der Kontakt wird vor allen wartenden Befehlen gesendet, damit z. B. „offen“ einen Rollladenaktor (FSB14) vor einem Zentral-Ab-Befehl erreicht.",
             "sender_contact": "Die Sender-ID ist zugleich die ID dieses virtuellen Geräts; sie bleibt danach fest.",
             "sender_temperature": "Die Sender-ID ist zugleich die ID dieses virtuellen Geräts; sie bleibt danach fest.",
             "sender_motion": "Die Sender-ID ist zugleich die ID dieses virtuellen Geräts; sie bleibt danach fest.",
@@ -721,13 +700,8 @@
             "weather_wind": "Optional, beliebige Einheit. Ohne Angabe werden 0 m/s gesendet.",
             "weather_rain": "Optional, ein = Regen.",
             "weather_brightness": "Optional, in lx; zugleich Sonne auf allen Seiten und Tag/Nacht (Nacht unter 10 lx).",
-            "rain_hold": "Minuten, die „Regen kürzlich“ nach dem letzten Regen noch an bleibt.",
-            "run_time_tenths": "Fahrzeiten des Controllers in Zehntelsekunden senden, genau bei kurzen Fahrten und Lamellen. Nur für Aktoren, die diese Form kennen (neuere Firmware); sonst ganze Sekunden, wie die alte Integration eltako sie sendete.",
-            "invert": "Kontakte: Ein heißt geschlossen. Fenstergriffe: Zu und Gekippt tauschen die Plätze (Griff andersherum montiert). Schaltaktoren mit umgekehrter Relaislogik: Befehle und Zustand werden vertauscht.",
-            "model_name": "Nur zur Anzeige im Telegramm-Monitor und auf der Geräteseite. Das Verhalten hängt vom Profil ab, nicht vom Modell. Ein anderes Modell kann eingetippt werden.",
             "back": "Einschalten und OK drücken: zurück zum vorigen Schritt, ohne zu speichern.",
-            "name": "Nenne auch die Funktion, zum Beispiel „Bad Konvektor Schalter“ und „Bad Konvektor Zähler“: Aktor und Zähler sind zwei Geräte.",
-            "part_of": "Optional. Hängt diesen Zähler unter ein anderes Gerät, zum Beispiel den Schalter des Konvektors, den er misst: auf der Geräteseite steht dann „Verbunden über …“. Der Zähler bleibt ein eigenes Gerät mit eigener Busadresse, eigenen Entitäten und Einstellungen. Leer: keine Verbindung."
+            "name": "Nenne auch die Funktion, zum Beispiel „Bad Konvektor Schalter“ und „Bad Konvektor Zähler“: Aktor und Zähler sind zwei Geräte."
           },
           "sections": {
             "rocker_buttons": {
@@ -821,52 +795,71 @@
                 "thermostat_attributes": "Leistung, Laufzeit, Pause und Status als Attribute des Thermostats.",
                 "thermostat_entities": "Laufzeit, Pause, Laufzeit heute, „Heizt“ und „Blockiert“ als eigene Entitäten (Diagnose)."
               }
+            },
+            "more_settings": {
+              "name": "Weitere Einstellungen",
+              "data": {
+                "model_name": "Modell (optional)",
+                "invert": "Umkehren",
+                "status_request": "Zustand beim Start abfragen",
+                "unavailable_when_silent": "Nicht verfügbar, wenn stumm",
+                "long_press": "Lang ab",
+                "double_press": "Doppelt innerhalb",
+                "rain_hold": "Regen: „kürzlich“ bleibt an für",
+                "calibration": "Kalibrierung",
+                "run_time_tenths": "Fahrzeiten in 100 ms",
+                "vent_time": "Lüftungsschlitz-Zeit",
+                "tilt_time": "Wendezeit Lamellen",
+                "priority": "Mit Priorität senden",
+                "part_of": "Gehört zu Gerät",
+                "when_unavailable": "Quelle nicht verfügbar"
+              },
+              "data_description": {
+                "model_name": "Nur zur Anzeige im Telegramm-Monitor und auf der Geräteseite. Das Verhalten hängt vom Profil ab, nicht vom Modell. Ein anderes Modell kann eingetippt werden.",
+                "invert": "Kontakte: Ein heißt geschlossen. Fenstergriffe: Zu und Gekippt tauschen die Plätze (Griff andersherum montiert). Schaltaktoren mit umgekehrter Relaislogik: Befehle und Zustand werden vertauscht.",
+                "status_request": "Nur für Aktoren, die eine Bestätigungsanforderung beantworten (FL62, FR62, FD62). Andere behalten ihren letzten Zustand, als angenommen markiert, bis sie sich melden.",
+                "unavailable_when_silent": "Entitäten als nicht verfügbar zeigen, wenn das Gerät dreimal so lange wie üblich nicht gehört wurde.",
+                "rain_hold": "Minuten, die „Regen kürzlich“ nach dem letzten Regen noch an bleibt.",
+                "calibration": "Vor einer unsicheren Fahrt fährt der Rollladen zuerst in die nähere Endlage, wenn seine Position um mehr als 10 Punkte abweichen kann.",
+                "run_time_tenths": "Fahrzeiten des Controllers in Zehntelsekunden senden, genau bei kurzen Fahrten und Lamellen. Nur für Aktoren, die diese Form kennen (neuere Firmware); sonst ganze Sekunden, wie die alte Integration eltako sie sendete.",
+                "vent_time": "Rollläden mit Lüftungsschlitzen: Sekunden am Ende der Ab-Fahrt, in denen nur noch die Schlitze schließen. Position 1 % ist dann „unten, Schlitze offen“. 0 = keine.",
+                "tilt_time": "Jalousien: Sekunden für eine volle Lamellendrehung. Über 0 wird der Rollladen zur Jalousie mit Lamellenstellung; jede Fahrt dreht zuerst die Lamellen.",
+                "priority": "Aussperrschutz: Der Kontakt wird vor allen wartenden Befehlen gesendet, damit z. B. „offen“ einen Rollladenaktor (FSB14) vor einem Zentral-Ab-Befehl erreicht.",
+                "part_of": "Optional. Hängt diesen Zähler unter ein anderes Gerät, zum Beispiel den Schalter des Konvektors, den er misst: auf der Geräteseite steht dann „Verbunden über …“. Der Zähler bleibt ein eigenes Gerät mit eigener Busadresse, eigenen Entitäten und Einstellungen. Leer: keine Verbindung.",
+                "when_unavailable": "Sicherer Wert: „offen“ senden, damit z. B. der Aussperrschutz greift."
+              }
             }
           }
         },
         "reconfigure": {
           "title": "Gerät bearbeiten",
-          "description": "Beispiele: {examples}. Empfängt {receive}; Sender: {send}. Die erste Sender-ID wird aus dem Pool dieses Gateways vorgeschlagen; weitere Sender sind optional (leer lassen). Jeden mit seinem Button einlernen.\n\n{hint}",
+          "description": "Beispiele: {examples}. Die Pflichtfelder genügen, alles andere ist sinnvoll vorbelegt.\n\n{hint}",
           "data": {
             "name": "Name",
-            "platform": "Art",
+            "platform": "Erscheint als",
             "time_opens": "Laufzeit auf",
             "time_closes": "Laufzeit ab",
-            "device_class": "Art",
-            "invert": "Umkehren",
-            "sender_central": "Sender-ID: Zentralbefehl (A5-38-08)",
-            "sender_rocker": "Sender-ID: Taster (F6-02-01)",
+            "device_class": "Erscheint als",
+            "sender_central": "Sender-ID: Zentralbefehl",
+            "sender_rocker": "Sender-ID: Taster",
             "sender_controller": "Sender-ID: Controller",
-            "sender_direction_rocker": "Sender-ID: Richtungstaster (F6-02-01)",
+            "sender_direction_rocker": "Sender-ID: Richtungstaster",
             "routing": "Fahren über",
             "buttons": "Tasten",
             "on_button": "Ein mit",
             "off_button": "Aus mit",
             "temperature_sensor": "Raumtemperatur",
             "send_interval": "Sendeintervall",
-            "unavailable_when_silent": "Nicht verfügbar, wenn stumm",
-            "status_request": "Zustand beim Start abfragen",
-            "long_press": "Lang ab",
-            "double_press": "Doppelt innerhalb",
-            "rain_hold": "Regen: „kürzlich“ bleibt an für",
-            "calibration": "Kalibrierung",
             "fields": "Angezeigte Werte",
-            "sender_cooling": "Sender-ID: Kühlschalter (F6-02-01)",
-            "vent_time": "Lüftungsschlitz-Zeit",
-            "tilt_time": "Wendezeit Lamellen",
+            "sender_cooling": "Sender-ID: Kühlschalter",
             "source": "Quelle",
-            "when_unavailable": "Quelle nicht verfügbar",
-            "priority": "Mit Priorität senden",
             "channel": "Kanal",
             "sender_vld": "Sender-ID: VLD-Befehle",
             "weather_temperature": "Temperatur",
             "weather_wind": "Windgeschwindigkeit",
             "weather_rain": "Regen",
             "weather_brightness": "Helligkeit",
-            "run_time_tenths": "Fahrzeiten in 100 ms",
-            "model_name": "Modell (optional)",
-            "model": "Gerätetyp",
-            "part_of": "Gehört zu Gerät"
+            "model": "Gerätetyp"
           },
           "data_description": {
             "time_opens": "Volle Laufzeit von zu nach auf.",
@@ -874,30 +867,18 @@
             "routing": "Welcher Sender den Rollladen fährt. Positionen nutzen immer den Controller, wenn er eingetragen ist.",
             "temperature_sensor": "Sensor, dessen Temperatur an den Aktor gesendet wird (beliebiger Temperatursensor in Home Assistant). Leer: Home Assistant sendet nur den Sollwert, der im Aktor eingelernte Thermostat misst.",
             "send_interval": "Wie oft gesendet wird. Heizungsaktor: mindestens alle 10 min, sonst geht er nach 1 h in den Störbetrieb. Virtueller Sensor: Wiederholung zusätzlich zu jeder Änderung, 0 = nur bei Änderung.",
-            "unavailable_when_silent": "Entitäten als nicht verfügbar zeigen, wenn das Gerät dreimal so lange wie üblich nicht gehört wurde.",
-            "status_request": "Nur für Aktoren, die eine Bestätigungsanforderung beantworten (FL62, FR62, FD62). Andere behalten ihren letzten Zustand, als angenommen markiert, bis sie sich melden.",
-            "calibration": "Vor einer unsicheren Fahrt fährt der Rollladen zuerst in die nähere Endlage, wenn seine Position um mehr als 10 Punkte abweichen kann.",
             "fields": "Werte des Profils, die als Sensor erscheinen.",
             "sender_central": "Optional, wenn der Taster-Sender gesetzt ist: ohne ihn schaltet Home Assistant per Tastendruck (Dimmer dann ohne Helligkeit, keine Zustandsabfrage beim Start).",
             "sender_cooling": "Optional. Heizungsaktoren schalten bei einem eingelernten Tastendruck (0x50) auf Kühlen; Home Assistant wiederholt ihn alle 10 min, solange der Modus Kühlen ist.",
-            "vent_time": "Rollläden mit Lüftungsschlitzen: Sekunden am Ende der Ab-Fahrt, in denen nur noch die Schlitze schließen. Position 1 % ist dann „unten, Schlitze offen“. 0 = keine.",
-            "tilt_time": "Jalousien: Sekunden für eine volle Lamellendrehung. Über 0 wird der Rollladen zur Jalousie mit Lamellenstellung; jede Fahrt dreht zuerst die Lamellen.",
             "source": "Entität, deren Zustand gesendet wird. Kontakt: an = offen.",
-            "when_unavailable": "Sicherer Wert: „offen“ senden, damit z. B. der Aussperrschutz greift.",
-            "priority": "Aussperrschutz: Der Kontakt wird vor allen wartenden Befehlen gesendet, damit z. B. „offen“ einen Rollladenaktor (FSB14) vor einem Zentral-Ab-Befehl erreicht.",
             "channel": "Ausgang des Aktors (0 = erster Kanal).",
             "sender_vld": "Wird beim Anlernen per UTE an den Aktor gemeldet.",
             "weather_temperature": "Optional. Ohne Angabe werden 20 °C gesendet.",
             "weather_wind": "Optional, beliebige Einheit. Ohne Angabe werden 0 m/s gesendet.",
             "weather_rain": "Optional, ein = Regen.",
             "weather_brightness": "Optional, in lx; zugleich Sonne auf allen Seiten und Tag/Nacht (Nacht unter 10 lx).",
-            "rain_hold": "Minuten, die „Regen kürzlich“ nach dem letzten Regen noch an bleibt.",
-            "run_time_tenths": "Fahrzeiten des Controllers in Zehntelsekunden senden, genau bei kurzen Fahrten und Lamellen. Nur für Aktoren, die diese Form kennen (neuere Firmware); sonst ganze Sekunden, wie die alte Integration eltako sie sendete.",
-            "invert": "Kontakte: Ein heißt geschlossen. Fenstergriffe: Zu und Gekippt tauschen die Plätze (Griff andersherum montiert). Schaltaktoren mit umgekehrter Relaislogik: Befehle und Zustand werden vertauscht.",
-            "model_name": "Nur zur Anzeige im Telegramm-Monitor und auf der Geräteseite. Das Verhalten hängt vom Profil ab, nicht vom Modell. Ein anderes Modell kann eingetippt werden.",
             "model": "Beim Wechsel des Typs bleibt die Sender-ID des ersten Senders; der Aktor muss sie eventuell neu einlernen. Seine Entitäten werden für den neuen Typ neu aufgebaut.",
-            "name": "Nenne auch die Funktion, zum Beispiel „Bad Konvektor Schalter“ und „Bad Konvektor Zähler“: Aktor und Zähler sind zwei Geräte.",
-            "part_of": "Optional. Hängt diesen Zähler unter ein anderes Gerät, zum Beispiel den Schalter des Konvektors, den er misst: auf der Geräteseite steht dann „Verbunden über …“. Der Zähler bleibt ein eigenes Gerät mit eigener Busadresse, eigenen Entitäten und Einstellungen. Leer: keine Verbindung."
+            "name": "Nenne auch die Funktion, zum Beispiel „Bad Konvektor Schalter“ und „Bad Konvektor Zähler“: Aktor und Zähler sind zwei Geräte."
           },
           "sections": {
             "rocker_buttons": {
@@ -990,6 +971,39 @@
                 "stale_after": "So lange keine Raumtemperatur: das Relais geht zur Sicherheit aus.",
                 "thermostat_attributes": "Leistung, Laufzeit, Pause und Status als Attribute des Thermostats.",
                 "thermostat_entities": "Laufzeit, Pause, Laufzeit heute, „Heizt“ und „Blockiert“ als eigene Entitäten (Diagnose)."
+              }
+            },
+            "more_settings": {
+              "name": "Weitere Einstellungen",
+              "data": {
+                "model_name": "Modell (optional)",
+                "invert": "Umkehren",
+                "status_request": "Zustand beim Start abfragen",
+                "unavailable_when_silent": "Nicht verfügbar, wenn stumm",
+                "long_press": "Lang ab",
+                "double_press": "Doppelt innerhalb",
+                "rain_hold": "Regen: „kürzlich“ bleibt an für",
+                "calibration": "Kalibrierung",
+                "run_time_tenths": "Fahrzeiten in 100 ms",
+                "vent_time": "Lüftungsschlitz-Zeit",
+                "tilt_time": "Wendezeit Lamellen",
+                "priority": "Mit Priorität senden",
+                "part_of": "Gehört zu Gerät",
+                "when_unavailable": "Quelle nicht verfügbar"
+              },
+              "data_description": {
+                "model_name": "Nur zur Anzeige im Telegramm-Monitor und auf der Geräteseite. Das Verhalten hängt vom Profil ab, nicht vom Modell. Ein anderes Modell kann eingetippt werden.",
+                "invert": "Kontakte: Ein heißt geschlossen. Fenstergriffe: Zu und Gekippt tauschen die Plätze (Griff andersherum montiert). Schaltaktoren mit umgekehrter Relaislogik: Befehle und Zustand werden vertauscht.",
+                "status_request": "Nur für Aktoren, die eine Bestätigungsanforderung beantworten (FL62, FR62, FD62). Andere behalten ihren letzten Zustand, als angenommen markiert, bis sie sich melden.",
+                "unavailable_when_silent": "Entitäten als nicht verfügbar zeigen, wenn das Gerät dreimal so lange wie üblich nicht gehört wurde.",
+                "rain_hold": "Minuten, die „Regen kürzlich“ nach dem letzten Regen noch an bleibt.",
+                "calibration": "Vor einer unsicheren Fahrt fährt der Rollladen zuerst in die nähere Endlage, wenn seine Position um mehr als 10 Punkte abweichen kann.",
+                "run_time_tenths": "Fahrzeiten des Controllers in Zehntelsekunden senden, genau bei kurzen Fahrten und Lamellen. Nur für Aktoren, die diese Form kennen (neuere Firmware); sonst ganze Sekunden, wie die alte Integration eltako sie sendete.",
+                "vent_time": "Rollläden mit Lüftungsschlitzen: Sekunden am Ende der Ab-Fahrt, in denen nur noch die Schlitze schließen. Position 1 % ist dann „unten, Schlitze offen“. 0 = keine.",
+                "tilt_time": "Jalousien: Sekunden für eine volle Lamellendrehung. Über 0 wird der Rollladen zur Jalousie mit Lamellenstellung; jede Fahrt dreht zuerst die Lamellen.",
+                "priority": "Aussperrschutz: Der Kontakt wird vor allen wartenden Befehlen gesendet, damit z. B. „offen“ einen Rollladenaktor (FSB14) vor einem Zentral-Ab-Befehl erreicht.",
+                "part_of": "Optional. Hängt diesen Zähler unter ein anderes Gerät, zum Beispiel den Schalter des Konvektors, den er misst: auf der Geräteseite steht dann „Verbunden über …“. Der Zähler bleibt ein eigenes Gerät mit eigener Busadresse, eigenen Entitäten und Einstellungen. Leer: keine Verbindung.",
+                "when_unavailable": "Sicherer Wert: „offen“ senden, damit z. B. der Aussperrschutz greift."
               }
             }
           }

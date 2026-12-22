@@ -317,22 +317,7 @@
     },
     "teach_hint": {
       "options": {
-        "default": "Teach-in: put the actuator into learn mode (rotary switch LRN or learn button), then press the matching teach-in button on this device page.",
-        "psc": "Teach-in: start the learn mode on the PSC (PSC132: touch about 3 s, PSC234: more than 5 s, LED flashes red), then within 15 s press \"Teach in controller\" on this device page. The PSC first sends a request of its own, which is ignored. Done when the LED flashes green 5 times.",
-        "cover": "Teach-in (Eltako cover actuator, e.g. FSB14): turn the upper rotary switch to the learn function (180 = controller motor 1, 200 = controller motor 2, 10 = direction rocker motor 1, 30 = direction rocker motor 2), turn the middle switch to LRN (LED flashes slowly), then press the matching teach-in button on this device page. Details: docs/teach_in.md.",
-        "heating_actuator": "Teach-in: put the actuator into learn mode for a room controller, then press \"Teach in controller\"; for cooling also teach in the cooling switch.",
-        "virtual_contact": "Teach-in: put the actuator into learn mode for a window contact (FSR14: any learn position; FUD14: LC2 = make contact, LC3 = break contact; FSB14: function 20/40, which also sets up the lock-out protection; FHK14: upper rotary switch at the right stop), then press “Teach in window contact”.",
-        "virtual_temperature": "Teach-in: put the actuator into learn mode for a temperature sensor (FHK14: during teach-in the hysteresis switch sets the setpoint, middle position = 21 °C), then press “Teach in temperature”.",
-        "virtual_motion": "Teach-in: put the actuator into learn mode for a motion sensor (FSR14: any learn position), then press “Teach in motion”.",
-        "virtual_rocker": "Teach-in: put the actuator into learn mode, then press the button on this device page that it should learn.",
-        "bus": "On the Eltako bus: for the actuator to send a confirmation, the FAM14's upper rotary switch must be at position 2 while teaching in.",
-        "vld_switch": "Teach-in: press “Teach in (UTE)” on this device page, then put the actuator into learn mode within 60 s (e.g. the button on the actuator). It sends a query that Home Assistant answers. This needs an ESP3 gateway (USB300, MGW-ETH, generic ESP3); ESP2 gateways such as the FAM-USB cannot send the answer.",
-        "vld_cover": "Teach-in: press “Teach in (UTE)” on this device page, then put the actuator into learn mode within 60 s. It sends a query that Home Assistant answers. This needs an ESP3 gateway (USB300, MGW-ETH, generic ESP3).",
-        "virtual_brightness": "Teach-in: put the actuator into learn mode for a brightness sensor (FSB14: function 150 for the shading automatic; FSR14: any learn position, its upper rotary switch then sets the switching threshold), then press “Teach in brightness sensor”.",
-        "virtual_weather": "Teach-in: put the actuator into learn mode for a weather station (FSB14: any learn function; it takes either an FAH60 or an FWS61), then press “Teach in weather station”.",
-        "virtual_scene": "Teach-in: put the actuator into learn mode for a scene button (FSR14: 30, FUD14: LC4, FSB14: function 180/200), then press one of the scene buttons on this device page. Scenes are stored on the actuator as its manual describes.",
-        "switch": "Teach-in (Eltako series 14, e.g. FSR14-4x): pick the channel with the lower rotary switch, turn the upper switch to the learn function (0 = direction rocker, 5 or 10 = universal rocker; any position for the central command), turn the middle switch to LRN (LED flashes slowly), then press the matching teach-in button on this device page. Details for other devices: docs/teach_in.md. For a garage door or any drive that needs one pulse: choose the type “Impulse (button)”, teach in as universal rocker ER (upper switch 10) and set the upper switch for the off delay (EW time) to 1–2 s, so the relay falls back by itself.",
-        "dimmer": "Teach-in (Eltako dimmer, e.g. FUD14): turn the upper rotary switch to the learn function (LC2 = direction rocker, EC2 = universal rocker, PCT = central command), turn the middle switch to LRN (LED flashes slowly), then press the matching teach-in button on this device page. Details for other devices: docs/teach_in.md."
+        "default": "Teach it in afterwards, step by step, in the EnOcean panel: open the device, **Teach in**."
       }
     },
     "when_unavailable": {
@@ -443,6 +428,13 @@
   },
   "options": {
     "step": {
+      "init": {
+        "title": "Gateway",
+        "menu_options": {
+          "settings": "Settings",
+          "rename": "Rename entity IDs"
+        }
+      },
       "settings": {
         "title": "Settings",
         "data": {
@@ -451,8 +443,7 @@
           "repeater": "Repeater",
           "discovery": "Discover devices",
           "proxy_replay": "Replay over the Device Proxy",
-          "entity_prefix": "Gateway prefix in entity IDs",
-          "rename_entities": "Rename existing entities now"
+          "entity_prefix": "Gateway prefix in entity IDs"
         },
         "data_description": {
           "message_delay": "Minimum time between two telegrams sent by this gateway.",
@@ -460,15 +451,24 @@
           "repeater": "Whether the gateway repeats telegrams of other devices (ESP3 only). Set on every connect.",
           "discovery": "Offer unknown senders this gateway receives as discovered devices.",
           "proxy_replay": "Only when this gateway is reached through the Device Proxy app: after every connect the app replays the telegrams that arrived while Home Assistant was restarting.",
-          "entity_prefix": "New entities of this gateway's devices get entity IDs like light.eno_gw1_kitchen instead of light.kitchen. Useful with several gateways. The gateway's own entities always carry the prefix (sensor.eno_gw1_last_telegram).",
-          "rename_entities": "Gives the entities this gateway already has entity IDs following the setting above (built from device and entity name, not from the old ID). Automations, scripts, scenes, groups, dashboards and the Energy dashboard are not adapted: make a backup first, check them afterwards."
+          "entity_prefix": "New entities of this gateway's devices get entity IDs like light.eno_gw1_kitchen instead of light.kitchen. Useful with several gateways. The gateway's own entities always carry the prefix (sensor.eno_gw1_last_telegram). **Rename entity IDs** in the menu before renames existing entities."
+        }
+      },
+      "rename": {
+        "title": "Rename entity IDs",
+        "description": "Entities of {gateway} that get new IDs: **{count}**, for example:\n\n{examples}\n\nPlaces using the old IDs: automations {automations}, scripts {scripts}, scenes {scenes}, dashboards {dashboards} ({places}). They are not adjusted, nor are groups and the energy dashboard: that is manual work afterwards. Make a backup first.",
+        "data": {
+          "confirm_rename": "I have a backup and want to rename"
         }
       }
     },
     "abort": {
-      "gateway_not_loaded": "The gateway is not loaded. Devices can be added once it is connected."
+      "gateway_not_loaded": "The gateway is not loaded. Devices can be added once it is connected.",
+      "nothing_to_rename": "All entity IDs already follow the setting."
     },
-    "error": {}
+    "error": {
+      "confirm_rename": "Confirm first, then the IDs are renamed. Otherwise close the dialog."
+    }
   },
   "config_subentries": {
     "device": {
@@ -648,51 +648,37 @@
         },
         "device": {
           "title": "Device",
-          "description": "Examples: {examples}. Receives {receive}; senders: {send}. The first sender ID is suggested from this gateway's pool; further senders are optional (leave empty). Teach each one in with its button.\n\n{hint}",
+          "description": "Examples: {examples}. The required fields are enough, everything else has a sensible default.\n\n{hint}",
           "data": {
             "back": "Back (without saving)",
             "name": "Name",
             "device_id": "Device ID",
-            "platform": "Type",
+            "platform": "Shown as",
             "time_opens": "Travel time up",
             "time_closes": "Travel time down",
-            "device_class": "Kind",
-            "invert": "Invert",
-            "sender_central": "Sender ID: Central command (A5-38-08)",
-            "sender_rocker": "Sender ID: Rocker (F6-02-01)",
+            "device_class": "Shown as",
+            "sender_central": "Sender ID: Central command",
+            "sender_rocker": "Sender ID: Rocker",
             "sender_controller": "Sender ID: controller",
-            "sender_direction_rocker": "Sender ID: Direction rocker (F6-02-01)",
+            "sender_direction_rocker": "Sender ID: Direction rocker",
             "routing": "Moved by",
             "buttons": "Buttons",
             "on_button": "On with",
             "off_button": "Off with",
             "temperature_sensor": "Room temperature",
             "send_interval": "Send interval",
-            "unavailable_when_silent": "Unavailable when silent",
-            "status_request": "Ask for the state at startup",
-            "long_press": "Long press from",
-            "double_press": "Double press within",
-            "rain_hold": "Rain: “recently” stays on for",
-            "calibration": "Calibration",
             "fields": "Shown values",
-            "sender_cooling": "Sender ID: cooling switch (F6-02-01)",
-            "vent_time": "Vent slot time",
-            "tilt_time": "Slat turning time",
+            "sender_cooling": "Sender ID: cooling switch",
             "source": "Source",
-            "when_unavailable": "Source unavailable",
-            "priority": "Send with priority",
-            "sender_contact": "Sender ID: window contact (D5-00-01)",
-            "sender_temperature": "Sender ID: temperature (A5-02-05)",
-            "sender_motion": "Sender ID: motion (A5-07-01)",
+            "sender_contact": "Sender ID: window contact",
+            "sender_temperature": "Sender ID: temperature",
+            "sender_motion": "Sender ID: motion",
             "channel": "Channel",
             "sender_vld": "Sender ID: VLD commands",
             "weather_temperature": "Temperature",
             "weather_wind": "Wind speed",
             "weather_rain": "Rain",
-            "weather_brightness": "Brightness",
-            "run_time_tenths": "Run times in 100 ms",
-            "model_name": "Model (optional)",
-            "part_of": "Belongs to device"
+            "weather_brightness": "Brightness"
           },
           "data_description": {
             "device_id": "ID of the device's telegrams, for example 05-10-A2-B3, 05:10:A2:B3, 05 10 A2 B3 or 0510A2B3 (actuators: the ID of their status telegrams).",
@@ -701,17 +687,10 @@
             "routing": "Which sender moves the cover. Positions always use the controller when it is set.",
             "temperature_sensor": "Sensor whose temperature is sent to the actuator (any temperature sensor in Home Assistant). Empty: Home Assistant sends only the setpoint, the thermostat taught into the actuator measures.",
             "send_interval": "How often it sends. Heating actuator: at least every 10 min, otherwise it goes into fault mode after 1 h. Virtual sensor: repetition on top of every change, 0 = only on change.",
-            "unavailable_when_silent": "Show the entities as unavailable when the device was not heard for three times its usual interval.",
-            "status_request": "Only for actuators that answer a confirmation request (FL62, FR62, FD62). Others keep their last state, marked as assumed, until they report.",
-            "calibration": "Before an uncertain move, the cover first drives to the nearer end when its position may be off by more than 10 points.",
             "fields": "Values of the profile that become sensors.",
             "sender_central": "Optional when the rocker sender is set: without it Home Assistant switches with rocker presses (dimmers then without brightness, no state request at startup).",
             "sender_cooling": "Optional. Heating actuators switch to cooling on a taught-in switch press (0x50); Home Assistant repeats it every 10 min while the mode is Cool.",
-            "vent_time": "Shutters with vent slots: seconds at the end of the down run in which only the slots close. Position 1 % is then 'down, slots open'. 0 = none.",
-            "tilt_time": "Blinds: seconds for a full turn of the slats. Above 0 the cover becomes a blind with a tilt position; every run turns the slats first.",
             "source": "Entity whose state is sent. Contact: on = open.",
-            "when_unavailable": "Safe value: send “open” so a lock-out protection still works, for example.",
-            "priority": "Lock-out protection: the contact is sent ahead of all queued commands, so for example an “open” reaches a shutter actuator (FSB14) before a central down command.",
             "sender_contact": "The sender ID is also the ID of this virtual device; it stays fixed afterwards.",
             "sender_temperature": "The sender ID is also the ID of this virtual device; it stays fixed afterwards.",
             "sender_motion": "The sender ID is also the ID of this virtual device; it stays fixed afterwards.",
@@ -721,13 +700,8 @@
             "weather_wind": "Optional, any speed unit. Without it 0 m/s is sent.",
             "weather_rain": "Optional, on = rain.",
             "weather_brightness": "Optional, in lx; also sent as sun on all sides and for day/night (night below 10 lx).",
-            "rain_hold": "Minutes “Rain recently” stays on after the last rain.",
-            "run_time_tenths": "Send controller run times in tenths of a second, precise for short moves and slats. Only for actuators that know this form (newer firmware); otherwise whole seconds, as the old eltako integration sent them.",
-            "invert": "Contacts: on means closed. Window handles: closed and tilted trade places (handle fitted the other way up). Switching actuators with reversed relay logic: commands and state are swapped.",
-            "model_name": "Only shown in the telegram monitor and on the device page. The behaviour depends on the profile, not on the model. You can type another model.",
             "back": "Switch on and press OK to go back to the previous step without saving.",
-            "name": "Name the function too, for example “Bath convector switch” and “Bath convector meter”: an actuator and its meter are two devices.",
-            "part_of": "Optional. Hangs this meter under another device, for example the switch of the convector it measures: the device page then says “Connected via …”. The meter stays a device of its own with its own bus address, entities and settings. Empty: no connection."
+            "name": "Name the function too, for example “Bath convector switch” and “Bath convector meter”: an actuator and its meter are two devices."
           },
           "sections": {
             "rocker_buttons": {
@@ -821,52 +795,71 @@
                 "thermostat_attributes": "Power, run time, pause and status as attributes of the thermostat.",
                 "thermostat_entities": "Run time, pause, time on today, “heating” and “blocked” as entities of their own (diagnostics)."
               }
+            },
+            "more_settings": {
+              "name": "More settings",
+              "data": {
+                "model_name": "Model (optional)",
+                "invert": "Invert",
+                "status_request": "Ask for the state at startup",
+                "unavailable_when_silent": "Unavailable when silent",
+                "long_press": "Long press from",
+                "double_press": "Double press within",
+                "rain_hold": "Rain: “recently” stays on for",
+                "calibration": "Calibration",
+                "run_time_tenths": "Run times in 100 ms",
+                "vent_time": "Vent slot time",
+                "tilt_time": "Slat turning time",
+                "priority": "Send with priority",
+                "part_of": "Belongs to device",
+                "when_unavailable": "Source unavailable"
+              },
+              "data_description": {
+                "model_name": "Only shown in the telegram monitor and on the device page. The behaviour depends on the profile, not on the model. You can type another model.",
+                "invert": "Contacts: on means closed. Window handles: closed and tilted trade places (handle fitted the other way up). Switching actuators with reversed relay logic: commands and state are swapped.",
+                "status_request": "Only for actuators that answer a confirmation request (FL62, FR62, FD62). Others keep their last state, marked as assumed, until they report.",
+                "unavailable_when_silent": "Show the entities as unavailable when the device was not heard for three times its usual interval.",
+                "rain_hold": "Minutes “Rain recently” stays on after the last rain.",
+                "calibration": "Before an uncertain move, the cover first drives to the nearer end when its position may be off by more than 10 points.",
+                "run_time_tenths": "Send controller run times in tenths of a second, precise for short moves and slats. Only for actuators that know this form (newer firmware); otherwise whole seconds, as the old eltako integration sent them.",
+                "vent_time": "Shutters with vent slots: seconds at the end of the down run in which only the slots close. Position 1 % is then 'down, slots open'. 0 = none.",
+                "tilt_time": "Blinds: seconds for a full turn of the slats. Above 0 the cover becomes a blind with a tilt position; every run turns the slats first.",
+                "priority": "Lock-out protection: the contact is sent ahead of all queued commands, so for example an “open” reaches a shutter actuator (FSB14) before a central down command.",
+                "part_of": "Optional. Hangs this meter under another device, for example the switch of the convector it measures: the device page then says “Connected via …”. The meter stays a device of its own with its own bus address, entities and settings. Empty: no connection.",
+                "when_unavailable": "Safe value: send “open” so a lock-out protection still works, for example."
+              }
             }
           }
         },
         "reconfigure": {
           "title": "Reconfigure device",
-          "description": "Examples: {examples}. Receives {receive}; senders: {send}. The first sender ID is suggested from this gateway's pool; further senders are optional (leave empty). Teach each one in with its button.\n\n{hint}",
+          "description": "Examples: {examples}. The required fields are enough, everything else has a sensible default.\n\n{hint}",
           "data": {
             "name": "Name",
-            "platform": "Type",
+            "platform": "Shown as",
             "time_opens": "Travel time up",
             "time_closes": "Travel time down",
-            "device_class": "Kind",
-            "invert": "Invert",
-            "sender_central": "Sender ID: Central command (A5-38-08)",
-            "sender_rocker": "Sender ID: Rocker (F6-02-01)",
+            "device_class": "Shown as",
+            "sender_central": "Sender ID: Central command",
+            "sender_rocker": "Sender ID: Rocker",
             "sender_controller": "Sender ID: controller",
-            "sender_direction_rocker": "Sender ID: Direction rocker (F6-02-01)",
+            "sender_direction_rocker": "Sender ID: Direction rocker",
             "routing": "Moved by",
             "buttons": "Buttons",
             "on_button": "On with",
             "off_button": "Off with",
             "temperature_sensor": "Room temperature",
             "send_interval": "Send interval",
-            "unavailable_when_silent": "Unavailable when silent",
-            "status_request": "Ask for the state at startup",
-            "long_press": "Long press from",
-            "double_press": "Double press within",
-            "rain_hold": "Rain: “recently” stays on for",
-            "calibration": "Calibration",
             "fields": "Shown values",
-            "sender_cooling": "Sender ID: cooling switch (F6-02-01)",
-            "vent_time": "Vent slot time",
-            "tilt_time": "Slat turning time",
+            "sender_cooling": "Sender ID: cooling switch",
             "source": "Source",
-            "when_unavailable": "Source unavailable",
-            "priority": "Send with priority",
             "channel": "Channel",
             "sender_vld": "Sender ID: VLD commands",
             "weather_temperature": "Temperature",
             "weather_wind": "Wind speed",
             "weather_rain": "Rain",
             "weather_brightness": "Brightness",
-            "run_time_tenths": "Run times in 100 ms",
-            "model_name": "Model (optional)",
-            "model": "Device type",
-            "part_of": "Belongs to device"
+            "model": "Device type"
           },
           "data_description": {
             "time_opens": "Full travel time from closed to open.",
@@ -874,30 +867,18 @@
             "routing": "Which sender moves the cover. Positions always use the controller when it is set.",
             "temperature_sensor": "Sensor whose temperature is sent to the actuator (any temperature sensor in Home Assistant). Empty: Home Assistant sends only the setpoint, the thermostat taught into the actuator measures.",
             "send_interval": "How often it sends. Heating actuator: at least every 10 min, otherwise it goes into fault mode after 1 h. Virtual sensor: repetition on top of every change, 0 = only on change.",
-            "unavailable_when_silent": "Show the entities as unavailable when the device was not heard for three times its usual interval.",
-            "status_request": "Only for actuators that answer a confirmation request (FL62, FR62, FD62). Others keep their last state, marked as assumed, until they report.",
-            "calibration": "Before an uncertain move, the cover first drives to the nearer end when its position may be off by more than 10 points.",
             "fields": "Values of the profile that become sensors.",
             "sender_central": "Optional when the rocker sender is set: without it Home Assistant switches with rocker presses (dimmers then without brightness, no state request at startup).",
             "sender_cooling": "Optional. Heating actuators switch to cooling on a taught-in switch press (0x50); Home Assistant repeats it every 10 min while the mode is Cool.",
-            "vent_time": "Shutters with vent slots: seconds at the end of the down run in which only the slots close. Position 1 % is then 'down, slots open'. 0 = none.",
-            "tilt_time": "Blinds: seconds for a full turn of the slats. Above 0 the cover becomes a blind with a tilt position; every run turns the slats first.",
             "source": "Entity whose state is sent. Contact: on = open.",
-            "when_unavailable": "Safe value: send “open” so a lock-out protection still works, for example.",
-            "priority": "Lock-out protection: the contact is sent ahead of all queued commands, so for example an “open” reaches a shutter actuator (FSB14) before a central down command.",
             "channel": "Output of the actuator (0 = first channel).",
             "sender_vld": "Reported to the actuator during the UTE teach-in.",
             "weather_temperature": "Optional. Without it 20 °C is sent.",
             "weather_wind": "Optional, any speed unit. Without it 0 m/s is sent.",
             "weather_rain": "Optional, on = rain.",
             "weather_brightness": "Optional, in lx; also sent as sun on all sides and for day/night (night below 10 lx).",
-            "rain_hold": "Minutes “Rain recently” stays on after the last rain.",
-            "run_time_tenths": "Send controller run times in tenths of a second, precise for short moves and slats. Only for actuators that know this form (newer firmware); otherwise whole seconds, as the old eltako integration sent them.",
-            "invert": "Contacts: on means closed. Window handles: closed and tilted trade places (handle fitted the other way up). Switching actuators with reversed relay logic: commands and state are swapped.",
-            "model_name": "Only shown in the telegram monitor and on the device page. The behaviour depends on the profile, not on the model. You can type another model.",
             "model": "Changing the type keeps the sender ID of the first sender; the actuator may have to learn it again. Its entities are rebuilt for the new type.",
-            "name": "Name the function too, for example “Bath convector switch” and “Bath convector meter”: an actuator and its meter are two devices.",
-            "part_of": "Optional. Hangs this meter under another device, for example the switch of the convector it measures: the device page then says “Connected via …”. The meter stays a device of its own with its own bus address, entities and settings. Empty: no connection."
+            "name": "Name the function too, for example “Bath convector switch” and “Bath convector meter”: an actuator and its meter are two devices."
           },
           "sections": {
             "rocker_buttons": {
@@ -990,6 +971,39 @@
                 "stale_after": "No room temperature for this long: the relay goes off for safety.",
                 "thermostat_attributes": "Power, run time, pause and status as attributes of the thermostat.",
                 "thermostat_entities": "Run time, pause, time on today, “heating” and “blocked” as entities of their own (diagnostics)."
+              }
+            },
+            "more_settings": {
+              "name": "More settings",
+              "data": {
+                "model_name": "Model (optional)",
+                "invert": "Invert",
+                "status_request": "Ask for the state at startup",
+                "unavailable_when_silent": "Unavailable when silent",
+                "long_press": "Long press from",
+                "double_press": "Double press within",
+                "rain_hold": "Rain: “recently” stays on for",
+                "calibration": "Calibration",
+                "run_time_tenths": "Run times in 100 ms",
+                "vent_time": "Vent slot time",
+                "tilt_time": "Slat turning time",
+                "priority": "Send with priority",
+                "part_of": "Belongs to device",
+                "when_unavailable": "Source unavailable"
+              },
+              "data_description": {
+                "model_name": "Only shown in the telegram monitor and on the device page. The behaviour depends on the profile, not on the model. You can type another model.",
+                "invert": "Contacts: on means closed. Window handles: closed and tilted trade places (handle fitted the other way up). Switching actuators with reversed relay logic: commands and state are swapped.",
+                "status_request": "Only for actuators that answer a confirmation request (FL62, FR62, FD62). Others keep their last state, marked as assumed, until they report.",
+                "unavailable_when_silent": "Show the entities as unavailable when the device was not heard for three times its usual interval.",
+                "rain_hold": "Minutes “Rain recently” stays on after the last rain.",
+                "calibration": "Before an uncertain move, the cover first drives to the nearer end when its position may be off by more than 10 points.",
+                "run_time_tenths": "Send controller run times in tenths of a second, precise for short moves and slats. Only for actuators that know this form (newer firmware); otherwise whole seconds, as the old eltako integration sent them.",
+                "vent_time": "Shutters with vent slots: seconds at the end of the down run in which only the slots close. Position 1 % is then 'down, slots open'. 0 = none.",
+                "tilt_time": "Blinds: seconds for a full turn of the slats. Above 0 the cover becomes a blind with a tilt position; every run turns the slats first.",
+                "priority": "Lock-out protection: the contact is sent ahead of all queued commands, so for example an “open” reaches a shutter actuator (FSB14) before a central down command.",
+                "part_of": "Optional. Hangs this meter under another device, for example the switch of the convector it measures: the device page then says “Connected via …”. The meter stays a device of its own with its own bus address, entities and settings. Empty: no connection.",
+                "when_unavailable": "Safe value: send “open” so a lock-out protection still works, for example."
               }
             }
           }

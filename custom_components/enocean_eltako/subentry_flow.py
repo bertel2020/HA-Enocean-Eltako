@@ -139,7 +139,6 @@ from .protocol.eep.eltako import shutter
 from .protocol.eep.teach_in import MANUFACTURER_ELTAKO, TeachIn4BS, decode_teach_in_4bs
 from .protocol.eep.ute import decode_ute_request
 from .protocol.ids import format_id, parse_id
-from .protocol.models import MODELS
 from .protocol.sender_pool import SenderIdError, SenderPool
 from .protocol.telegram import Rorg
 
@@ -263,7 +262,29 @@ SECTION_WALL = "wall_switch_settings"
 SECTION_STATUS = "status_channel_settings"
 SECTION_THERMOSTAT = "thermostat_settings"
 SECTION_RUNNING = "running_settings"
+SECTION_MORE = "more_settings"
+# how the device appears in Home Assistant: asked right after name and ID
+FIRST_FIELDS = (OPT_PLATFORM, OPT_DEVICE_CLASS)
+# fields with a sensible default, folded away. Sender IDs stay in the open: a section cannot
+# show an error on one of its fields
+MORE_FIELDS = (
+    CONF_MODEL_NAME,
+    OPT_INVERT,
+    OPT_STATUS_REQUEST,
+    OPT_UNAVAILABLE_WHEN_SILENT,
+    OPT_LONG_PRESS,
+    OPT_DOUBLE_PRESS,
+    OPT_RAIN_HOLD,
+    OPT_CALIBRATION,
+    OPT_TENTHS,
+    OPT_VENT_TIME,
+    OPT_TILT_TIME,
+    OPT_PRIORITY,
+    OPT_PART_OF,
+    OPT_WHEN_UNAVAILABLE,
+)
 SECTIONS = {
+    SECTION_MORE: MORE_FIELDS,
     SECTION_ROCKER: (OPT_ROCKER_ON, OPT_ROCKER_OFF),
     SECTION_WALL: (OPT_WALL_SWITCH, OPT_WALL_ON, OPT_WALL_OFF),
     SECTION_STATUS: (OPT_STATUS_CHANNEL,),
@@ -437,6 +458,20 @@ def sender_field(profile: str) -> str:
     return f"sender_{profile}"
 
 
+def _arrange(schema: dict[Any, Any]) -> dict[Any, Any]:
+    """The form's order: what it appears as, the needed fields, the rest folded away."""
+    first = {k: v for k, v in schema.items() if str(k) in FIRST_FIELDS}
+    more = {k: v for k, v in schema.items() if str(k) in MORE_FIELDS}
+    sections = {k: v for k, v in schema.items() if isinstance(v, section)}
+    rest = {k: v for k, v in schema.items() if k not in first | more | sections}
+    folded: dict[Any, Any] = {}
+    if more:
+        folded[vol.Optional(SECTION_MORE, default={})] = section(
+            vol.Schema(more), {"collapsed": True}
+        )
+    return {**first, **rest, **folded, **sections}
+
+
 class DeviceForm:
     """Device form shared by the subentry flow and the discovery flow: fields, save.
 
@@ -449,18 +484,13 @@ class DeviceForm:
     _get_entry: Any
 
     async def _teach_hint(self, model: DeviceModel) -> str:
-        """How to put this kind into learn mode, for actuators (translated, may be empty)."""
+        """Where actuators are taught in, step by step (translated; empty for sensors)."""
         if not model.senders:
             return ""
         translations = await async_get_translations(
             self.hass, self.hass.config.language, "selector", [DOMAIN]
         )
-        prefix = f"component.{DOMAIN}.selector.teach_hint.options."
-        hint = translations.get(prefix + model.kind) or translations.get(prefix + "default", "")
-        if MODELS[self._get_entry().data[CONF_MODEL]].bus and model.group != GROUP_VIRTUAL:
-            # E11: bus actors confirm a taught-in controller only with the FAM14 switch at 2
-            hint = f"{hint} {translations.get(prefix + 'bus', '')}".strip()
-        return hint
+        return translations.get(f"component.{DOMAIN}.selector.teach_hint.options.default", "")
 
     async def _form(
         self,
@@ -728,7 +758,7 @@ class DeviceForm:
             schema[vol.Optional(SECTION_THERMOSTAT, default={})] = _thermostat_section()
         if OPT_RUNNING in model.options:
             schema[vol.Optional(SECTION_RUNNING, default={})] = _running_section()
-        return schema
+        return _arrange(schema)
 
     async def _async_save(
         self,

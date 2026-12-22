@@ -444,6 +444,9 @@ async def test_options_of_a_loaded_gateway(hass: HomeAssistant, gateway) -> None
     entry, server = gateway
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"message_delay": 20, "discovery": False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -1529,8 +1532,8 @@ async def test_reconfigure_meter_offers_the_other_devices(hass: HomeAssistant, g
     entry, _server = gateway
     meter = next(s for s in entry.subentries.values() if s.title == "Konvektor Bad Zähler")
     flow = await entry.start_subentry_reconfigure_flow(hass, meter.subentry_id)
-    field = next(k for k in flow["data_schema"].schema if k == "part_of")
-    options = flow["data_schema"].schema[field].config["options"]
+    more = flow["data_schema"].schema["more_settings"].schema.schema
+    options = more["part_of"].config["options"]
     assert [o["value"] for o in options] == [HEATER_SUBENTRY]
 
 
@@ -2674,22 +2677,49 @@ def test_meter_serial_format() -> None:
 
 
 async def test_device_form_shows_teach_in_hint(hass: HomeAssistant, gateway) -> None:
+    """The form only says where to teach in: the steps are in the panel, when they are needed."""
     entry, _server = gateway
     configure = hass.config_entries.subentries.async_configure
-    result = await _init_flow(hass, entry)
-    result = await _choose_model(hass, result["flow_id"], "psc")
-    result = await configure(result["flow_id"], {"next_step_id": "device"})
-    assert "PSC132" in result["description_placeholders"]["hint"]
     result = await _init_flow(hass, entry)
     result = await _choose_model(hass, result["flow_id"], "contact")
     result = await configure(result["flow_id"], {"next_step_id": "device"})
     assert result["description_placeholders"]["hint"] == ""  # sensors need no teach-in
-    for kind, needle in (("switch", "FSR14"), ("dimmer", "FUD14"), ("cover", "FSB14")):
-        result = await _init_flow(hass, entry)
-        result = await _choose_model(hass, result["flow_id"], kind)
-        result = await configure(result["flow_id"], {"next_step_id": "device"})
-        hint = result["description_placeholders"]["hint"]
-        assert needle in hint and "LRN" in hint  # the learn function and switch positions
+    result = await _init_flow(hass, entry)
+    result = await _choose_model(hass, result["flow_id"], "switch")
+    result = await configure(result["flow_id"], {"next_step_id": "device"})
+    assert "panel" in result["description_placeholders"]["hint"]
+
+
+async def test_device_form_folds_the_rarer_fields(hass: HomeAssistant, gateway) -> None:
+    """Name, ID and what it appears as come first, sender IDs stay open, the rest is folded."""
+    entry, _server = gateway
+    result = await _init_flow(hass, entry)
+    result = await _choose_model(hass, result["flow_id"], "switch")
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"next_step_id": "device"}
+    )
+    schema = result["data_schema"].schema
+    keys = [str(k) for k in schema]
+    assert keys[:3] == ["name", "device_id", "platform"]
+    assert keys[-1] == "back"
+    assert {"sender_rocker", "sender_central"} <= set(keys)
+    more = next(v for k, v in schema.items() if str(k) == "more_settings")
+    assert more.options == {"collapsed": True}
+    assert {"invert", "model_name", "status_request"} <= {str(k) for k in more.schema.schema}
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {
+            "name": "Licht Bad",
+            "device_id": "05-10-A2-B3",
+            "platform": "light",
+            "sender_central": "FF-B7-44-81",
+            "more_settings": {"invert": True, "status_request": False},
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result.get("errors")
+    assert result["data"]["invert"] is True
+    assert "more_settings" not in result["data"]
+    await hass.async_block_till_done()  # the gateway reloads with the new device
 
 
 async def test_unstable_connection_repair(hass: HomeAssistant, gateway, monkeypatch) -> None:
@@ -2849,8 +2879,10 @@ async def test_model_name_is_chosen_typed_and_shown(hass: HomeAssistant, gateway
     )
     result = await _choose_model(hass, result["flow_id"], "switch")
     result = await configure(result["flow_id"], {"next_step_id": "device"})
-    field = next(k for k in result["data_schema"].schema if k == "model_name")
-    config = result["data_schema"].schema[field].config
+    field = next(
+        k for k in result["data_schema"].schema["more_settings"].schema.schema if k == "model_name"
+    )
+    config = result["data_schema"].schema["more_settings"].schema.schema[field].config
     assert "FSR14-4x" in config["options"] and "FSR61NP-230V" in config["options"]
     assert config["custom_value"] is True
     result = await configure(
@@ -2874,7 +2906,8 @@ async def test_model_name_is_chosen_typed_and_shown(hass: HomeAssistant, gateway
     # a model of its own is typed in; leaving it empty stores nothing
     subentry_id = next(iter(entry.subentries))
     result = await entry.start_subentry_reconfigure_flow(hass, subentry_id)
-    suggested = {str(k): k.description for k in result["data_schema"].schema if k == "model_name"}
+    more = result["data_schema"].schema["more_settings"].schema.schema
+    suggested = {str(k): k.description for k in more if k == "model_name"}
     assert suggested["model_name"]["suggested_value"] == "FSR14-4x"
     result = await configure(
         result["flow_id"],

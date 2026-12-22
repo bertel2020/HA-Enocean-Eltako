@@ -31,7 +31,7 @@ PROXY_APP_URL: Final = "https://github.com/bertel2020/HA-Device-Proxy"  # shown 
 PROXY_REPLAY_REQUEST: Final = b"EOPX REPLAY TS\n"
 CONF_ENTITY_PREFIX: Final = "entity_prefix"  # new entity IDs start with eno_gw<number>
 CONF_GATEWAY_NUMBER: Final = "gateway_number"
-CONF_RENAME_ENTITIES: Final = "rename_entities"  # form only: rename existing entities now
+CONF_CONFIRM_RENAME: Final = "confirm_rename"  # form only: the rename step's tick box
 
 MODE_ALWAYS: Final = "always"
 MODE_ON_DEMAND: Final = "on_demand"  # bus gateway connected only for failover / import

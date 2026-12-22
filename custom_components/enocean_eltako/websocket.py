@@ -410,6 +410,9 @@ def radio_devices(runtime: Any) -> list[dict[str, Any]]:
             "key": device.subentry.subentry_id,
             # what a bus channel refers to: the address, which a deleted and re-added device keeps
             "note_key": device_key(device.subentry),
+            # for the panel's teach-in steps: the kind of device, and whether it sits on the bus
+            "kind": device.model.kind,
+            "on_bus": MODELS[device.entry.data[CONF_MODEL]].bus,
             "teach": [
                 {
                     "profile": profile,

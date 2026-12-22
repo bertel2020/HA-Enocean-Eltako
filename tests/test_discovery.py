@@ -218,8 +218,8 @@ async def test_hide_and_show_again(hass: HomeAssistant, gateway) -> None:  # noq
     from custom_components.enocean_eltako.discovery import async_park
 
     options = await hass.config_entries.options.async_init(entry.entry_id)
-    assert options["type"] is FlowResultType.FORM  # no extra menu: parked senders live in the panel
-    assert options["step_id"] == "settings"
+    # parked senders live in the panel, not in the options
+    assert options["menu_options"] == ["settings", "rename"]
     hass.config_entries.options.async_abort(options["flow_id"])
     await async_park(hass, entry, {0x002A0B0F}, None)  # what the panel's "bring back" does
     assert not hub.hidden[entry.entry_id]

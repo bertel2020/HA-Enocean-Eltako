@@ -78,21 +78,50 @@ async def test_prefix_on_new_entities(hass: HomeAssistant) -> None:
     await _teardown(hass, entry, server)
 
 
-async def test_options_rename_existing_entities(hass: HomeAssistant) -> None:
-    entry, server = await _setup(hass, {})
+async def _set_prefix(hass: HomeAssistant, entry, on: bool) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["settings", "rename"]
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {
-            "message_delay": 0,
-            "discovery": True,
-            "entity_prefix": True,
-            "rename_entities": True,
-        },
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"message_delay": 0, "discovery": True, "entity_prefix": on}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+
+async def _rename_step(hass: HomeAssistant, entry) -> dict:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "rename"}
+    )
+
+
+async def test_options_rename_existing_entities(hass: HomeAssistant) -> None:
+    entry, server = await _setup(hass, {})
+    await _set_prefix(hass, entry, True)
     assert entry.options["gateway_number"] == 1
-    assert "rename_entities" not in entry.options
+    assert "light.licht_flur" in _ids(hass, entry)  # saving the setting renames nothing
+
+    result = await _rename_step(hass, entry)
+    assert result["step_id"] == "rename"
+    placeholders = result["description_placeholders"]
+    assert int(placeholders["count"]) >= 1
+    assert "eno_gw1" in placeholders["examples"]
+    assert placeholders["automations"] == "0"
+    # not without the tick
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"confirm_rename": False}
+    )
+    assert result["errors"] == {"confirm_rename": "confirm_rename"}
+    assert "light.licht_flur" in _ids(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"confirm_rename": True}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert "confirm_rename" not in entry.options
     await hass.async_block_till_done()
     ids = _ids(hass, entry)
     assert "light.eno_gw1_licht_flur" in ids
@@ -100,18 +129,14 @@ async def test_options_rename_existing_entities(hass: HomeAssistant) -> None:
     assert "light.licht_flur" not in ids
     assert hass.states.get("light.eno_gw1_licht_flur") is not None
     assert hass.states.get(_prefix_sensor(hass, entry)).state == "eno_gw1"
+    result = await _rename_step(hass, entry)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "nothing_to_rename"
 
     # and back: prefix off, renamed again
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        {
-            "message_delay": 0,
-            "discovery": True,
-            "entity_prefix": False,
-            "rename_entities": True,
-        },
-    )
+    await _set_prefix(hass, entry, False)
+    result = await _rename_step(hass, entry)
+    await hass.config_entries.options.async_configure(result["flow_id"], {"confirm_rename": True})
     await hass.async_block_till_done()
     assert "light.licht_flur" in _ids(hass, entry)
     assert "binary_sensor.eno_gw1_connection" in _ids(hass, entry)  # the gateway keeps its own
@@ -121,6 +146,9 @@ async def test_options_rename_existing_entities(hass: HomeAssistant) -> None:
 async def test_options_without_rename_keep_existing_ids(hass: HomeAssistant) -> None:
     entry, server = await _setup(hass, {})
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
     await hass.config_entries.options.async_configure(
         result["flow_id"],
         {"message_delay": 0, "discovery": True, "entity_prefix": True},
@@ -134,6 +162,9 @@ async def test_gateway_number_is_not_editable_and_kept(hass: HomeAssistant) -> N
     entry = MockConfigEntry(domain=DOMAIN, data={"model": "fam_usb"}, options={"gateway_number": 3})
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
     assert "gateway_number" not in result["data_schema"].schema
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"message_delay": 10, "discovery": True, "entity_prefix": True}

@@ -397,6 +397,15 @@ const STYLE = `
   .sendform[hidden] { display: none; }
   .sendform h3 { margin: 0 0 4px; font-size: calc(14px * var(--fs)); font-weight: 500; }
   .sendform p { margin: 0 0 10px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .sendform h3 .sub { font-weight: 400; color: var(--muted); font-size: calc(12px * var(--fs)); }
+  .sendform h4 { margin: 12px 0 4px; font-size: calc(13px * var(--fs)); }
+  .sendform .picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; border: 0; }
+  .sendform .picks legend { font-size: calc(12px * var(--fs)); color: var(--muted); padding: 0 0 4px; }
+  .sendform .picks label { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; border: 1px solid var(--input-line); border-radius: 12px; cursor: pointer; font-size: calc(13px * var(--fs)); color: var(--text); text-transform: none; letter-spacing: 0; }
+  .sendform a { color: var(--accent); }
+  .sendform .picks label:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .sendform .picks label > span { display: grid; }
+  .sendform .steps { margin: 0 0 8px; padding-left: 22px; font-size: calc(13px * var(--fs)); display: grid; gap: 4px; }
   .sendform .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 12px; }
   .sendform label { display: grid; gap: 4px; font-size: calc(11px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; min-width: 0; }
   .sendform .text { height: 38px; border-radius: 10px; border: 1px solid var(--input-line); background: var(--surface); color: var(--text);
@@ -1687,7 +1696,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       if (e.target.closest("[data-teach-cancel]")) this._openTeach(null);
     });
     $("teachForm").addEventListener("change", (e) => {
-      if (e.target.id === "teachProfile") this._renderTeach();
+      if (e.target.name === "teachProfile") this._renderTeach();
     });
     $("teachForm").addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -3512,7 +3521,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       const info = setup.get(`${r.gateway}|${r.sender}`);
       items.push({
         key, id: r.sender, name: r.device || null, unknown: !r.device, silent: !!info?.silent, quiet: false,
-        hidden: !r.device && this._isHidden(r.gateway, r.sender), parked: r.device ? "" : this._parkedKind(r.gateway, r.sender), label: r.device ? "" : this._labelOf(r.gateway, r.sender), bus: r.device ? null : this._busOf(r.gateway, r.sender), pool: r.device ? "" : this._poolOf(r.gateway, r.sender), page: info?.ha_device || r.ha_device || null, devKey: info?.key || null, senders: info?.teach || [],
+        hidden: !r.device && this._isHidden(r.gateway, r.sender), parked: r.device ? "" : this._parkedKind(r.gateway, r.sender), label: r.device ? "" : this._labelOf(r.gateway, r.sender), bus: r.device ? null : this._busOf(r.gateway, r.sender), pool: r.device ? "" : this._poolOf(r.gateway, r.sender), page: info?.ha_device || r.ha_device || null, devKey: info?.key || null, senders: info?.teach || [], modelKind: info?.kind || "", onBus: !!info?.on_bus,
         category: info?.category || "", models: info?.models || [], entityIds: info?.entity_ids || [], eepFull: info?.eep || r.eep || "", eep: this._eepLabel(info?.eep || r.eep || RORG[r.rorg] || r.rorg),
         model: info?.model || (r.eep?.endsWith(":eltako") && r.model) || "", area: info?.area || null, entities: info?.entities ?? null, labels: info?.labels || [], disabled: !!info?.disabled,
         gateway: r.gateway, gateway_name: r.gateway_name, time: Date.parse(r.time), count: d.count, perMinute: d.perMinute,
@@ -3536,7 +3545,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     for (const d of setup.values()) {
       if (heardKeys.has(`${d.gateway}|${d.id}`) || (f.gateway && d.gateway !== f.gateway)) continue;
       items.push({
-        key: `quiet|${d.gateway}|${d.id}`, id: d.id, name: d.device, unknown: false, silent: d.silent, quiet: true, page: d.ha_device || null, devKey: d.key || null, senders: d.teach || [],
+        key: `quiet|${d.gateway}|${d.id}`, id: d.id, name: d.device, unknown: false, silent: d.silent, quiet: true, page: d.ha_device || null, devKey: d.key || null, senders: d.teach || [], modelKind: d.kind || "", onBus: !!d.on_bus,
         category: d.category || "", models: d.models || [], entityIds: d.entity_ids || [], eepFull: d.eep || "", eep: this._eepLabel(d.eep || ""), model: d.model || "", area: d.area, entities: d.entities, labels: d.labels || [], disabled: !!d.disabled,
         gateway: d.gateway, gateway_name: d.gateway_name, time: d.last_seen != null ? d.last_seen * 1000 : null, count: 0, perMinute: 0,
         dbm: null, trend: [], fields: null, data: "", teach: null, candidates: null, rorg: "",
@@ -3934,7 +3943,7 @@ class EnOceanEltakoPanel extends HTMLElement {
   _openTeach(key) {
     // the teach-in form above the device list, for one set-up device with sender IDs
     const item = key && this._deviceItems().find((d) => d.devKey === key && d.senders.length);
-    this._teaching = item ? { key, gateway: item.gateway, name: item.name, teach: item.senders } : null;
+    this._teaching = item ? { key, gateway: item.gateway, name: item.name, teach: item.senders, model: item.model, kind: item.modelKind, onBus: item.onBus } : null;
     this._renderTeach();
     if (item) this.shadowRoot.getElementById("teachGo")?.focus();
   }
@@ -3945,18 +3954,21 @@ class EnOceanEltakoPanel extends HTMLElement {
     const teaching = this._teaching;
     form.hidden = !teaching;
     if (!teaching) return;
-    const chosen = this.shadowRoot.getElementById("teachProfile")?.value;
+    const chosen = form.querySelector('input[name="teachProfile"]:checked')?.value;
+    const focused = this.shadowRoot.activeElement?.name === "teachProfile";
     const sender = teaching.teach.find((s) => s.profile === chosen) || teaching.teach[0];
-    const label = (s) => `${this._profile(s.profile)} · ${s.id}`;
-    const pick = teaching.teach.length > 1
-      ? `<label><span>${esc(t.teachSender)}</span><select class="select" id="teachProfile">${teaching.teach
-          .map((s) => `<option value="${esc(s.profile)}"${s === sender ? " selected" : ""}>${esc(label(s))}</option>`)
-          .join("")}</select></label>`
-      : `<label><span>${esc(t.teachSender)}</span><span class="mono">${esc(label(sender))}</span></label>`;
-    form.innerHTML = `<h3>${esc(t.teachTitle(teaching.name))}</h3><p>${esc(sender.ute ? t.teachUteSteps : t.teachSteps)}</p>
-      <div class="fields">${pick}</div>
+    const pick = `<fieldset class="picks"><legend>${esc(t.teachWhich)}</legend>${teaching.teach
+      .map((s) => `<label><input type="radio" name="teachProfile" value="${esc(s.profile)}"${s === sender ? " checked" : ""}><span><b>${esc(this._profile(s.profile))}</b><span class="mono">${esc(s.id)}</span></span></label>`)
+      .join("")}</fieldset>`;
+    // the steps are fixed texts of this panel: their markup marks the switches to touch
+    const steps = t.teachGuide(teaching.kind, sender.profile, sender.ute, teaching.onBus && !teaching.kind.startsWith("virtual_"));
+    const guide = `https://github.com/bertel2020/HA-Enocean-Eltako/blob/main/docs/teach_in${this._hass?.language?.startsWith("de") ? ".de" : ""}.md`;
+    form.innerHTML = `<h3>${esc(t.teachTitle(teaching.name))}${teaching.model ? ` <span class="sub">${esc(teaching.model)}</span>` : ""}</h3>${pick}
+      <h4>${esc(t.teachAtActuator)}</h4><ol class="steps">${steps.map((s) => `<li>${s}</li>`).join("")}</ol>
+      <p><a href="${guide}" target="_blank" rel="noopener">${esc(t.teachDocs)}</a></p>
       <div class="buttons"><button class="chip" type="button" data-teach-cancel>${esc(t.sendCancel)}</button><button class="chip primary" type="submit" id="teachGo">${svg(ICON.teach)}${esc(t.teachSend)}</button></div>`;
     form.dataset.profile = sender.profile;
+    if (focused) form.querySelector('input[name="teachProfile"]:checked')?.focus();
   }
 
   async _teachIn() {

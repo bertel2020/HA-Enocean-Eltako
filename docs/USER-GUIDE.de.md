@@ -247,6 +247,10 @@ Einstellungen des Gateways lässt sich die Discovery abschalten.
 Eltako-Aktoren der Baureihe 14 lernen eine Sender-ID über eine Einlernfunktion am Aktor; welche
 Funktion zu welchem Einlern-Button gehört, steht in [teach_in.de.md](teach_in.de.md).
 
+Das Geräteformular fragt zuerst nach Name, Geräte-ID und „Erscheint als“; darunter stehen die
+Sender-IDs, seltenere Einstellungen sind unter **Weitere Einstellungen** eingeklappt. Die
+Einlernschritte stehen nicht mehr im Formular: das Panel zeigt sie beim Einlernen.
+
 ### Taster sperren
 
 Schaltaktoren, Dimmer und Rollladenaktoren mit Zentralbefehl- oder Steuerungs-Sender haben einen
@@ -659,9 +663,7 @@ und **Eintrag entfernen**. Ort, Stromkreis, Sicherung, Einbaudatum, Versorgung u
 ein wie bei jedem Gerät.
 
 **Einlernen** (Doktorhut-Symbol, bei Geräten mit eigener Sender-ID) lernt das Gerät in seinen
-Aktor ein, ohne dafür die Geräteseite zu öffnen: Aktor in den Lernmodus bringen (bei Eltako
-meist Drehschalter auf LRN), dann **Einlernen senden**. Hat das Gerät mehrere Sender-IDs (etwa
-Zentralbefehl und Taster), wählt man eine aus. Gesendet wird dasselbe wie mit der
+Aktor ein, ohne dafür die Geräteseite zu öffnen: den Sender wählen (bei mehreren Sender-IDs, etwa Zentralbefehl und Taster, steht jeder zur Wahl), den nummerierten Schritten **Am Aktor** für diese Geräteart und diesen Sender folgen (welcher Drehschalter wohin; **Ausführliche Anleitung** öffnet [teach_in.de.md](teach_in.de.md)), dann **Einlernen senden**. Gesendet wird dasselbe wie mit der
 Einlern-Schaltfläche des Geräts; bei einem VLD-Aktor (UTE) erst senden und den Aktor dann
 innerhalb von 60 s in den Lernmodus bringen.
 
@@ -713,8 +715,9 @@ hat: Ein neues Gerät mit einer solchen ID würde den alten Aktor sonst mitsteue
 
 ## Gateway-Einstellungen und Reparaturen
 
-**Konfigurieren** an einem Gateway öffnet **Einstellungen**: Pause zwischen Telegrammen,
-Discovery, Bus-Verbindung, ESP3-Repeater und Gateway-Präfix in Entitäts-IDs.
+**Konfigurieren** an einem Gateway öffnet ein Menü mit **Einstellungen** (Pause zwischen
+Telegrammen, Discovery, Bus-Verbindung, ESP3-Repeater und Gateway-Präfix in Entitäts-IDs) und
+**Entitäts-IDs umbenennen**.
 
 Ohne Präfix bildet Home Assistant Entitäts-IDs aus Geräte- und Entitätsname (`light.kuche`,
 `sensor.kuche_signalstarke`). **Gateway-Präfix in Entitäts-IDs** stellt `eno_gw` und die
@@ -722,8 +725,11 @@ Nummer des Gateways vor die Entitäten seiner Geräte (`light.eno_gw1_kuche`); s
 Entitäten mehrerer Gateways unterscheiden. Die eigenen Entitäten des Gateways tragen den Präfix
 immer (`sensor.eno_gw1_letztes_telegramm`); jedes Gateway hat eine eigene Nummer, die beim
 Einrichten vergeben wird. Das Gateway-Gerät zeigt seinen Präfix im Diagnose-Sensor **Entitäts-ID-Präfix**. Die Einstellung
-gilt für Entitäten, die ab dann dazukommen. **Bestehende Entitäten jetzt umbenennen** benennt
-die Entitäten des Gateways sofort um, in beide Richtungen.
+gilt für Entitäten, die ab dann dazukommen. **Entitäts-IDs umbenennen** benennt die vorhandenen
+Entitäten des Gateways nach der gespeicherten Einstellung um, in beide Richtungen. Vorher zeigt es,
+wie viele eine neue ID bekommen, Beispiele und die Automationen, Skripte, Szenen und Dashboards,
+die die alten IDs verwenden, und benennt erst um, wenn du **Ich habe ein Backup und möchte
+umbenennen** ankreuzt.
 
 Was das Umbenennen tut und was nicht:
 
@@ -743,7 +749,7 @@ Eine sichere Reihenfolge:
 1. Backup anlegen.
 2. Die Automationen ausschalten, die Entitäten des Gateways nutzen, und solche, die Szenen mit
    ihnen aufrufen.
-3. **Bestehende Entitäten jetzt umbenennen** ankreuzen und speichern.
+3. Im Menü des Gateways **Entitäts-IDs umbenennen** wählen, bestätigen und absenden.
 4. Die alten IDs überall ersetzen, wo sie vorkommen; jede Stelle nach der alten ID durchsuchen,
    zum Beispiel `light.kuche`. Auch Gruppen, Dashboards und das Energie-Dashboard prüfen.
 5. Die Automationen wieder einschalten und nach dem nächsten Auslöser ihre Traces ansehen.

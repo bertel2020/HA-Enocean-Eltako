@@ -798,6 +798,16 @@ for (const lang of ["en", "de"]) {
     root.querySelector('.addmenu [data-addact="teach"]').click();
     await settle();
     expect("teach-in form open", root.getElementById("teachForm").hidden, false);
+    expect("the steps to do at the actuator are numbered", root.querySelectorAll("#teachForm .steps li").length > 2, true);
+    expect("with a link to the full instructions", root.querySelector('#teachForm a[href*="docs/teach_in"]') !== null, true);
+    expect("the steps follow the chosen sender", root.querySelector("#teachForm .steps").textContent.includes(lang === "de" ? "Zentralbefehl" : "central command"), true);
+    const rocker = root.querySelector('#teachForm input[value="rocker"]');
+    rocker.checked = true;
+    rocker.dispatchEvent(new Event("change", { bubbles: true }));
+    expect("another sender, other steps", root.querySelector("#teachForm .steps").textContent.includes(lang === "de" ? "Universaltaster" : "universal button"), true);
+    const central = root.querySelector('#teachForm input[value="central"]');
+    central.checked = true;
+    central.dispatchEvent(new Event("change", { bubbles: true }));
     root.getElementById("teachForm").requestSubmit();
     await settle();
     expect("teach-in sent", fake.sent.some((m) => m.type === "enocean_eltako/teach_in" && m.device === "sub1" && m.profile === "central"), true);

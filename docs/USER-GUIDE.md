@@ -234,6 +234,10 @@ Discovery can be switched off per gateway in its settings.
 Eltako series 14 actuators learn a sender ID through a learn function on the actuator; which
 function belongs to which teach-in button is in [teach_in.md](teach_in.md).
 
+The device form asks first for name, device ID and what the device is shown as; the sender IDs
+follow, the rarer settings are folded under **More settings**. The teach-in steps are not in the
+form: the panel shows them when you teach in.
+
 ### Locking the pushbuttons
 
 Switching actuators, dimmers and shutters with a central command or controller sender have a
@@ -622,9 +626,7 @@ the name, and the more menu (⋮) offers **Set up as device** and **Remove entry
 date of installation, supply and function are filled in like for any device.
 
 **Teach in** (graduation cap icon, for devices with a sender ID of their own) teaches the device
-into its actuator without opening the device page: put the actuator into learn mode (on Eltako
-actuators usually the rotary switch to LRN), then **Send teach-in**. A device with several sender
-IDs (for example central command and rocker) offers a choice. It sends the same as the device's
+into its actuator without opening the device page: choose the sender (a device with several sender IDs, for example central command and rocker, offers each), follow the numbered steps **At the actuator** for that kind of device and sender (which rotary switch to what; **Full instructions** opens [teach_in.md](teach_in.md)), then **Send teach-in**. It sends the same as the device's
 teach-in button; for a VLD actuator (UTE) send first, then put the actuator into learn mode
 within 60 s.
 
@@ -673,8 +675,8 @@ switch the old actuator too.
 
 ## Gateway settings and repairs
 
-**Configure** on a gateway opens **Settings**: pause between telegrams, discovery, bus
-connection, the ESP3 repeater and the gateway prefix in entity IDs.
+**Configure** on a gateway opens a menu with **Settings** (pause between telegrams, discovery, bus
+connection, the ESP3 repeater and the gateway prefix in entity IDs) and **Rename entity IDs**.
 
 Without the prefix Home Assistant builds entity IDs from device and entity name
 (`light.kitchen`, `sensor.kitchen_signal_strength`). **Gateway prefix in entity IDs** puts
@@ -682,8 +684,10 @@ Without the prefix Home Assistant builds entity IDs from device and entity name
 apart the entities of several gateways. The gateway's own entities always carry the prefix
 (`sensor.eno_gw1_last_telegram`); every gateway has a number of its own, assigned when it is set up.
 The gateway device shows its prefix in the diagnostic sensor **Entity ID prefix**.
-The setting applies to entities added from then on. **Rename existing entities now** renames
-the gateway's entities right away, in both directions.
+The setting applies to entities added from then on. **Rename entity IDs** renames the gateway's
+existing entities to the saved setting, in both directions. It first shows how many get a new ID,
+examples, and the automations, scripts, scenes and dashboards that use the old IDs, and renames only
+after you tick **I have a backup and want to rename**.
 
 What the rename does and does not do:
 
@@ -702,7 +706,7 @@ A safe order:
 
 1. Make a backup.
 2. Turn off the automations that use the gateway's entities, and the ones that run scenes with them.
-3. Tick **Rename existing entities now** and save.
+3. Choose **Rename entity IDs** in the gateway's menu, tick the confirmation and submit.
 4. Replace the old IDs everywhere they are used; search each place for the old ID, for example
    `light.kitchen`. Check groups, dashboards and the Energy dashboard too.
 5. Turn the automations back on, and check their traces after the next trigger.
