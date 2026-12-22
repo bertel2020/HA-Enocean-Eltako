@@ -90,8 +90,8 @@ export function fakeHass(params = new URLSearchParams()) {
     { time: at(20), dir: "rx", sender: "01-00-00-99", rorg: "A5", data: "0064A808", status: "00", destination: "FF-FF-FF-FF", dbm: -88, gateway: "gw1", gateway_name: "FAM-USB Keller", candidates: ["A5-02-05", "A5-10-06"] },
   ];
   const pool = {
-    id: "gw1", kind: "radio", title: "FAM-USB Keller", size: 128, free: 119, first: 0xff001180, unavailable: [0xff001190, 0xff001191],
-    start: "FF-00-11-80", end: "FF-00-11-FF", next_free: "FF-00-11-82",
+    id: "gw1", kind: "radio", title: "FAM-USB Keller", size: 127, free: 123, first: 0xff001181, unavailable: [0xff001190, 0xff001191],
+    start: "FF-00-11-81", end: "FF-00-11-FF", next_free: "FF-00-11-82",
     rows: [
       { id: "FF-00-11-81", decimal: 0xff001181, device: "Licht Diele", ref: "05-00-00-01", profile: "central", state: "assigned" },
       { id: "FF-00-11-85", decimal: 0xff001185, device: null, ref: "abc", profile: "central", state: "blocked" },

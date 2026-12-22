@@ -700,7 +700,7 @@ export const INSTALLATION_STYLE = `
     .installation .ul-card .ul-t .place input { flex: 1 1 60px; width: auto; min-width: 0; }
     .installation .ul-card .ul-t .place > i { display: none; }
     .installation .ul-card .ul-t td.rmenu { position: absolute; right: 6px; top: 4px; box-shadow: none; }
-    .installation .ul-card .ul-t td.pick { position: absolute; right: 8px; top: 52px; }
+    .installation .ul-card .ul-t td.pick { position: absolute; right: 11px; top: 52px; }
     .installation .ul-card .ul-t td.pick.none { display: none; }
     .installation .ul-t td.pick input { width: 24px; height: 24px; }
     .installation .ul-card .ul-t tr.attn { box-shadow: inset 4px 0 0 var(--warn); }

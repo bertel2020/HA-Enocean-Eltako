@@ -745,6 +745,26 @@ def _rail():
     return data, bus, master, supply, fud, fsb
 
 
+def test_a_dimmer_left_of_a_supply_wants_air_at_any_load() -> None:
+    data, bus, _master, supply, fud, _fsb = _rail()
+    fud.update(slot=3.0, power="0.5")  # FAM14 (1-2), FUD14 (3), FSNT14 (4): a cool section
+    supply["slot"] = 4.0
+
+    def found() -> dict[str, dict]:
+        return {i["code"]: i for i in run_checks(data, {}, set())["buses"][bus]["items"]}
+
+    assert found()["supply_air_dimmer"]["targets"] == [
+        {"type": "module", "id": supply["id"]},
+        {"type": "module", "id": fud["id"]},
+    ]
+    assert "supply_air_left" not in found()
+    supply["slot"] = 4.5
+    assert "supply_air_dimmer" not in found()
+    supply["slot"] = 4.0
+    fud["power"] = "7"  # a warm section: the general warning covers it, once
+    assert "supply_air_left" in found() and "supply_air_dimmer" not in found()
+
+
 def test_the_rail_checks_air_terminator_and_row_links() -> None:
     data, bus, master, supply, fud, fsb = _rail()
     found = {i["code"]: i for i in run_checks(data, {}, set())["buses"][bus]["items"]}

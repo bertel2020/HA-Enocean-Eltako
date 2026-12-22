@@ -955,7 +955,7 @@ for (const lang of ["en", "de"]) {
     expect("teach-in sent", fake.sent.some((m) => m.type === "enocean_eltako/teach_in" && m.device === "sub1" && m.profile === "central"), true);
     expect("teach-in form closed", root.getElementById("teachForm").hidden, true);
     await view("senders");
-    expect("pool map squares", root.querySelectorAll(".map button").length, 128);
+    expect("pool map squares: base ID + 1 ... 127", root.querySelectorAll(".map button").length, 127);
     expect("no list by device above the table", root.querySelectorAll(".sid-row, .sid-group").length, 0);
     expect("free all shown with a blocked ID", !!root.querySelector("[data-free-all]"), true);
     const asked = () => root.querySelector('.bv-ask[role="alertdialog"]');

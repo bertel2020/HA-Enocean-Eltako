@@ -553,6 +553,13 @@ def _rail_checks(
                     watts=AIR_LEFT_WATTS,
                 )
             )
+        elif (
+            # next to a dimmer the FSNT14 manual wants the air at any load
+            left is not None
+            and str(left.get("type", "")).upper().startswith("FUD14")
+            and air(left, module) < 0.5
+        ):
+            items.append(_item("warning", "supply_air_dimmer", [_module(module), _module(left)]))
         if load > AIR_FAM14_WATTS:
             for a, b in ((left, module), (module, right)):
                 if a is None or b is None:

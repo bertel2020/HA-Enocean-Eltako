@@ -16,6 +16,9 @@
   - A bus cable without FBA14 now names the row it leads to
   - Moving a connection to a row that has one already warns that it will be replaced
   - The cable leaves the FBA14 downwards; a half-width blind connector sits on its free side
+- **Power supply notes**
+  - A dimmer FUD14 left of a power supply without ½ TE of air is now reported at any load
+  - The "little reserve" note names Eltako's limit: further FSNT14 once the bus needs more than 8 W
 - **A note per sender**
   - The dialog under **Buttons & senders** takes a note, e.g. where it is mounted; it shows below
     the name in the list and the search finds it

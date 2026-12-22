@@ -468,7 +468,7 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
   .installation .bve input.num { width: 120px; }
   .installation .bve input:focus, .installation .bve select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
   .installation .bve .seg { background: var(--surface); flex-wrap: wrap; }
-  .installation .bve .seg button { min-height: 36px; }
+  .installation .bve .seg button { min-height: 36px; flex: 1 0 auto; padding-inline: 8px; }
   .installation .bve .chip { min-height: 38px; }
   /* the forms of the dialogs: sections one below the other, the findings folded away */
   .installation .bv-fwrap { display: grid; gap: 18px; min-width: 0; }
