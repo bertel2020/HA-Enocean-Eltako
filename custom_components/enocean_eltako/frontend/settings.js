@@ -1,6 +1,6 @@
-// The settings view of the panel, opened by the gear in the header. Three tabs: General
+// The settings view of the panel, opened by the gear in the header. A sidebar with three pages: General
 // (appearance, reset of the view), Gateways (the options of one gateway, saved together) and About
-// (version, help, support); beside them the link to the integration. Its methods are added to the
+// (version, help, support), and below them the link to the integration. Its methods are added to the
 // panel class (this = the panel).
 
 const VERSION = new URL(import.meta.url).search;
@@ -8,12 +8,26 @@ const { ICON, esc, svg } = await import(`./shared.js${VERSION}`);
 const { MODES, SCHEMES, SIZES, tokens } = await import(`./theme.js${VERSION}`);
 
 export const SETTINGS_TABS = ["general", "gateways", "about"];
+// the headings of the sidebar and the pages below each
+const SIDEBAR = [["settings", ["general", "gateways"]], ["app", ["about"]]];
 
 const SUPPORT = [
-  ["https://buymeacoffee.com/bertel2020", "Buy Me a Coffee"],
-  ["https://ko-fi.com/bertel2020", "Ko-fi"],
-  ["https://paypal.me/RobertoMartins", "PayPal"],
+  ["https://buymeacoffee.com/bertel2020", "Buy Me a Coffee", "coffee"],
+  ["https://ko-fi.com/bertel2020", "Ko-fi", "heart"],
+  ["https://paypal.me/RobertoMartins", "PayPal", "paypal"],
 ];
+
+// outline icons of the About page (24x24, stroked)
+const LINE = {
+  guide: "M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13",
+  news: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  bug: "M8 10a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0zM9.5 7 8 4.5M14.5 7 16 4.5M8 12H3.5M20.5 12H16M8.5 16 5 19M15.5 16 19 19M12 12v6",
+  star: "m12 4 2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z",
+  coffee: "M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 4v3M11 4v3M14 4v3",
+  heart: "M12 19.5C7 16 4 13 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5c0 3.5-3 6.5-8 10z",
+  paypal: "M7 20 9.5 4H14a4.5 4.5 0 0 1 0 9h-4M9 17h2.5a4.5 4.5 0 0 0 4.5-4",
+};
+const line = (name) => `<svg class="lineico" viewBox="0 0 24 24" aria-hidden="true"><path d="${LINE[name]}"/></svg>`;
 
 // everything the panel keeps in the browser is in one of these two lists (CI checks it):
 // what "Reset view" clears ...
@@ -43,15 +57,15 @@ export const SETTINGS_STYLE = `
   .panel[data-view="settings"] > .bar { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .panel[data-view="settings"] > .bar #refresh { display: none; }
   .panel:not([data-view="settings"]) .settings { display: none; }
-  .settings { max-width: 760px; margin: 0 auto; }
-  .subrow { display: flex; align-items: flex-end; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-  .settabs { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px; margin-bottom: -1px; }
-  .settings .intout { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 8px; font-weight: 500; color: var(--muted); text-decoration: none; white-space: nowrap; }
-  .intout:hover { color: var(--text); }
+  .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 980px; margin: 0 auto; }
+  .panel:not([data-view="settings"]) .settings { display: none; }
+  .settabs { display: flex; flex-direction: column; gap: 2px; }
+  .sethead { display: block; margin: 10px 8px 2px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .setside > .settabs > .sethead:first-child { margin-top: 0; }
+  .settabs button, .settings .intout { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 16px; border-radius: 10px; text-align: left; font-size: calc(15px * var(--fs)); color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .settabs button:hover, .intout:hover { color: var(--text); background: var(--accent-soft); }
+  .settabs button[aria-selected="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
   .intout svg { width: 16px; height: 16px; }
-  .settabs button { min-height: 44px; padding: 8px 14px 10px; font-size: calc(15px * var(--fs)); font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; }
-  .settabs button:hover { color: var(--text); }
-  .settabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
   .setchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .setbox { margin-bottom: 12px; padding: 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
   .setbox h3 { margin: 0; padding: 6px 16px 4px; font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
@@ -69,9 +83,12 @@ export const SETTINGS_STYLE = `
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 30%); transition: left .15s; }
   .switch[aria-checked="true"] { background: var(--accent); }
   .switch[aria-checked="true"]::after { left: 18px; }
-  .settings .setlink { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 4px 16px; text-align: left; color: inherit; text-decoration: none; }
+  .settings .setlink { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; margin: 0 16px; padding: 4px 0; text-align: left; color: inherit; text-decoration: none; }
+  .settings .setlink + .setlink:not(.supbtn) { border-top: 1px solid var(--line); }
+  .supbtns { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 16px 8px; }
+  .settings .supbtns .supbtn { margin: 0; padding: 4px 16px; gap: 8px; border: 1px solid var(--input-line); border-radius: 10px; white-space: nowrap; }
   .setlink:hover, .setlink:focus-visible { background: var(--accent-soft); }
-  .setlink svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+  .setlink .lineico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .setfoot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
   .setfoot small { flex: 1 1 200px; }
   .setstatus { display: block; padding: 0 16px; font-size: calc(13px * var(--fs)); color: var(--ok); }
@@ -84,7 +101,14 @@ export const SETTINGS_STYLE = `
   .aboutgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
   .aboutgrid .setbox { margin: 0; }
   .aboutgrid p { margin: 0; padding: 0 16px 6px; color: var(--muted); }
-  @media (max-width: 480px) { .intout .t { display: none; } .settabs button { padding-inline: 10px; } }
+  @media (max-width: 760px) {
+    .settings { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .setside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .settabs { display: contents; }
+    .setside .sethead { display: none; }
+    .settabs button, .settings .intout { min-height: 44px; padding-inline: 12px; }
+    .settings .intout { margin-left: auto; }
+  }
   @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
 `;
 
@@ -97,7 +121,7 @@ const seg = (attrs, choices, chosen, data) => `<span class="seg" role="radiogrou
   .map(([value, text, extra = ""]) => `<button type="button" role="radio" aria-checked="${chosen === value}" tabindex="${chosen === value ? 0 : -1}" ${data} data-value="${esc(value)}">${extra}${esc(text)}</button>`)
   .join("")}</span>`;
 
-const external = (href, text) => `<a class="setlink" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span>${esc(text)}</span>${svg(ICON.open)}</a>`;
+const external = (href, text, icon, look = "") => `<a class="setlink ${look}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${line(icon)}<span>${esc(text)}</span></a>`;
 
 export const settingsState = () => ({ tab: "general", gateway: "", about: null });
 
@@ -107,7 +131,8 @@ export const settingsView = {
     if (!tabs) return;
     const t = this._t.settings;
     const state = this._cfg;
-    this._replace(tabs, SETTINGS_TABS.map((name) => `<button role="tab" id="setTab-${name}" data-set-tab="${name}" aria-controls="setPane" aria-selected="${state.tab === name}" tabindex="${state.tab === name ? 0 : -1}">${esc(t.tabs[name])}</button>`).join(""));
+    const tab = (name) => `<button role="tab" id="setTab-${name}" data-set-tab="${name}" aria-controls="setPane" aria-selected="${state.tab === name}" tabindex="${state.tab === name ? 0 : -1}">${esc(t.tabs[name])}</button>`;
+    this._replace(tabs, SIDEBAR.map(([group, names]) => `<span class="sethead" role="presentation">${esc(t.groups[group])}</span>${names.map(tab).join("")}`).join(""));
     const pane = this.shadowRoot.getElementById("setPane");
     pane.setAttribute("aria-labelledby", `setTab-${state.tab}`);
     const html = { general: () => this._setGeneralHtml(), gateways: () => this._setGatewaysHtml(), about: () => this._setAboutHtml() }[state.tab]();
@@ -140,9 +165,9 @@ export const settingsView = {
     // the repository and the issue tracker are the manifest's
     const repo = about?.documentation;
     const help = repo
-      ? external(`${repo}/blob/main/${t.guideFile}`, t.guide) + external(`${repo}/blob/main/${t.newsFile}`, t.news) + (about.issue_tracker ? external(about.issue_tracker, t.report) : "")
+      ? external(`${repo}/blob/main/${t.guideFile}`, t.guide, "guide") + external(`${repo}/blob/main/${t.newsFile}`, t.news, "news") + (about.issue_tracker ? external(about.issue_tracker, t.report, "bug") : "")
       : "";
-    const support = `<p>${esc(t.hobby)}</p>${repo ? external(repo, t.star) : ""}${SUPPORT.map(([href, text]) => external(href, text)).join("")}`;
+    const support = `<p>${esc(t.hobby)}</p><div class="supbtns">${repo ? external(repo, t.star, "star", "supbtn") : ""}${SUPPORT.map(([href, text, icon]) => external(href, text, icon, "supbtn")).join("")}</div>`;
     return `<div class="setbox abouthead">${this._logo}<div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}</p></div></div><div class="aboutgrid">${box(t.help, help)}${box(t.support, support)}</div>`;
   },
 
@@ -244,12 +269,12 @@ export const settingsView = {
   },
 
   _settingsKey(e) {
-    // arrow keys within the sub-tabs and within a segmented choice
+    // arrow keys within the sidebar and within a segmented choice
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     const item = e.target.closest?.('[role="tab"], [role="radio"]');
     if (!step || !item) return;
     e.preventDefault();
-    const items = [...item.parentElement.children];
+    const items = [...item.parentElement.querySelectorAll(`[role="${item.getAttribute("role")}"]`)]; // not the headings
     const next = items[(items.indexOf(item) + step + items.length) % items.length];
     next.focus();
     next.click();

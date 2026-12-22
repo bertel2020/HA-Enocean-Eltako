@@ -719,8 +719,8 @@ has forgotten them: a new device that gets such an ID would switch the old actua
 
 ### Settings
 
-The gear in the panel's header opens the settings; Back of the browser leads out again. Beside the
-tabs, **Integration** leads to the integration's page in Home Assistant (add a gateway, change its
+The gear in the panel's header opens the settings; Back of the browser leads out again. In the
+sidebar, **Integration** leads to the integration's page in Home Assistant (add a gateway, change its
 connection, rename entity IDs).
 
 - **General:** colour scheme, light or dark and font size apply at once and follow your Home
@@ -735,7 +735,7 @@ connection, rename entity IDs).
 
 ## Gateway settings and repairs
 
-The panel's settings (tab **Gateways**) and **Configure** on a gateway edit the same settings.
+The panel's settings (page **Gateways**) and **Configure** on a gateway edit the same settings.
 **Configure** on a gateway opens a menu with **Settings** (pause between telegrams, discovery, bus
 connection, the ESP3 repeater and the gateway prefix in entity IDs) and **Rename entity IDs**.
 

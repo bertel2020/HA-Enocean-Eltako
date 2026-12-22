@@ -31,7 +31,7 @@ export const TEXT = {
     exportDevices: "Export the device list as CSV", lastHeardAt: "Last heard",
     look: { title: "Appearance", scheme: "Colour", schemes: { ocean: "Ocean", forest: "Forest", graphite: "Graphite" }, mode: "Light/dark", modes: { auto: "Like HA", light: "Light", dark: "Dark" }, size: "Font", sizes: { small: "Small", normal: "Normal", large: "Large" } },
     settings: {
-      title: "Settings", tabs: { general: "General", gateways: "Gateways", about: "About" }, integration: "Integration",
+      title: "Settings", tabs: { general: "General", gateways: "Gateways", about: "About" }, groups: { settings: "Settings", app: "App" }, integration: "Integration",
       view: "View", reset: "Reset view", resetHint: "Columns, grouping, filters and what is hidden, as this browser keeps them. The appearance stays.", resetAction: "Reset", resetDone: "The view is reset.",
       version: "Version", gatewayCount: (n) => (n === 1 ? "1 gateway" : `${n} gateways`), deviceCount: (n) => (n === 1 ? "1 device" : `${n} devices`),
       help: "Help", guide: "User guide", guideFile: "docs/USER-GUIDE.md", news: "What's new", newsFile: "CHANGELOG.md", report: "Report a bug or idea",
@@ -682,7 +682,7 @@ export const TEXT = {
     exportDevices: "Geräteliste als CSV exportieren", lastHeardAt: "Zuletzt gehört",
     look: { title: "Darstellung", scheme: "Farbe", schemes: { ocean: "Ozean", forest: "Wald", graphite: "Graphit" }, mode: "Hell/Dunkel", modes: { auto: "Wie HA", light: "Hell", dark: "Dunkel" }, size: "Schrift", sizes: { small: "Klein", normal: "Normal", large: "Groß" } },
     settings: {
-      title: "Einstellungen", tabs: { general: "Allgemein", gateways: "Gateways", about: "Über" }, integration: "Integration",
+      title: "Einstellungen", tabs: { general: "Allgemein", gateways: "Gateways", about: "Über" }, groups: { settings: "Einstellungen", app: "App" }, integration: "Integration",
       view: "Ansicht", reset: "Ansicht zurücksetzen", resetHint: "Spalten, Gruppierung, Filter und Ausgeblendetes, wie dieser Browser sie sich merkt. Die Darstellung bleibt.", resetAction: "Zurücksetzen", resetDone: "Die Ansicht ist zurückgesetzt.",
       version: "Version", gatewayCount: (n) => (n === 1 ? "1 Gateway" : `${n} Gateways`), deviceCount: (n) => (n === 1 ? "1 Gerät" : `${n} Geräte`),
       help: "Hilfe", guide: "Anleitung", guideFile: "docs/USER-GUIDE.de.md", news: "Was ist neu", newsFile: "CHANGELOG.de.md", report: "Fehler oder Idee melden",

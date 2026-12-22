@@ -761,7 +761,7 @@ würde den alten Aktor sonst mitsteuern.
 ### Einstellungen
 
 Das Zahnrad im Kopf des Panels öffnet die Einstellungen; Zurück im Browser führt wieder hinaus.
-Neben den Reitern führt **Integration** zur Seite der Integration in Home Assistant (Gateway
+In der Seitenleiste führt **Integration** zur Seite der Integration in Home Assistant (Gateway
 hinzufügen, Verbindung ändern, Entitäts-IDs umbenennen).
 
 - **Allgemein:** Farbschema, hell oder dunkel und Schriftgröße wirken sofort und gelten für deinen
@@ -777,7 +777,7 @@ hinzufügen, Verbindung ändern, Entitäts-IDs umbenennen).
 
 ## Gateway-Einstellungen und Reparaturen
 
-Die Einstellungen des Panels (Reiter **Gateways**) und **Konfigurieren** an einem Gateway ändern
+Die Einstellungen des Panels (Seite **Gateways**) und **Konfigurieren** an einem Gateway ändern
 dieselben Einstellungen. **Konfigurieren** an einem Gateway öffnet ein Menü mit **Einstellungen** (Pause zwischen
 Telegrammen, Discovery, Bus-Verbindung, ESP3-Repeater und Gateway-Präfix in Entitäts-IDs) und
 **Entitäts-IDs umbenennen**.

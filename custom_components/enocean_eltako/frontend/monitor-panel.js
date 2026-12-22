@@ -1313,7 +1313,7 @@ class EnOceanEltakoPanel extends HTMLElement {
           </details>
           <div id="instBody"></div></div>
           <div class="takeover" id="takeover"></div>
-          <div class="settings" id="settings"><div class="subrow"><div class="settabs" id="setTabs" role="tablist" aria-label="${esc(t.settings.title)}"></div><a class="intout" href="/config/integrations/integration/enocean_eltako" data-open-integration title="${esc(t.openIntegration)}" aria-label="${esc(t.openIntegration)}"><span class="t">${esc(t.settings.integration)}</span>${svg(ICON.open)}</a></div><div id="setPane" role="tabpanel"></div></div>
+          <div class="settings" id="settings"><div class="setside"><div class="settabs" id="setTabs" role="tablist" aria-orientation="vertical" aria-label="${esc(t.settings.title)}"></div><span class="sethead">Home Assistant</span><a class="intout" href="/config/integrations/integration/enocean_eltako" data-open-integration title="${esc(t.openIntegration)}" aria-label="${esc(t.openIntegration)}"><span class="t">${esc(t.settings.integration)}</span>${svg(ICON.open)}</a></div><div id="setPane" role="tabpanel"></div></div>
           <table class="telegrams tg-only" id="table"><colgroup id="cols"></colgroup><thead id="thead"></thead><tbody id="list"></tbody></table>
           <div class="pager list-only" id="pager">
             <button class="chip newer" id="newer" hidden></button>

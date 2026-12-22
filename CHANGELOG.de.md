@@ -7,8 +7,8 @@
 ### Neu
 
 - **Einstellungsseite im Panel**
-  - Ein Zahnrad im Kopf ersetzt die Palette und den Pfeil zur Integration; die Seite hat die Reiter
-    **Allgemein**, **Gateways** und **Über**, daneben ein Link zur Integration
+  - Ein Zahnrad im Kopf ersetzt die Palette und den Pfeil zur Integration; eine Seitenleiste
+    führt zu **Allgemein**, **Gateways**, **Über** und zur Integration
   - **Allgemein**: Darstellung und **Ansicht zurücksetzen** für Spalten, Gruppierung und Filter, die
     sich der Browser merkt
   - **Gateways**: Discovery, Pause zwischen Telegrammen, Bus-Verbindung, Nachlieferung über den

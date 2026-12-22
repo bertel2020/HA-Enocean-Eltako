@@ -1166,7 +1166,7 @@ for (const lang of ["en", "de"]) {
     expect("the gear is marked, no tab is chosen", `${root.querySelector("#settingsBtn").getAttribute("aria-current")} ${root.querySelectorAll('#view [aria-selected="true"]').length}`, "page 0");
     expect("no gateway cards above the settings", root.getElementById("gatewaySection").hidden, true);
     expect("the settings are not the view the panel reopens with", JSON.parse(localStorage.getItem("enocean_eltako_monitor")).view, "devices");
-    expect("three tabs and the link to the integration beside them", `${root.querySelectorAll("#setTabs [role=tab]").length} ${q(".subrow a[data-open-integration]")?.getAttribute("href")}`, "3 /config/integrations/integration/enocean_eltako");
+    expect("three pages and the link to the integration in the sidebar", `${root.querySelectorAll("#setTabs [role=tab]").length} ${q(".setside a[data-open-integration]")?.getAttribute("href")}`, "3 /config/integrations/integration/enocean_eltako");
     await click('[data-look="size"][data-value="large"]');
     expect("the font size applies at once", JSON.parse(localStorage.getItem("enocean_eltako_look")).size, "large");
     // reset: what the browser keeps of the lists goes, the appearance and a takeover's choice stay
@@ -1185,7 +1185,7 @@ for (const lang of ["en", "de"]) {
     const links = [...root.querySelectorAll("#settings a.setlink")];
     expect("help and support links open in a new tab", `${links.length} ${links.every((a) => a.target === "_blank" && a.rel.includes("noopener"))}`, "7 true");
     expect("guide and news in the language of the panel", links.slice(0, 2).map((a) => a.getAttribute("href").split("/").pop()).join(), lang === "de" ? "USER-GUIDE.de.md,CHANGELOG.de.md" : "USER-GUIDE.md,CHANGELOG.md");
-    expect("the link to the integration stays", !!q(".subrow a[data-open-integration]"), true);
+    expect("the link to the integration stays", !!q(".setside a[data-open-integration]"), true);
     text();
     await click('[data-set-tab="gateways"]');
     expect("the second tab is in the address", at(), "settings/gateways");

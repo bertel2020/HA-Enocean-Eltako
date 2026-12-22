@@ -7,8 +7,8 @@
 ### New
 
 - **Settings page in the panel**
-  - A gear in the header replaces the palette and the arrow to the integration; the page has the
-    tabs **General**, **Gateways** and **About**, with a link to the integration beside them
+  - A gear in the header replaces the palette and the arrow to the integration; a sidebar
+    leads to **General**, **Gateways**, **About** and the integration
   - **General**: appearance, and **Reset view** for the columns, grouping and filters the browser keeps
   - **Gateways**: discovery, pause between telegrams, bus connection, Device Proxy replay, repeater
     and entity ID prefix, as under **Configure**
