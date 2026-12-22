@@ -28,7 +28,16 @@ from homeassistant.util.hass_dict import HassKey
 
 from .bus_devices import ADDRESSES, BUS_TYPES, bus_type, is_bus_model
 from .bus_writes import BusWrites
-from .const import CONF_BASE_ID, CONF_BUS_GROUP, CONF_MODEL, DOMAIN
+from .catalog import CENTRAL, CONTROLLER, OPT_ROCKER_OFF, OPT_ROCKER_ON, ROCKER
+from .const import (
+    CONF_BASE_ID,
+    CONF_BUS_GROUP,
+    CONF_MODEL,
+    CONF_SENDER_ID,
+    CONF_SENDERS,
+    DOMAIN,
+)
+from .hub import async_get_hub
 from .installation_checks import cabinet_links, run_checks
 from .installation_data import (
     BUS_FIELDS,
@@ -63,7 +72,7 @@ from .installation_data import (
 from .notes import FIELDS, SAVE_DELAY, Notes, device_key
 from .protocol.bus.fam import FAM_ADDRESS, LAST_ADDRESS, Inventory
 from .protocol.bus.observe import Heard, answers, base_candidates
-from .protocol.bus.write import JobResult, layout_for
+from .protocol.bus.write import Job, JobResult, Layout, layout_for
 from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
 
@@ -156,6 +165,47 @@ def _normal_id(text: str) -> str:
 
 def _same_id(text: str, sender_id: str) -> bool:
     return _normal_id(text) == sender_id
+
+
+def ha_bus_entry(device: Any, profile_id: str, layout: Layout) -> tuple[str, int] | None:
+    """(function ID, key) of the ID table row a sender profile of a Home Assistant device needs
+    in an actuator of this layout; None when such a row cannot be written for it."""
+    functions = {f.id for f in layout.functions}
+    if profile_id == ROCKER.id and "rocker" in functions:
+        on = device.options.get(OPT_ROCKER_ON, device.model.rocker_buttons[0])
+        off = device.options.get(OPT_ROCKER_OFF, device.model.rocker_buttons[1])
+        # only the plain rocker: on / up is x0 and off / down x1 of the same side
+        if on[0] == off[0] and on[1] == "0" and off[1] == "1":
+            return "rocker", 5 if on[0] == "a" else 6
+    elif profile_id == CENTRAL.id and "dim" in functions:
+        return "dim", 0
+    elif profile_id == CONTROLLER.id and "controller" in functions:
+        return "controller", 0
+    return None
+
+
+def reading_layout(device: Mapping[str, Any]) -> Layout | None:
+    """The ID table layout of an actuator of a reading; None: nothing can be written into it."""
+    model = bytes.fromhex(device.get("code", ""))
+    return layout_for(model, device["channels"]) if len(model) == 4 else None
+
+
+def _write_info(device: Mapping[str, Any]) -> dict[str, Any] | None:
+    """What can be written into a read actuator; None: nothing."""
+    if (layout := reading_layout(device)) is None:
+        return None
+    return {
+        "channels": layout.channels,
+        "functions": [
+            {
+                "id": f.id,
+                "number": f.number,
+                "keys": list(f.keys),
+                "all_channels": f.all_channels,
+            }
+            for f in layout.functions
+        ],
+    }
 
 
 class _InstallationStore(Store[dict[str, Any]]):
@@ -824,6 +874,7 @@ class Installation:
                             match["feedback"] = state
                 at = module_at(self.data, bus_id, device["address"], count)
                 extra: dict[str, Any] = {"matches": matches, "module": at["id"] if at else None}
+                extra["write"] = _write_info(device)
                 if "senders" in device:
                     extra["senders"] = [{**s, **names.get(s["id"], {})} for s in device["senders"]]
                     # what documenting would change of a module that is there already
@@ -862,6 +913,68 @@ class Installation:
         if kind is None or kind.role not in ("actuator", "meter"):
             return None
         return "heard" if now - heard < FEEDBACK_HEARD else "missing"
+
+    # ---- writing senders into the actuators ----------------------------------------------------
+
+    def bus_target(self, device: Any, profile_id: str) -> dict[str, Any] | None:
+        """Where the sender of a device's profile goes over a read bus: the actuator and channel
+        the device stands for (its ID is the bus's base ID + address); None when it cannot be
+        written."""
+        for bus_id, reading in self.fam14_read.items():
+            address = device.device_id - parse_id(reading["base_id"])
+            for found in reading["devices"]:
+                n = address - found["address"]
+                if not 0 <= n < found["channels"]:
+                    continue
+                layout = reading_layout(found)
+                if layout is None or (entry := ha_bus_entry(device, profile_id, layout)) is None:
+                    return None
+                return {
+                    "bus_id": bus_id,
+                    "address": found["address"],
+                    "channels": 1 << n,
+                    "function": entry[0],
+                    "key": entry[1],
+                }
+        return None
+
+    def sender_refusal(
+        self, sender: int, base_id: int, targets: Sequence[tuple[Job, Layout]]
+    ) -> str | None:
+        """Why this sender must not go to these actuators, None when it may. A sender of Home
+        Assistant only goes to the actuator and channel of its device, with the function that
+        fits what the device sends; a sender of anyone else goes anywhere."""
+        entries = self._hass.config_entries
+        own = [
+            (profile, device)
+            for entry in entries.async_loaded_entries(DOMAIN)
+            for device in entry.runtime_data.devices.values()
+            for profile, sends in device.senders.items()
+            if sends == sender
+        ]
+        if not own:
+            configured = any(
+                parse_id(s[CONF_SENDER_ID]) == sender  # of a gateway that is not loaded
+                for entry in entries.async_entries(DOMAIN)
+                for subentry in entry.subentries.values()
+                for s in subentry.data.get(CONF_SENDERS, ())
+            )
+            # an ID of our pools that no device has: blocked, or free for the next device
+            status = async_get_hub(self._hass).senders.status(sender)
+            return "ha_sender_foreign" if configured or status in ("ours", "foreign") else None
+        for job, layout in targets:
+            here = [
+                (profile, device)
+                for profile, device in own
+                if device.virtual is None
+                and 0 <= (n := device.device_id - base_id - job.address) < layout.channels
+                and job.channels == 1 << n
+            ]
+            if not here:
+                return "ha_sender_foreign"
+            if (job.function, job.key) not in [ha_bus_entry(d, p, layout) for p, d in here]:
+                return "invalid_target"
+        return None
 
     def document_fam14(self, bus_id: str) -> dict[str, Any] | None:
         """Document everything read on a bus that is not documented yet; None without a

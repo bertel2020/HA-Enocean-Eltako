@@ -11,6 +11,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Awaitable, Callable
+from functools import partial
 from typing import Any
 
 import probatio as vol
@@ -66,7 +68,12 @@ from .documentation import collect as collect_documentation
 from .entity_ids import free_gateway_number
 from .heard import heard_by
 from .hub import async_get_hub
-from .installation import async_get_installation, get_installation
+from .installation import (
+    Installation,
+    async_get_installation,
+    get_installation,
+    reading_layout,
+)
 from .installation_data import held_while_read
 from .notes import (
     FIELDS,
@@ -81,11 +88,13 @@ from .notes import (
 )
 from .protocol.bus.fam import BusReadError, Inventory, read_bus
 from .protocol.bus.observe import Heard
+from .protocol.bus.write import Job, JobResult, Layout, plan_rows, write_senders
 from .protocol.dispatcher import ReceivedTelegram
 from .protocol.eep import EEPRef
 from .protocol.eep.codecs import decode_command, decode_telegram
 from .protocol.eep.teach_in import decode_teach_in_4bs
-from .protocol.ids import format_id, parse_id
+from .protocol.gateway import Gateway
+from .protocol.ids import BROADCAST, format_id, parse_id
 from .protocol.models import MODELS, Protocol
 from .protocol.monitor import MonitorEntry
 from .protocol.send_queue import Priority
@@ -147,6 +156,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_installation_move_cabinet)
     websocket_api.async_register_command(hass, ws_installation_listen)
     websocket_api.async_register_command(hass, ws_installation_read_fam14)
+    websocket_api.async_register_command(hass, ws_installation_write_senders)
+    websocket_api.async_register_command(hass, ws_installation_stop_write)
     websocket_api.async_register_command(hass, ws_installation_document_fam14)
     websocket_api.async_register_command(hass, ws_installation_name_sender)
     async_setup_takeover_websocket(hass)
@@ -404,6 +415,7 @@ def radio_devices(runtime: Any) -> list[dict[str, Any]]:
         )
         area = ar.async_get(hass).async_get_area(entry.area_id) if entry and entry.area_id else None
         entities = er.async_entries_for_device(er.async_get(hass), entry.id) if entry else []
+        installation = get_installation(hass)
         row = {
             "id": format_id(device.radio_ids[0]),
             "device": device.subentry.title,
@@ -432,6 +444,8 @@ def radio_devices(runtime: Any) -> list[dict[str, Any]]:
                     "profile": profile,
                     "id": format_id(sender),
                     "ute": not device.model.sender_profile(profile).teach_in,
+                    # what writing this sender into its actuator over the bus would take
+                    "bus": installation.bus_target(device, profile) if installation else None,
                 }
                 for profile, sender in device.senders.items()
             ],
@@ -1787,45 +1801,58 @@ async def ws_installation_listen(
     connection.subscriptions[msg["id"]] = stop
 
 
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): "enocean_eltako/installation/read_fam14",
-        vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
-        # the panel asks for an explicit yes before it locks the bus
-        vol.Required("opt_in"): True,
-        # also what is taught into the actuators: the bus stays locked far longer
-        vol.Optional("senders", default=False): bool,
-    }
-)
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_installation_read_fam14(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Base ID and device list, asked from the FAM14 over its USB port. The bus is locked
-    meanwhile and nothing is sent to it. Events "progress", then "done" or "failed";
-    unsubscribing cancels and unlocks the bus."""
-    installation = await async_get_installation(hass)
+def _cancel(task: asyncio.Task[None]) -> None:
+    task.cancel()
+
+
+def _bus_gateway(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    installation: Installation,
+) -> ConfigEntry | None:
+    """The FAM14 gateway of the bus when the bus is free, else None after telling the panel.
+    _start_bus_action must follow without awaiting anything in between."""
     entry_id = installation.fam14_gateways().get(msg["bus_id"])
     entry = hass.config_entries.async_get_entry(entry_id) if entry_id else None
     if entry is None or entry.runtime_data.bus is None:
         connection.send_error(msg["id"], "no_gateway", "no FAM14 gateway reaches this bus")
-        return
+        return None
+    if async_get_hub(hass).bus_read_lock.locked():
+        connection.send_error(msg["id"], "busy", "the bus is in use already")
+        return None
+    return entry
+
+
+@callback
+def _send_event(
+    connection: websocket_api.ActiveConnection, msg_id: int, event: dict[str, Any]
+) -> None:
+    connection.send_message(websocket_api.event_message(msg_id, event))
+
+
+# what runs under the lock; returns what to do once the bus is free again (send "done")
+type BusAction = Callable[[Gateway, Callable[[], None]], Awaitable[Callable[[], None]]]
+
+
+async def _start_bus_action(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    installation: Installation,
+    entry: ConfigEntry,
+    action: BusAction,
+    *,
+    name: str,
+    unsubscribe: Callable[[asyncio.Task[None]], None],
+) -> None:
+    """Run an action that locks the bus of a FAM14: one at a time, the other gateways of the bus
+    holding their sends, cancelled (which unlocks the bus) on unload and shutdown. Sends the
+    result of the command, then the events of the action or "failed"."""
     group = entry.runtime_data.bus.group
     hub = async_get_hub(hass)
     lock = hub.bus_read_lock
-    if lock.locked():
-        connection.send_error(msg["id"], "busy", "a bus is being read already")
-        return
     await lock.acquire()  # free: nothing awaits between the check and this
-
-    @callback
-    def send(event: dict[str, Any]) -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], event))
-
-    def keep(inventory: Inventory) -> None:
-        installation.record_fam14(msg["bus_id"], inventory)
-        send({"type": "devices", **installation.payload()})
 
     async def run() -> None:
         # The FAM14 executes no radio command while its bus is locked, whichever gateway sends
@@ -1846,44 +1873,24 @@ async def ws_installation_read_fam14(
             queue.pause()
         try:
             async with group.exclusive(entry.entry_id) as gateway:
-                inventory = await read_bus(
-                    gateway.bus_request,
-                    progress=lambda address, found: send(
-                        {"type": "progress", "address": address, "found": found}
-                    ),
-                    on_unlock_failed=lambda: hub.locked_buses.add(entry.entry_id),
-                    with_senders=msg["senders"],
-                    on_devices=keep,
-                    sender_progress=lambda index, readable, senders: send(
-                        {
-                            "type": "progress",
-                            "phase": "senders",
-                            "address": readable[index - 1],
-                            "index": index,
-                            "total": len(readable),
-                            "done": {str(address): len(rows) for address, rows in senders.items()},
-                            "pending": list(readable[index:]),
-                        }
-                    ),
-                )
+                finish = await action(gateway, lambda: hub.locked_buses.add(entry.entry_id))
         except BusReadError as err:
-            send({"type": "failed", "code": err.code})
+            _send_event(connection, msg["id"], {"type": "failed", "code": err.code})
         except (OSError, TimeoutError):
-            send({"type": "failed", "code": "not_connected"})
+            _send_event(connection, msg["id"], {"type": "failed", "code": "not_connected"})
         except Exception:
             # the panel must not wait for ever
-            _LOGGER.exception("Reading through the FAM14 failed")
-            send({"type": "failed", "code": "other"})
+            _LOGGER.exception("%s failed", name)
+            _send_event(connection, msg["id"], {"type": "failed", "code": "other"})
         else:
-            installation.record_fam14(msg["bus_id"], inventory)
-            send({"type": "done", **installation.payload()})
+            finish()
         finally:
             for queue in others:
                 queue.resume()
 
     # the result first, so events never come before it
     connection.send_result(msg["id"])
-    task = hass.async_create_task(run(), "enocean_eltako FAM14 reading", eager_start=False)
+    task = hass.async_create_task(run(), f"enocean_eltako {name}", eager_start=False)
     entry.runtime_data.bus_read = task  # the unload of the entry cancels it first
 
     @callback
@@ -1896,12 +1903,238 @@ async def ws_installation_read_fam14(
     def finished(_task: asyncio.Task[None]) -> None:
         # however the task ends, also when it is cancelled before it started
         lock.release()
+        hub.bus_write_stops.pop(msg["bus_id"], None)
         remove_stop()
 
     task.add_done_callback(finished)
 
     @callback
     def stop() -> None:
-        task.cancel()  # read_bus unlocks the bus, exclusive() resumes the sends
+        unsubscribe(task)
 
     connection.subscriptions[msg["id"]] = stop
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "enocean_eltako/installation/read_fam14",
+        vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
+        # the panel asks for an explicit yes before it locks the bus
+        vol.Required("opt_in"): True,
+        # also what is taught into the actuators: the bus stays locked far longer
+        vol.Optional("senders", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_installation_read_fam14(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Base ID and device list, asked from the FAM14 over its USB port. The bus is locked
+    meanwhile and nothing is sent to it. Events "progress", then "done" or "failed";
+    unsubscribing cancels and unlocks the bus."""
+    installation = await async_get_installation(hass)
+    if (entry := _bus_gateway(hass, connection, msg, installation)) is None:
+        return
+
+    def send(event: dict[str, Any]) -> None:
+        _send_event(connection, msg["id"], event)
+
+    def keep(inventory: Inventory) -> None:
+        installation.record_fam14(msg["bus_id"], inventory)
+        send({"type": "devices", **installation.payload()})
+
+    async def read(gateway: Gateway, on_unlock_failed: Callable[[], None]) -> Callable[[], None]:
+        inventory = await read_bus(
+            gateway.bus_request,
+            progress=lambda address, found: send(
+                {"type": "progress", "address": address, "found": found}
+            ),
+            on_unlock_failed=on_unlock_failed,
+            with_senders=msg["senders"],
+            on_devices=keep,
+            sender_progress=lambda index, readable, senders: send(
+                {
+                    "type": "progress",
+                    "phase": "senders",
+                    "address": readable[index - 1],
+                    "index": index,
+                    "total": len(readable),
+                    "done": {str(address): len(rows) for address, rows in senders.items()},
+                    "pending": list(readable[index:]),
+                }
+            ),
+        )
+
+        def done() -> None:
+            installation.record_fam14(msg["bus_id"], inventory)
+            send({"type": "done", **installation.payload()})
+
+        return done
+
+    await _start_bus_action(
+        hass,
+        connection,
+        msg,
+        installation,
+        entry,
+        read,
+        name="FAM14 reading",
+        unsubscribe=_cancel,  # read_bus unlocks the bus
+    )
+
+
+_WRITE_TARGET = vol.Schema(
+    {
+        vol.Required("address"): int,  # the actuator's first address
+        vol.Required("channels"): int,  # bit mask, bit 0 = channel 1
+        vol.Required("function"): str,  # as the reading's "write" lists them
+        vol.Required("key"): int,
+    }
+)
+
+
+def _write_jobs(
+    reading: dict[str, Any], sender: int, targets: list[dict[str, Any]]
+) -> list[tuple[Job, Layout]] | None:
+    """The jobs for the targets, None when one of them must not be written."""
+    if sender == BROADCAST:
+        return None
+    jobs: list[tuple[Job, Layout]] = []
+    for target in targets:
+        device = next((d for d in reading["devices"] if d["address"] == target["address"]), None)
+        if device is None:
+            return None
+        if (layout := reading_layout(device)) is None:
+            return None
+        function = next((f for f in layout.functions if f.id == target["function"]), None)
+        if function is None:
+            return None
+        try:  # sender 0, the key and the channels
+            plan_rows(layout, {}, sender, function, target["key"], target["channels"])
+        except ValueError:
+            return None
+        # one row for all channels: asking for some of them would change the others too
+        if function.all_channels and target["channels"] != (1 << layout.channels) - 1:
+            return None
+        job = Job(
+            target["address"],
+            bytes.fromhex(device["code"]),
+            function.id,
+            target["key"],
+            target["channels"],
+        )
+        jobs.append((job, layout))
+    return jobs
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "enocean_eltako/installation/write_senders",
+        vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
+        vol.Required("sender"): vol.Match(r"^[0-9A-Fa-f]{2}(-[0-9A-Fa-f]{2}){3}$"),
+        vol.Required("targets"): vol.All([_WRITE_TARGET], vol.Length(min=1, max=64)),
+        # it changes the actuators' memory: the panel asks for an explicit yes
+        vol.Required("confirmed"): True,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_installation_write_senders(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Experimental: teach a sender into actuators, written over the FAM14's bus. Everything
+    that can be checked without the bus is checked before it is locked. Events "progress", then
+    "done" or "failed"; stop_write or unsubscribing ends it after the actuator it is at."""
+    installation = await async_get_installation(hass)
+    if (entry := _bus_gateway(hass, connection, msg, installation)) is None:
+        return
+    bus_id = msg["bus_id"]
+    if (reading := installation.fam14_read.get(bus_id)) is None:
+        connection.send_error(msg["id"], "no_reading", "this bus was not read yet")
+        return
+    sender = parse_id(msg["sender"])
+    base_id = parse_id(reading["base_id"])
+    if (targets := _write_jobs(reading, sender, msg["targets"])) is None:
+        connection.send_error(msg["id"], "invalid_target", "this cannot be written")
+        return
+    if refusal := installation.sender_refusal(sender, base_id, targets):
+        connection.send_error(msg["id"], refusal, "this sender does not belong there")
+        return
+    jobs = [job for job, _ in targets]
+    stopped = asyncio.Event()
+
+    def send(event: dict[str, Any]) -> None:
+        _send_event(connection, msg["id"], event)
+
+    def progress(index: int, address: int) -> None:
+        try:
+            send({"type": "progress", "index": index, "total": len(jobs), "address": address})
+        except Exception:  # noqa: BLE001  # the write goes on
+            _LOGGER.warning("The progress of a bus write could not be sent", exc_info=True)
+
+    async def write(gateway: Gateway, on_unlock_failed: Callable[[], None]) -> Callable[[], None]:
+        installation.bus_writes.begin(bus_id)
+        results = await write_senders(
+            gateway.bus_request,
+            base_id,
+            sender,
+            jobs,
+            progress=progress,
+            should_stop=stopped.is_set,
+            on_write=partial(installation.bus_writes.intend, bus_id, sender),
+            on_unlock_failed=on_unlock_failed,
+        )
+        # at once: nothing that follows may lose it
+        installation.record_bus_write(bus_id, sender, results)
+
+        def done() -> None:
+            send(
+                {
+                    "type": "done",
+                    "results": [_write_result(r) for r in results],
+                    **installation.payload(),
+                }
+            )
+
+        return done
+
+    async_get_hub(hass).bus_write_stops[bus_id] = stopped
+    await _start_bus_action(
+        hass,
+        connection,
+        msg,
+        installation,
+        entry,
+        write,
+        name="bus writing",
+        # never cancelled for this: a write under way is finished and read back
+        unsubscribe=lambda _: stopped.set(),
+    )
+
+
+def _write_result(result: JobResult) -> dict[str, Any]:
+    return {
+        "address": result.address,
+        "status": result.status,
+        "channels": {str(mask): state for mask, state in result.channels.items()},
+        "written": [{"row": row, "bytes": data.hex().upper()} for row, data in result.written],
+    }
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "enocean_eltako/installation/stop_write",
+        vol.Required("bus_id"): vol.All(str, vol.Length(min=1, max=32)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_installation_stop_write(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """End the write on a bus after the actuator it is at; "stopping": whether one runs."""
+    stopped = async_get_hub(hass).bus_write_stops.get(msg["bus_id"])
+    if stopped is not None:
+        stopped.set()
+    connection.send_result(msg["id"], {"stopping": stopped is not None})

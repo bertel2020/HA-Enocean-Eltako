@@ -358,7 +358,7 @@ async def test_websocket_sends_only_from_a_device_sender(hass: HomeAssistant, ha
             "note_key": "05-10-A2-B3",
             "kind": "switch",
             "on_bus": False,
-            "teach": [{"profile": "central", "id": "FF-B7-44-81", "ute": False}],
+            "teach": [{"profile": "central", "id": "FF-B7-44-81", "ute": False, "bus": None}],
         }
     ]
     # senders hidden from discovery: the panel does not offer them as new devices

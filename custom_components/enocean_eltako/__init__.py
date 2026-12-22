@@ -112,6 +112,8 @@ from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
 
+UNLOCK_WAIT = 1.0  # seconds between looks whether the bus is free
+
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -643,14 +645,22 @@ async def _async_reload_on_change(hass: HomeAssistant, entry: EnOceanEltakoConfi
 
 @callback
 def _async_unlock_bus(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> None:
-    """Send the unlock again when a read through this FAM14 could not confirm it."""
+    """Send the unlock again when a read or write through this FAM14 could not confirm it."""
     runtime = entry.runtime_data
     if entry.entry_id not in runtime.hub.locked_buses:
         return
 
     async def run() -> None:
-        if await unlock(runtime.gateway.bus_request):
-            runtime.hub.locked_buses.discard(entry.entry_id)
+        lock = runtime.hub.bus_read_lock
+        # never into a running bus action: an unlock between its select and write would let the
+        # row go out on an unlocked bus. Polled, so that nobody queues for the lock.
+        while lock.locked():
+            await asyncio.sleep(UNLOCK_WAIT)
+        async with lock:
+            if entry.entry_id not in runtime.hub.locked_buses:
+                return
+            if await unlock(runtime.gateway.bus_request):
+                runtime.hub.locked_buses.discard(entry.entry_id)
 
     entry.async_create_background_task(hass, run(), f"{DOMAIN} {entry.title} unlock")
 
