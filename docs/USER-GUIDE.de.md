@@ -570,7 +570,7 @@ Die **Geräteliste** hat einen Umschalter zwischen vier Ansichten, **Alle**, **B
   Punkt mit der Zeit des letzten Telegramms: grün innerhalb eines Tages, gelb innerhalb einer
   Woche, danach rot; dazu die Stärke und „nur über Repeater“. Die Verbindung zeigt, was ein
   Taster oder Sensor steuert und was einen Aktor steuert, jeder Name ein Sprung zum Gerät.
-  **Gerät dokumentieren** legt einen Eintrag von Hand an (Name, ID, Art, Funktion): ein direkt
+  **Gerät dokumentieren** legt in einem Dialog einen Eintrag von Hand an (Name, ID, Art, Funktion): ein direkt
   eingelernter Taster oder ein Gerät eines anderen Systems. Er trägt das Kennzeichen **nur
   dokumentiert**, steht auch unter **Alle** und hat Ort und Versorgung wie ein Gerät; Home
   Assistant legt nichts an und lernt nichts ein.
@@ -602,7 +602,7 @@ notiert: ein direkt eingelernter Taster, ein Aktor eines anderen Systems; nur di
 hier entfernen). Jede Verbindung hat ein Feld für ihre Lernposition. Ein Aktor ohne Verbindung
 ist markiert. Die Filterzeile zeigt die ohne Verbindung oder ohne Antwort und lässt Quelle,
 Testergebnis und Sortierung wählen. **Sender testen** startet den Sendertest von der Karte eines Aktors, **+ Verbindung**
-und **+ Aktor** notieren eine Verbindung (ebenso ein **+** in der Matrix), und eine
+und **+ Aktor** notieren in einem Dialog eine Verbindung (ebenso ein **+** in der Matrix), und eine
 Wandtaster-ID ohne Gerät bekommt **Als Gerät notieren**. Was ein Aktor wirklich gelernt hat,
 steckt im Aktor; bekannt ist es nur, wo er über einen FAM14 gelesen wurde (**Bus lesen**). Eine nie
 getestete Verbindung heißt „nicht getestet“. **Protokoll** listet, was passiert ist: Geräte hinzugefügt

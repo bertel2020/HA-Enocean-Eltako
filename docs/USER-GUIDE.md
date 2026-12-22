@@ -515,7 +515,7 @@ sit behind buttons):
   choose a row: it then gets the next free one, and rows without room are greyed out.
   **Connection to the right** says how it joins the next device. A channel's dialog changes its
   device, name and feedback ID.
-- **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,
+- **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load.
 
 **Bus → Read the bus** listens for answers and compares them with the documentation; with a
 FAM14 gateway it can also [read the device list from it](#reading-the-bus-through-the-fam14).
@@ -542,8 +542,8 @@ FAM14 gateway it can also [read the device list from it](#reading-the-bus-throug
   IDs), what it sends, **supply** (battery type, mains), part of, **signal** and **link**. The
   signal is a dot with the time of the last telegram: green within a day, yellow within a week,
   red after that, plus the strength and "via repeater only". The link shows what a button or
-  sensor controls and what controls an actuator, each name a jump to the device. **Write down a
-  device** adds an entry by hand (name, ID, kind, function): a button taught in directly or a
+  sensor controls and what controls an actuator, each name a jump to the device. **Document a
+  device** adds, in a dialog, an entry by hand (name, ID, kind, function): a button taught in directly or a
   device of another system. It carries the tag **only written down**, also shows in the list of **All** and has place and supply like a device; Home Assistant creates nothing and teaches
   nothing in.
 - **Virtual** shows what Home Assistant sends: pool number, sender ID, the entities a virtual
@@ -572,9 +572,9 @@ options) or **entered** (written down by you: a button taught in directly, an ac
 system; only these can be removed here). Each link has a field for its learn position. An actuator
 without a link is marked. The filter row shows those without a link or without an answer and lets
 you choose source, test result and order. **Test senders** runs the sender test from an actuator's card, **+ Link** and **+ Actuator**
-write a link down (so does a **+** in the matrix), and a wall switch ID without a device gets
-**Write down as device**. What an actuator has really learned is stored in the actuator and cannot
-be read, so the tab says so; a link that was never tested says "not tested". **Log** lists what
+write a link down in a dialog (so does a **+** in the matrix), and a wall switch ID without a device gets
+**Write down as device**. What an actuator has really learned is stored in the actuator; it is
+known only where it was read through a FAM14 (**Read the bus**). A link that was never tested says "not tested". **Log** lists what
 happened: devices added or removed, senders assigned or removed, teach-ins, sender tests and
 imports, filtered by period and event. Print, the CSV and JSON exports and the notes import sit in the **⋮** menu of the tab.
 
@@ -625,7 +625,7 @@ last signal, whether any telegram came without a repeater) and the unknown sende
 
 **Notes and further devices:** each device's details have a **Notes** field, each gateway's
 details a note field of its own, and under **Device list → Radio** in the Installation tab the button
-**Write down a device** for entries by hand (name, ID, kind, function: buttons taught in directly,
+**Document a device** for entries by hand (name, ID, kind, function: buttons taught in directly,
 devices of other systems; bus address, feedback ID and watts when it sits on the Eltako bus; place
 and supply are edited in the table). Saved as you type, kept in a store of its
 own per gateway, part of Home Assistant's backup. A device's fields belong to its address, so they

@@ -6,80 +6,75 @@
 
 ### New
 
-- **Dialogs instead of forms in the page**: writing down a device and adding a link open over the
-  page
-- **Device dialog rearranged**
-  - **Kind** first, then a **type** of that kind, then the name; channels and fields follow from them
-  - Devices not on the bus have a list of types (circuit breaker, RCD, contactor, bell transformer …)
-    with their usual width
-  - A new device starts without a place; a chosen row brings the next free one, full rows are greyed
-    out and a taken place is named
-  - One field **Connection to the right** replaces the check boxes, "no connection" included
-  - Channels have column headings; the channel dialog changes device, name and feedback ID itself
-  - The **Add** menu has one entry **Add device** instead of two
-
+- **Reading the bus through the FAM14**
+  - With a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on
+    the bus and shows them next to the documentation and the Home Assistant devices; nothing is
+    written, and base ID and missing devices are taken over only when you choose so
+  - On request it also reads the **senders taught into the actuators**, with progress and time left,
+    and names them where Home Assistant knows them; **Document** writes them to the devices
+  - The result is one list by device, starting with the FAM14 itself, with version and type code; it
+    survives a restart. Devices whose senders cannot be read are named
+  - While reading, the bus is locked and its gateways hold their commands back; commands that would
+    wait more than 30 s are dropped instead of being executed late
+  - The diagnostics hold the raw memory rows of the last reading, the FAM14 included
+  - After this, older versions can no longer load the documentation (make a backup first)
+- **Buttons & senders:** a new tab lists every sender of all gateways and buses once, with what it
+  switches and where that is known from; filtered by kind, grouped by room or kind, searchable. A
+  sender Home Assistant does not hold gets its name and room there
 - **Cabinet view: the bus connectors as they are**
-  - Plug-in bridges run from device to device, with the long bridge over a DS14, the separator
-    bridge TB14 and the terminating resistor drawn as half a bridge
+  - Plug-in bridges, the separator bridge TB14 and the terminating resistor are drawn on the devices,
+    also the one at the start of the bus
   - Double-click (double tap, Enter) a bridge or the end of a row to change it: bridge, TB14 or no
     connection; terminating resistor, BBV14 45 or 100 cm, bus cable
-  - BBV14 and bus cable leave a row and arrive in the next as a half bridge with its cable
-  - The DS14 is a plain blue block, and the warning marks moved to the lower terminals
-  - The resistor at the start of the bus sits on the left of the FAM14
+  - A cable runs from one cabinet to the next with its kind and length
+  - Devices are dragged onto a rail, to another slot or row (by touch: hold first)
   - "No connection" is new in what is stored; cable lengths are kept to the centimetre
-  - Cabinet, row and "Bus continues" are edited in a dialog instead of a line between the rails
-  - A piece of cable runs from one cabinet to the next with its kind and length; a tap on it changes
-    the connection. Cabinet and row are named only where the other end is not right below
-- **Memory of the FAM14 in the diagnostics:** reading the taught-in senders now also reads every memory row of the FAM14 (read only, not evaluated yet), to help find its feedback list.
-- **Teach-in steps in the panel:** **Teach in** shows numbered steps for the chosen sender and kind of device (which rotary switch to what) with a link to the full instructions. The device form no longer carries these instructions; name, device ID and **Shown as** come first, rarer settings are folded under **More settings**, and internal profile codes are gone from the texts. Switch positions are shown for FSR14-4x, FUD14, FSB14 and FUD61NPN, and they name that actuator; for others, or without a type, the steps point to the actuator's manual.
-- **Renaming entity IDs** is its own entry in the gateway's **Configure** menu: it shows how many entities get a new ID, examples and the automations, scripts, scenes and dashboards using the old ones, and renames only after confirmation. The switch among the settings is gone. A target ID that is taken gets a number, shown that way in the preview.
-- **Sidebar panel, devices:** the panel now starts with **Devices** (the view you used last is still remembered). Each gateway stands in one line and turns red and opens on a connection fault. Devices that need a look stand first under **Needs attention** with the reason and the next step; an unknown sender has a labelled **Set up** button. Parked senders are chosen in a menu **Parked**, and reload, pause, multiple selection (boxes show only then), takeover reports and export moved into the **⋮** menu. The device details start with state, last heard, signal and confirmed commands, followed by the actions; settings read in words (for example **Light** instead of `light`) and technical data and entities are folded.
-- **Installation, rebuilt:** the level **Documentation** is gone. The tabs are **Cabinets**, **Device list**, **Buttons & senders**, **Links**, **Sender IDs** and **Log**. Addresses and supplies are other looks at the cabinets, behind one switch; **Add** holds a new bus device, device not on the bus and cabinet, **Bus** holds editing, reading, checks and printing, and the reload button moved into the **⋮** menu. On phones the first cabinet row now shows without scrolling.
-- **Buttons & senders:** a tab of its own under Installation lists every sender of all gateways and buses once: ID, name and room, kind, what it switches and where that is known from (Home Assistant, the documentation, read through the FAM14). Tiles filter by kind and by senders without a name, the list is grouped by room or kind and can be searched; a row opens as a dialog with the channels it switches, where a sender Home Assistant does not hold gets its name and room. It replaces the views by sender under **Links** and **Read the bus**.
-- **Links:** what was read from the actuators through the FAM14 is listed there as a source of its own; existing links say whether their sender is **in the actuator** or not.
-- **Overview of the taught-in senders:** after reading the FAM14, **Read the bus** shows the devices on the bus as one list: folded, a row per device with address, type, version, what it is documented as and how many senders it has; unfolded, its channels with the senders taught into them, each led by its sender ID. Devices where something waits (a sender not found, not documented) are unfolded at first, a search unfolds what it finds. Besides **by device** there is a view **by sender**. Unknown senders can be named; that is their entry under **Device list → Radio**. Older versions can no longer load the documentation afterwards (make a backup first). **Documenting** writes the senders to the devices, listed there and in the printout. While it reads, steps, a bar, the time left and the state of each device show the progress. Devices whose senders cannot be read (types with an unknown memory layout, such as meters or input modules) are named, during the reading and afterwards.
-- **Read the bus through the FAM14:** with a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on the bus and shows them next to the documentation and the Home Assistant devices at these addresses; base ID and missing devices are taken over only when you choose so, one by one or all at once. The result survives a restart. The bus is locked meanwhile, the gateways of this bus hold their commands back and nothing is written. Commands that would have to wait more than 30 s are dropped instead of being executed late. **Listening** below it is then folded away. When asked, it also reads the **senders taught into** the actuators (takes longer): per device ID, function and channels, named where Home Assistant knows the sender, and a note when the sender Home Assistant switches a device with is not taught into its channel. The list starts with the FAM14 itself, and the dialog of a bus device shows the version and type code read.
-- **Bus documentation, cabinets:** devices without a place are dragged onto a row, and devices on a rail to another slot or row; where it lands shows on the rail, a taken or too narrow place is refused. By touch, hold the device a moment first.
+- **Teach-in steps in the panel:** **Teach in** shows numbered steps for the sender and the kind of
+  device, with switch positions for FSR14-4x, FUD14, FSB14 and FUD61NPN
+- **Renaming entity IDs** is its own entry in the gateway's **Configure** menu, with a preview of the
+  new IDs and of the automations, scripts, scenes and dashboards using the old ones; it renames only
+  after confirmation
 
 ### Changed
 
-- **Reading the bus is no longer experimental:** reading through the FAM14 and listening are checked; the labels and notes saying otherwise are gone.
-- **Panel, smaller things:** without a gateway it shows one card with three steps and **Add gateway**. View and tab are in the address, so **Back**, a reload and links work. Questions use the panel's own dialog instead of the browser's. **Takeover** is a tab only while something is to be taken over; reports are opened from the **⋮** menu. In **Telegrams**, **Pause** and **Send a telegram** are labelled, reload, export and clear sit in the **⋮** menu, the direction is a word, profile, model and milliseconds are in the opened row. Larger small print, taller links on phones.
-- **Wording:** the teach-in buttons are all named "Teach in …" (entity IDs stay).
-- **Links, Sender IDs, Log and bus devices tidied up:** **Links** has one filter row (without a link, no answer, source, test result, order) instead of tiles and rows of chips; role and source are text in fixed columns and no longer overlap. Sender IDs are written with dashes everywhere (printout and CSV too), and a blocked ID says what to do before **Free …**. **Log** chooses period and event from lists and has fixed columns. A bus device opens for reading, **Edit** swaps to the form with the buttons fixed below it, and a duplicate address says which device is the open one.
-- Sidebar panel on phones: a lower gateway card, filter, sorting and grouping in one line, one scrolling line of tabs in the installation view, and larger touch targets.
-- **Bus documentation:** the details of a device, channel, sender or bus open as a dialog in the middle instead of a panel on the right; on a phone they fill the screen.
-- **Bus documentation, cabinets:** the rails show the devices as device fronts in Eltako blue: the addresses in the head, a line in the colour and pattern of the role below it, type, name and role in the middle, and numbered channels that stand on one line along the rail. With **Show state** each state has a shape of its own and, where the device is wide enough, stands there in words. The supply sections below the rail are blue and grey instead of the role colours, red with "!" where there is no supply or too little. The printout looks the same.
-- **Bus documentation, cabinets:** the terminating resistor 120 Ω is drawn at the device it is plugged into instead of a label beside it, which covered the next device; the legend names it and the device's details show it as **Bus end**.
+- **Panel, rebuilt**
+  - It starts with **Devices**; devices that need a look stand first with reason and next step, rare
+    actions moved into the **⋮** menu, and the device details answer the common questions first
+  - Each gateway stands in one line and opens on a connection fault
+  - **Installation** replaces the level **Documentation** with the tabs **Cabinets**, **Device list**,
+    **Buttons & senders**, **Links**, **Sender IDs** and **Log**, and the menus **Add** and **Bus**
+  - **Links**, **Sender IDs** and **Log** have fixed columns and simpler filters; links read from the
+    actuators are a source of their own, and existing ones say whether their sender is in the actuator
+  - View and tab are in the address, so Back, reload and bookmarks work; without a gateway one card
+    shows the first steps; **Takeover** is a tab only while something is to be taken over
+  - On phones: less space above the lists, one line of tabs, larger touch targets
+- **Dialogs and forms**
+  - Details and editing of devices, channels, senders, buses, cabinets and rows open as dialogs, as
+    do **Document a device** and **Add a link**
+  - The device dialog asks for the **kind** first, then a type of that kind, then the name; devices
+    not on the bus have a list of types with their usual width
+  - A new device starts without a place; a chosen row brings the next free one
+  - One field **Connection to the right** replaces the check boxes; channels can be changed in their
+    own dialog
+  - The device form in Home Assistant is shorter: rarer settings are under **More settings**
+- **Look of the cabinets:** devices are drawn as device fronts in Eltako blue, states have a shape of
+  their own, and the printout looks the same
+- **Wording:** terms are the same everywhere, the teach-in buttons are all named "Teach in …" (entity
+  IDs stay), and reading the bus is no longer called experimental
 
 ### Fixed
 
-- Side panel, log: "newest first" showed the oldest entries first, and the other way round.
-- Adding a device: "Back (without saving)" was refused while name and device ID were empty. Both fields are now checked after submitting and no longer carry the required asterisk.
-- Sidebar panel: the device list overlapped itself at medium widths (tablet, or next to Home Assistant's sidebar); its layout now follows the width of the panel.
-- Sidebar panel: greyed-out filters and their counts are readable again.
-- Sidebar panel: the dialog for a new bus device had overlapping fields and a doubled heading, and the channel fields were squeezed on phones.
-- Sidebar panel: an empty installation view says what to do next, and a table wider than its place says that it scrolls.
-- Reading through the FAM14 now finds all senders taught into an **FSB14**: its list starts in the same memory row as with the other actuators, not eight rows later. Before, the first eight entries (often all of them) were missing.
-- A device added again may take back its own blocked sender ID. Reading through the FAM14 keeps the
-  senders when a row before them stays unanswered, and the diagnostics hold only the memory rows of
-  the gateway's own bus from the last reading.
-- A gateway removed and added again (same base ID and type) gets its bus back, with the channels
-  documented with it. When that is not certain, assign it under **Edit bus** as before.
-- Removing the last gateway of a bus no longer frees its bus sender IDs: they stay blocked until
-  the teach-out is confirmed.
-- A greyed **Read from the FAM14** button now says why, with a button to edit the bus when no FAM14
-  gateway is assigned to it.
-- The button under a missing sender read "Open to teach in open". A sender not found in an actuator is
-  no longer reported as "not taught in": reading does not yet recognise every memory position. The
-  diagnostics now hold the raw memory rows of the last reading.
-- **Documentation:** texts and tables in the cards no longer run out of the view on narrow screens, and a single finding reads as one.
-- **Bus documentation:** linking a device to a bus device no longer empties the address, feedback ID, power or place noted for the device where the bus device has none.
-
-### Changed
-
-- The list of devices is called Device list; each print button says what it prints; wall switch rockers are named in words, and the link matrix shows whole roles, Home Assistant's sender numbers and senders missing in the actuator.
-- Reading the bus shows the result and the next steps first, with a button to each device Home Assistant is not taught into; listening is now called so. Links lists the read senders of channels without a Home Assistant device. Terms are the same everywhere, and the guide and texts no longer say that taught-in senders cannot be read.
+- **Panel layout:** the device list overlapped itself at medium widths, greyed-out filters were hard
+  to read, the dialog for a new bus device had overlapping fields, and texts ran out of narrow cards
+- **Log:** "newest first" showed the oldest entries first, and the other way round
+- **Adding a device:** "Back (without saving)" was refused while name and device ID were empty
+- **Sender IDs and buses**
+  - A device added again may take back its own blocked sender ID
+  - Removing the last gateway of a bus keeps its bus sender IDs blocked until the teach-out is
+    confirmed
+  - A gateway removed and added again gets its bus back, with its documented channels
+- **Documentation:** linking a device to a bus device no longer empties its noted address, feedback
+  ID, power or place
 
 ## 1.19.0 - 2026-12-04
 

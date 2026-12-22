@@ -6,81 +6,84 @@
 
 ### Neu
 
-- **Dialoge statt Formulare in der Seite**: Gerät dokumentieren und Verbindung hinzufügen öffnen
-  sich über der Seite
-- **Gerätedialog neu geordnet**
-  - Zuerst **Art**, dann ein dazu passender **Typ**, dann der Name; daraus ergeben sich Kanäle und Felder
-  - Geräte ohne Bus haben eine Typliste (LS, FI, Schütz, Klingeltrafo …) mit üblicher Breite
-  - Ein neues Gerät startet ohne Einbauort; eine gewählte Reihe bringt den nächsten freien Platz,
-    volle Reihen sind ausgegraut, ein belegter Platz wird genannt
-  - Ein Feld **Verbindung nach rechts** ersetzt die Häkchen, auch „keine Verbindung“
-  - Kanäle mit Spaltenüberschriften; der Kanaldialog ändert Gerät, Name und Rückmelde-ID direkt
-  - Das Menü **Hinzufügen** hat einen Eintrag **Gerät hinzufügen** statt zweier
-
+- **Den Bus über den FAM14 lesen**
+  - Mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach Basis-ID und Geräten am
+    Bus und zeigt sie neben Dokumentation und Home-Assistant-Geräten; geschrieben wird nichts, und
+    Basis-ID und fehlende Geräte werden nur auf deinen Klick übernommen
+  - Auf Wunsch liest es auch die **in die Aktoren eingelernten Sender**, mit Fortschritt und
+    Restzeit, und benennt sie, wo Home Assistant sie kennt; **Dokumentieren** schreibt sie an die
+    Geräte
+  - Das Ergebnis ist eine Liste nach Gerät, beginnend mit dem FAM14 selbst, mit Version und Typcode;
+    es übersteht einen Neustart. Geräte, deren Sender nicht lesbar sind, werden genannt
+  - Während des Lesens ist der Bus gesperrt und seine Gateways halten Befehle zurück; Befehle, die
+    länger als 30 s warten müssten, werden verworfen statt verspätet ausgeführt
+  - Die Diagnose enthält die rohen Speicherzeilen der letzten Auslesung, auch die des FAM14
+  - Danach können ältere Versionen die Dokumentation nicht mehr laden (vorher ein Backup machen)
+- **Taster & Sender:** ein neuer Reiter listet jeden Sender aller Gateways und Busse einmal, mit dem,
+  was er schaltet und woher das bekannt ist; nach Art gefiltert, nach Raum oder Art gruppiert,
+  durchsuchbar. Ein Sender, den Home Assistant nicht hält, bekommt dort Name und Raum
 - **Schrankansicht: die Busverbinder wie in echt**
-  - Steckbrücken laufen von Gerät zu Gerät, über einem DS14 als lange Brücke; die Trennbrücke TB14
-    und der Abschlusswiderstand (halbe Brücke) sind eingezeichnet
+  - Steckbrücken, Trennbrücke TB14 und Abschlusswiderstand sind auf den Geräten eingezeichnet, auch
+    der am Busanfang
   - Doppelklick (Doppeltipp, Enter) auf eine Brücke oder ein Reihenende ändert sie: Steckbrücke,
     TB14 oder keine Verbindung; Abschlusswiderstand, BBV14 45 oder 100 cm, Busleitung
-  - BBV14 und Busleitung verlassen eine Reihe und kommen in der nächsten als halbe Brücke mit Kabel an
-  - Der DS14 ist ein schlichter blauer Block, die Warnzeichen sitzen jetzt auf den unteren Klemmen
-  - Links am FAM14 sitzt der Widerstand am Busanfang
+  - Zwischen zwei Schränken läuft ein Kabel mit Art und Länge
+  - Geräte werden auf eine Schiene, einen anderen Platz oder in eine andere Reihe gezogen (am
+    Touchscreen erst gedrückt halten)
   - „Keine Verbindung“ wird neu gespeichert; Kabellängen zentimetergenau
-  - Schrank, Reihe und „Bus weiter“ werden in einem Fenster bearbeitet statt in einer Zeile
-    zwischen den Schienen
-  - Zwischen zwei Schränken läuft ein Kabelstück mit Art und Länge; ein Tipp darauf ändert die
-    Verbindung. Schrank und Reihe stehen nur dabei, wenn das Ziel nicht direkt darunter liegt
-- **Speicher des FAM14 in der Diagnose:** beim Lesen der eingelernten Sender werden jetzt auch alle Speicherzeilen des FAM14 gelesen (nur lesend, noch nicht ausgewertet), um seine Rückmeldeliste zu finden.
-- **Einlernschritte im Panel:** **Einlernen** zeigt nummerierte Schritte passend zu Sender und Geräteart (welcher Drehschalter wohin) mit Link zur ausführlichen Anleitung. Das Geräteformular trägt diese Anleitung nicht mehr; Name, Geräte-ID und **Erscheint als** stehen oben, seltenere Einstellungen sind unter **Weitere Einstellungen** eingeklappt, und interne Profilkürzel sind aus den Texten verschwunden. Schalterstellungen erscheinen für FSR14-4x, FUD14, FSB14 und FUD61NPN und nennen diesen Aktor; bei anderen oder ohne Typ verweisen die Schritte auf die Anleitung des Aktors.
-- **Entitäts-IDs umbenennen** ist ein eigener Punkt im Menü **Konfigurieren** des Gateways: er zeigt, wie viele Entitäten eine neue ID bekommen, Beispiele und die Automationen, Skripte, Szenen und Dashboards mit den alten IDs, und benennt erst nach Bestätigung um. Der Schalter zwischen den Einstellungen entfällt. Ist eine Ziel-ID belegt, bekommt sie eine Nummer, so auch in der Vorschau.
-- **Seitenleisten-Panel, Geräte:** das Panel startet jetzt mit **Geräte** (die zuletzt genutzte Ansicht wird weiter gemerkt). Jedes Gateway steht in einer Zeile und wird bei einer Verbindungsstörung rot und klappt auf. Geräte, die einen Blick brauchen, stehen zuerst unter **Braucht Aufmerksamkeit** mit Grund und nächstem Schritt; ein unbekannter Sender hat einen beschrifteten Knopf **Einrichten**. Geparkte Sender wählst du im Menü **Geparkt**, und Aktualisieren, Anhalten, Mehrfachauswahl (Kästchen erscheinen nur dann), Übernahme-Berichte und Export sind ins **⋮**-Menü gewandert. Die Gerätedetails beginnen mit Zustand, zuletzt gehört, Signal und bestätigten Befehlen, darunter die Aktionen; Einstellungen stehen in Worten da (etwa **Licht** statt `light`), technische Daten und Entitäten sind eingeklappt.
-- **Anlage neu gegliedert:** die Ebene **Dokumentation** entfällt. Die Reiter sind **Schränke**, **Geräteliste**, **Taster & Sender**, **Verbindungen**, **Sender-IDs** und **Protokoll**. Adressen und Netzteile sind andere Blicke auf die Schränke hinter einem Umschalter; **Hinzufügen** enthält Bus-Gerät, Gerät ohne Bus und Schrank, **Bus** das Bearbeiten, Lesen, Prüfen und Drucken, und **Aktualisieren** ist ins **⋮**-Menü gewandert. Am Handy ist die erste Schrankreihe jetzt ohne Scrollen zu sehen.
-- **Taster & Sender:** ein eigener Reiter unter Anlage listet jeden Sender aller Gateways und Busse einmal: ID, Name und Raum, Art, was er schaltet und woher das bekannt ist (Home Assistant, Dokumentation, über den FAM14 gelesen). Kacheln filtern nach Art und nach Sendern ohne Namen, die Liste ist nach Raum oder Art gruppiert und durchsuchbar; eine Zeile öffnet sich als Dialog mit den Kanälen, die sie schaltet, wo ein Sender, den Home Assistant nicht hält, Name und Raum bekommt. Er ersetzt die Ansichten nach Sender unter **Verbindungen** und **Bus lesen**.
-- **Verbindungen:** was über den FAM14 aus den Aktoren gelesen wurde, steht dort als eigene Quelle; vorhandene Verbindungen sagen, ob ihr Sender **im Aktor** ist oder nicht.
-- **Eingelernte Sender als Übersicht:** nach dem Lesen des FAM14 zeigt **Bus lesen** die Geräte am Bus als eine Liste: zugeklappt eine Zeile je Gerät mit Adresse, Typ, Version, „Dokumentiert als“ und Zahl der Sender; aufgeklappt seine Kanäle mit den eingelernten Sendern, jeder vorne mit seiner Sender-ID. Geräte, bei denen etwas ansteht (Sender nicht gefunden, nicht dokumentiert), sind zu Beginn aufgeklappt, eine Suche klappt auf, was sie findet. Neben **nach Gerät** gibt es die Sicht **nach Sender**. Unbekannte Sender können benannt werden; das ist ihr Eintrag unter **Geräteliste → Funk**. Ältere Versionen können die Dokumentation danach nicht mehr laden (vorher ein Backup machen). **Dokumentieren** schreibt die Sender an die Geräte, sie stehen dort und im Ausdruck. Während des Lesens zeigen Schritte, Balken, Restzeit und der Stand je Gerät den Fortschritt. Geräte, deren Sender nicht gelesen werden können (Typen mit unbekannter Speicherbelegung, etwa Zähler oder Eingangsmodule), werden mit Namen genannt, beim Lesen und danach.
-- **Den Bus über den FAM14 lesen:** mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach der Base-ID und den Geräten am Bus und zeigt sie neben der Dokumentation und den Home-Assistant-Geräten an diesen Adressen; Base-ID und fehlende Geräte werden nur auf deinen Klick übernommen, einzeln oder alle auf einmal. Das Ergebnis übersteht einen Neustart. Der Bus ist so lange gesperrt, die Gateways dieses Busses halten ihre Befehle zurück, geschrieben wird nichts. Befehle, die dabei länger als 30 s warten müssten, werden verworfen statt verspätet ausgeführt. Das **Mithören** darunter ist dann eingeklappt. Auf Wunsch liest es auch die in die Aktoren **eingelernten Sender** (dauert länger): je Gerät ID, Funktion und Kanäle, mit Namen, wo Home Assistant den Sender kennt, und ein Hinweis, wenn der Sender, mit dem Home Assistant ein Gerät schaltet, in dessen Kanal nicht eingelernt ist. Die Liste beginnt mit dem FAM14 selbst, und der Dialog eines Bus-Geräts zeigt die gelesene Version und den Typcode.
-- **Bus-Dokumentation, Schränke:** Geräte ohne Einbauort werden auf eine Reihe gezogen, Geräte auf der Schiene auf einen anderen Platz oder in eine andere Reihe; wo sie landen, zeigt die Schiene, ein belegter oder zu schmaler Platz wird abgelehnt. Am Touchscreen das Gerät erst kurz gedrückt halten.
+- **Einlernschritte im Panel:** **Einlernen** zeigt nummerierte Schritte passend zu Sender und
+  Geräteart, mit Schalterstellungen für FSR14-4x, FUD14, FSB14 und FUD61NPN
+- **Entitäts-IDs umbenennen** ist ein eigener Punkt im Menü **Konfigurieren** des Gateways, mit
+  Vorschau der neuen IDs und der Automationen, Skripte, Szenen und Dashboards mit den alten;
+  umbenannt wird erst nach Bestätigung
 
 ### Geändert
 
-- **Bus lesen ist nicht mehr experimentell:** das Lesen über den FAM14 und das Mithören sind geprüft; die Kennzeichnungen und Hinweise dazu sind weg.
-- **Panel, Kleinigkeiten:** Ohne Gateway zeigt es eine Karte mit drei Schritten und **Gateway hinzufügen**. Ansicht und Reiter stehen in der Adresse, sodass **Zurück**, Neuladen und Links funktionieren. Rückfragen nutzen den Dialog des Panels statt des Browsers. **Übernahme** ist nur ein Reiter, solange etwas zu übernehmen ist; Berichte öffnet das **⋮**-Menü. In **Telegramme** sind **Anhalten** und **Telegramm senden** beschriftet, Aktualisieren, Export und Leeren liegen im **⋮**-Menü, die Richtung steht als Wort da, Profil, Modell und Millisekunden stehen in der aufgeklappten Zeile. Größere Kleinschrift, am Handy höhere Links.
-- **Begriffe:** Basis-ID, Einlernen, Auslernen und Controller durchgängig; die Einlern-Tasten heißen „… einlernen“ (Entity-IDs bleiben). Tippfehler „anderen taste“ behoben.
-- **Verbindungen, Sender-IDs, Protokoll und Bus-Geräte aufgeräumt:** **Verbindungen** hat eine Filterzeile (ohne Verbindung, keine Antwort, Quelle, Testergebnis, Sortierung) statt Kacheln und Chip-Reihen, Rolle und Quelle stehen als Text in festen Spalten und überlappen nicht mehr. Sender-IDs werden überall mit Bindestrichen geschrieben (auch im Ausdruck und CSV), und eine gesperrte ID sagt, was vor **Freigeben …** zu tun ist. **Protokoll** wählt Zeitraum und Ereignis aus Listen und hat feste Spalten. Ein Bus-Gerät öffnet zum Lesen, **Bearbeiten** schaltet auf das Formular um, die Knöpfe stehen fest darunter, und eine doppelte Adresse nennt, welches Gerät gerade offen ist.
-- Seitenleisten-Panel auf dem Handy: niedrigere Gateway-Karte, Filter, Sortierung und Gruppierung in einer Zeile, die Reiter der Anlage in einer Zeile zum Wischen und größere Trefferflächen.
-- **Bus-Dokumentation:** die Details eines Geräts, Kanals, Senders oder Busses öffnen als Popup in der Mitte statt als Seitenpanel rechts; am Handy füllen sie den Bildschirm.
-- **Bus-Dokumentation, Schränke:** die Schienen zeigen die Geräte als Gerätefronten in Eltako-Blau: im Kopf die Adressen, darunter eine Linie in Farbe und Muster der Rolle, in der Mitte Typ, Name und Rolle, und nummerierte Kanäle, die über die ganze Schiene auf einer Linie stehen. Mit **Zustand zeigen** hat jeder Zustand eine eigene Form und steht, wo das Gerät breit genug ist, in Worten daneben. Die Netzteil-Abschnitte unter der Schiene sind blau und grau statt in den Rollenfarben, rot mit „!“, wo ein Netzteil fehlt oder überlastet ist. Der Ausdruck sieht genauso aus.
-- **Bus-Dokumentation, Schränke:** der Abschlusswiderstand 120 Ω steht an dem Gerät, in dem er steckt, statt als Schild daneben, das das nächste Gerät überdeckte; die Legende nennt ihn, und die Details des Geräts zeigen ihn als **Bus-Ende**.
+- **Panel neu aufgebaut**
+  - Es startet mit **Geräte**; Geräte, die einen Blick brauchen, stehen mit Grund und nächstem
+    Schritt oben, seltene Aktionen sind ins **⋮**-Menü gewandert, und die Gerätedetails beantworten
+    die häufigen Fragen zuerst
+  - Jedes Gateway steht in einer Zeile und klappt bei einer Verbindungsstörung auf
+  - **Anlage** ersetzt die Ebene **Dokumentation** durch die Reiter **Schränke**, **Geräteliste**,
+    **Taster & Sender**, **Verbindungen**, **Sender-IDs** und **Protokoll** und die Menüs
+    **Hinzufügen** und **Bus**
+  - **Verbindungen**, **Sender-IDs** und **Protokoll** haben feste Spalten und einfachere Filter; aus
+    den Aktoren Gelesenes ist eine eigene Quelle, und vorhandene Verbindungen sagen, ob ihr Sender im
+    Aktor ist
+  - Ansicht und Reiter stehen in der Adresse, sodass Zurück, Neuladen und Lesezeichen funktionieren;
+    ohne Gateway zeigt eine Karte die ersten Schritte; **Übernahme** ist nur ein Reiter, solange
+    etwas zu übernehmen ist
+  - Am Handy: weniger Platz über den Listen, eine Zeile Reiter, größere Trefferflächen
+- **Dialoge und Formulare**
+  - Details und Bearbeiten von Geräten, Kanälen, Sendern, Bussen, Schränken und Reihen öffnen als
+    Popup, ebenso **Gerät dokumentieren** und **Verbindung hinzufügen**
+  - Der Gerätedialog fragt zuerst nach der **Art**, dann nach einem passenden Typ, dann nach dem
+    Namen; Geräte ohne Bus haben eine Typliste mit üblicher Breite
+  - Ein neues Gerät startet ohne Einbauort; eine gewählte Reihe bringt den nächsten freien Platz
+  - Ein Feld **Verbindung nach rechts** ersetzt die Häkchen; Kanäle lassen sich in ihrem Dialog
+    ändern
+  - Das Geräteformular in Home Assistant ist kürzer: seltenere Einstellungen stehen unter **Weitere
+    Einstellungen**
+- **Aussehen der Schränke:** Geräte sind als Gerätefronten in Eltako-Blau gezeichnet, Zustände haben
+  eine eigene Form, und der Ausdruck sieht genauso aus
+- **Begriffe:** überall einheitlich, die Einlern-Tasten heißen „… einlernen“ (Entity-IDs bleiben),
+  und Bus lesen heißt nicht mehr experimentell
 
 ### Behoben
 
-- Seitenleisten-Panel, Protokoll: „Neueste zuerst“ zeigte die ältesten Einträge oben und umgekehrt.
-- Gerät hinzufügen: „Zurück (ohne Speichern)“ wurde abgelehnt, solange Name und Geräte-ID leer waren. Beide Felder werden jetzt beim Absenden geprüft und tragen kein Pflicht-Sternchen mehr.
-- Seitenleisten-Panel: Die Geräteliste überlappte sich bei mittleren Breiten (Tablet oder neben der Seitenleiste von Home Assistant); ihr Layout richtet sich jetzt nach der Breite des Panels.
-- Seitenleisten-Panel: Ausgegraute Filter und ihre Zähler sind wieder lesbar.
-- Seitenleisten-Panel: Im Dialog für ein neues Bus-Gerät überlappten Felder und die Überschrift stand doppelt; auf dem Handy waren die Kanalfelder zusammengedrückt.
-- Seitenleisten-Panel: Eine leere Anlage nennt den nächsten Schritt, und eine zu breite Tabelle sagt, dass sie sich seitlich scrollen lässt.
-- Das Lesen über den FAM14 findet jetzt alle in einen **FSB14** eingelernten Sender: seine Liste beginnt in derselben Speicherzeile wie bei den anderen Aktoren, nicht acht Zeilen später. Bisher fehlten die ersten acht Einträge (oft alle).
-- Ein neu angelegtes Gerät darf seine eigene gesperrte Sender-ID zurückbekommen. Das Auslesen über
-  den FAM14 behält die Sender, wenn eine Zeile davor unbeantwortet bleibt, und die Diagnose enthält
-  nur noch die Speicherzeilen des eigenen Busses aus der letzten Auslesung.
-- Ein entferntes und neu angelegtes Gateway (gleiche Base-ID und gleicher Typ) bekommt seinen Bus
-  zurück, samt der damit dokumentierten Kanäle. Ist das nicht eindeutig, ordnest du es wie bisher
-  unter **Bus bearbeiten** zu.
-- Das Entfernen des letzten Gateways eines Busses gibt dessen Bus-Sender-IDs nicht mehr frei: Sie
-  bleiben gesperrt, bis das Austragen bestätigt ist.
-- Ein ausgegrauter Knopf **Aus dem FAM14 lesen** nennt jetzt den Grund, mit einem Knopf zu „Bus
-  bearbeiten“, wenn dem Bus kein FAM14-Gateway zugeordnet ist.
-- Der Knopf unter einem fehlenden Sender hieß „Zum Einlernen öffnen öffnen“. Ein im Aktor nicht
-  gefundener Sender wird nicht mehr als „nicht eingelernt“ gemeldet: Das Auslesen erkennt noch nicht
-  alle Speicherstellen. Die Diagnose enthält jetzt die rohen Speicherzeilen der letzten Auslesung.
-- **Dokumentation:** Texte und Tabellen in den Karten laufen auf schmalen Bildschirmen nicht mehr aus dem Bild, und ein einzelner Befund steht in der Einzahl.
-- **Bus-Dokumentation:** wird ein Gerät mit einem Bus-Gerät verknüpft, bleiben Adresse, Rückmelde-ID, Leistung und Ort aus seiner Notiz erhalten, wo das Bus-Gerät nichts davon hat.
-
-### Geändert
-
-- Die Liste der Geräte heißt „Geräteliste“; jeder Druckknopf sagt, was er druckt; die Wippen eines Wandtasters stehen in Worten da, und die Verbindungsmatrix zeigt ganze Rollen, die Sendernummern von Home Assistant und im Aktor fehlende Sender.
-- „Bus lesen“ zeigt Ergebnis und nächste Schritte zuerst, mit einem Knopf zu jedem Gerät, in das Home Assistant nicht eingelernt ist; das Mithören heißt jetzt so. „Verbindungen“ listet die gelesenen Sender der Kanäle ohne Home-Assistant-Gerät. Begriffe sind überall gleich, und Handbuch und Texte behaupten nicht mehr, eingelernte Sender ließen sich nicht lesen.
+- **Panel-Layout:** die Geräteliste überlappte sich bei mittleren Breiten, ausgegraute Filter waren
+  schlecht lesbar, im Dialog für ein neues Bus-Gerät überlappten Felder, und Texte liefen aus
+  schmalen Karten
+- **Protokoll:** „Neueste zuerst“ zeigte die ältesten Einträge oben und umgekehrt
+- **Gerät hinzufügen:** „Zurück (ohne Speichern)“ wurde abgelehnt, solange Name und Geräte-ID leer
+  waren
+- **Sender-IDs und Busse**
+  - Ein neu angelegtes Gerät darf seine eigene gesperrte Sender-ID zurückbekommen
+  - Das Entfernen des letzten Gateways eines Busses lässt dessen Bus-Sender-IDs gesperrt, bis das
+    Austragen bestätigt ist
+  - Ein entferntes und neu angelegtes Gateway bekommt seinen Bus zurück, samt dokumentierter Kanäle
+- **Dokumentation:** wird ein Gerät mit einem Bus-Gerät verknüpft, bleiben notierte Adresse,
+  Rückmelde-ID, Leistung und Ort erhalten
 
 ## 1.19.0 - 2026-12-04
 
