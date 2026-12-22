@@ -366,9 +366,11 @@ export const BUS_STYLE = `
   .installation .bv-dfoot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 20px; border-top: 1px solid var(--line); flex: none; }
   .installation .bv-dfoot .grow { flex: 1; }
   .installation .bv-subh { margin: 0; font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
-  .installation .bv-chline { display: flex; gap: 8px; align-items: center; }
-  .installation .bv-chline .bv-chrow { flex: 1; min-width: 0; grid-template-columns: 42px minmax(0, 1fr); }
-  .installation .bv-chline > .chip, .installation .bv-chline > .tag { flex: none; }
+  /* One column for all row actions and one height, so the channel rows line up whatever their button or second line says. */
+  .installation .bv-chlist:has(> .bv-chline) { grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: 1fr; column-gap: 0; }
+  .installation .bv-chline { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
+  .installation .bv-chline .bv-chrow { height: 100%; min-width: 0; grid-template-columns: 42px minmax(0, 1fr); align-items: center; }
+  .installation .bv-chline > .chip, .installation .bv-chline > .tag { margin-left: 8px; justify-content: center; text-align: center; }
   .installation .bv-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
   .installation .bv-box.edit { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
   .installation .bv-box h3 { margin: 0; }
