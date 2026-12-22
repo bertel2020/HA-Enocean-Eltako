@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util.hass_dict import HassKey
@@ -13,6 +14,7 @@ from .const import DOMAIN
 from .notes import Notes
 from .protocol.bus_group import BusGroup, BusMember
 from .protocol.dispatcher import Dispatcher, ReceivedTelegram
+from .protocol.ids import format_id
 from .protocol.monitor import TelegramMonitor
 from .protocol.sender_pool import BUS_POOL_START, SenderRegistry
 from .senders import SenderStore, bus_key
@@ -31,6 +33,8 @@ class Hub:
     """One per Home Assistant instance; every gateway entry feeds its dispatcher."""
 
     dispatcher: Dispatcher = field(default_factory=Dispatcher)
+    # the IDs of the devices set up on any gateway (see configured_senders)
+    configured: Callable[[], set[str]] = set
     senders: SenderRegistry = field(default_factory=SenderRegistry)
     monitor: TelegramMonitor = field(default_factory=TelegramMonitor)
     bus_groups: dict[str, BusGroupRuntime] = field(default_factory=dict)
@@ -82,7 +86,23 @@ class Hub:
 DATA_HUB: HassKey[Hub] = HassKey(DOMAIN)
 
 
+def configured_senders(hass: HomeAssistant) -> set[str]:
+    """The IDs of the devices set up on any gateway, loaded or not.
+
+    A device is heard by every gateway in reach (by radio, or on the bus by the FAM14), so it
+    must not count as unknown on any of them, only on the one it was added to.
+    """
+    ids: set[str] = set()
+    for entry in hass.config_entries.async_entries(DOMAIN, include_ignore=False):
+        ids.update(s.unique_id.split("_")[0] for s in entry.subentries.values() if s.unique_id)
+        # a device with several IDs (FUTH) lists the others only once it is loaded
+        if (runtime := getattr(entry, "runtime_data", None)) is not None:
+            for device in runtime.devices.values():
+                ids.update(format_id(sender) for sender in device.radio_ids)
+    return ids
+
+
 def async_get_hub(hass: HomeAssistant) -> Hub:
     if (hub := hass.data.get(DATA_HUB)) is None:
-        hub = hass.data[DATA_HUB] = Hub()
+        hub = hass.data[DATA_HUB] = Hub(configured=partial(configured_senders, hass))
     return hub

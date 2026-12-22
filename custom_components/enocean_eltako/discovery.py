@@ -270,10 +270,6 @@ def async_remove_card(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> N
             hass.config_entries.flow.async_abort(flow["flow_id"])
 
 
-def _configured(entry: EnOceanEltakoConfigEntry) -> set[str]:
-    return {s.unique_id.split("_")[0] for s in entry.subentries.values() if s.unique_id}
-
-
 @callback
 def async_forget_unknown(
     hass: HomeAssistant, entry: EnOceanEltakoConfigEntry, days: float | None
@@ -286,7 +282,7 @@ def async_forget_unknown(
     hub = entry.runtime_data.hub
     notes = hub.notes.get(entry.entry_id)
     cutoff = None if days is None else time.time() - days * 86400
-    configured = _configured(entry)
+    configured = entry.runtime_data.hub.configured()
     gone: set[str] = set()
     if notes is not None:
         gone = {
@@ -310,7 +306,7 @@ def stored_unknown(entry: EnOceanEltakoConfigEntry) -> list[dict[str, Any]]:
     notes = hub.notes.get(entry.entry_id)
     if notes is None:
         return []
-    configured = _configured(entry)
+    configured = entry.runtime_data.hub.configured()
     hidden = {format_id(s) for s in hub.hidden.get(entry.entry_id, ())}
     rows = []
     for sender, values in notes.heard.items():
@@ -337,7 +333,7 @@ def stored_unknown(entry: EnOceanEltakoConfigEntry) -> list[dict[str, Any]]:
 def pending(entry: EnOceanEltakoConfigEntry) -> list[ReceivedTelegram]:
     """Unknown senders this gateway heard that are not set up as devices (newest first)."""
     hub = entry.runtime_data.hub
-    configured = {s.unique_id.split("_")[0] for s in entry.subentries.values() if s.unique_id}
+    configured = hub.configured()
     hidden = hub.hidden.get(entry.entry_id, set())
     heard = [
         t
@@ -391,7 +387,7 @@ def async_setup_discovery(
 
     notes = hub.notes.get(entry.entry_id)
     if notes is not None and entry.options.get(CONF_DISCOVERY, True):
-        configured = _configured(entry)
+        configured = entry.runtime_data.hub.configured()
         hidden = hub.hidden.get(entry.entry_id, set())
         for sender_text, saved in notes.last.items():  # senders heard before the restart
             if sender_text not in notes.heard or sender_text in configured:
@@ -419,6 +415,10 @@ def async_setup_discovery(
 
     forget()
     async_update_notification(hass, entry)  # after a reload: the count is current again
+    # a device added here is no longer unknown to the other gateways: their cards too
+    for other in hass.config_entries.async_loaded_entries(DOMAIN):
+        if other is not entry:
+            async_update_notification(hass, other)
     remove = hub.dispatcher.add_unknown_listener(heard)
     remove_timer = async_track_time_interval(hass, forget, FORGET_CHECK)
 

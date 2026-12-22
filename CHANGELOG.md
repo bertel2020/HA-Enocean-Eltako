@@ -6,6 +6,16 @@
 
 ### New
 
+- **One dialog for every bus connection**
+  - Type (BBV14 45 cm, BBV14 100 cm, bus cable, none), "from" and "to" (cabinet, row, device) and
+    the length; reached from the cable, the row end and the dialog of the last device
+  - A bus cable without FBA14 now names the row it leads to
+  - The cable leaves the FBA14 downwards; a half-width blind connector sits on its free side
+- **A note per sender**
+  - The dialog under **Buttons & senders** takes a note, e.g. where it is mounted; it shows below
+    the name in the list and the search finds it
+  - For devices set up in Home Assistant it is the device's note, otherwise it is kept in the
+    entry by hand of the documentation
 - **Reading the bus through the FAM14**
   - With a FAM14 gateway on its USB port, **Read the bus** asks it for the base ID and the devices on
     the bus and shows them next to the documentation and the Home Assistant devices; nothing is
@@ -37,6 +47,18 @@
 
 ### Changed
 
+- **BBV14 and bus cable between rows**
+  - A solid line shows where the bus goes on from a row; one click on its name opens the choices
+    (BBV14) or the length (bus cable)
+- **FBA14**
+  - The bus coupler is drawn like a device and carries the bus connectors
+- **Cabinet view**
+  - The terminating resistor at the start of the bus (FAM14) can be set or removed like the one
+    at the end; the checks say when it is missing
+  - The DS14 spacer is drawn lighter and labelled
+- **Connector and row end in a dialog**
+  - In the cabinet view a double click on a bridge or a row end now opens a dialog with the
+    choices instead of a bar below the row
 - **Panel, rebuilt**
   - It starts with **Devices**; devices that need a look stand first with reason and next step, rare
     actions moved into the **⋮** menu, and the device details answer the common questions first
@@ -64,6 +86,11 @@
 
 ### Fixed
 
+- **Unknown senders with several gateways**
+  - A device set up on one gateway no longer shows up as unknown on the others, and is no longer
+    offered for parking there, e.g. on the FAM14 which hears a bus device set up on another gateway
+  - The **Park as unused** question lists each sender concerned with bus address, type, last heard
+    and signal strength, instead of naming the address range of the bus
 - **Panel layout:** the device list overlapped itself at medium widths, greyed-out filters were hard
   to read, the dialog for a new bus device had overlapping fields, and texts ran out of narrow cards
 - **Log:** "newest first" showed the oldest entries first, and the other way round

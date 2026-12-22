@@ -2840,9 +2840,21 @@ class EnOceanEltakoPanel extends HTMLElement {
     const t = this._t;
     const range = this._gateways.find((x) => x.entry_id === gateway)?.bus_ranges?.find((r) => r.bus === busId);
     if (!range) return;
-    const ids = this._deviceItems().filter((d) => d.unknown && !d.parked && d.gateway === gateway && d.bus?.bus === busId).map((d) => d.id);
-    if (!ids.length || !(await this._bvAsk({ title: t.busPark.title, text: t.busPark.confirm(ids.length, range.name || range.base, range.first, range.last), ok: t.busPark.ok, cancel: t.cancel }))) return;
-    await this._park(gateway, ids, "unused");
+    const found = this._deviceItems().filter((d) => d.unknown && !d.parked && d.gateway === gateway && d.bus?.bus === busId).sort((a, b) => a.bus.address - b.bus.address);
+    if (!found.length) return;
+    // each sender with what is known about it, so the question can be answered
+    const now = this._now();
+    const list = found.map((d) => ({
+      title: [d.id, d.label].filter(Boolean).join(" · "),
+      detail: [
+        t.busPark.address(d.bus.address),
+        d.eep,
+        d.time != null ? `${t.lastHeard} ${t.ago(Math.max(0, Math.round((now - d.time) / 1000)))}` : t.notHeard,
+        d.dbm != null ? `${d.dbm} dBm` : "",
+      ].filter(Boolean).join(" · "),
+    }));
+    if (!(await this._bvAsk({ title: t.busPark.title, text: t.busPark.confirm(found.length, range.name || range.base), list, ok: t.busPark.ok, cancel: t.cancel }))) return;
+    await this._park(gateway, found.map((d) => d.id), "unused");
   }
 
   _parkedKind(gateway, sender) {

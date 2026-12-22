@@ -533,9 +533,15 @@ hinter Knöpfen):
   Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,
   Reihenfolge) und **Ändern** bei **Bus weiter** oder das Kabelstück zwischen zwei Schränken.
   Auf den oberen Klemmen liegen die Busverbinder: Steckbrücken, Trennbrücke TB14 (**+12V**) und
-  Abschlusswiderstand (**Ω**), einer davon immer links am FAM14. Ein Doppelklick (Doppeltipp, Enter) auf eine Brücke wählt
+  Abschlusswiderstand (**Ω**), einer davon links am FAM14, am Busanfang. Ein Doppelklick (Doppeltipp, Enter) auf eine Brücke wählt
   Steckbrücke, TB14 oder keine Verbindung, am Reihenende Abschlusswiderstand, BBV14 45 oder 100 cm,
-  Busleitung oder nichts.
+  Busleitung oder nichts, am Busanfang, ob dort der Widerstand sitzt; die Auswahl öffnet sich als
+  Dialog.
+  Führt der Bus in die nächste Reihe weiter, ist die Leitung dorthin gezeichnet. Ein Klick auf ihr
+  Schild öffnet die **Busverbindung**: Typ (BBV14 45 cm oder 100 cm, Busleitung, keine), Von und
+  Nach (Schrank, Reihe, Gerät) und die Länge. Derselbe Dialog öffnet sich am Reihenende und im
+  Dialog des letzten Geräts einer Reihe. Zwei FBA14 an den Enden einer Busleitung werden dabei
+  gekoppelt; die Leitung geht unten von ihnen ab.
   Der Dialog eines Geräts fragt zuerst die **Art**, dann einen Typ dieser Art, dann den Namen; Breite,
   Adressen, Kanäle und Leistung folgen daraus. Geräte ohne Bus (LS-Schalter, FI, Schütz …) haben eine
   Typliste mit üblicher Breite. Ein neues Gerät hat keinen Einbauort, bis du eine Reihe wählst: dann
@@ -585,7 +591,8 @@ von Home Assistant), **notiert** (in der Dokumentation) oder **FAM14** (aus dem 
 gelesen, siehe **Bus lesen**). Kacheln filtern nach Art und **ohne Namen**; die Liste ist nach Raum oder
 Art gruppiert und nach Name, Raum, ID oder Aktor durchsuchbar. Ein Klick auf eine Zeile öffnet sie als
 Dialog mit den Kanälen, die sie schaltet, und deren Funktion; ein Sender, den Home Assistant nicht hält,
-bekommt dort Name und Raum. Sie stehen im Eintrag dieser ID unter **Geräteliste → Funk** (wie bei
+bekommt dort Name und Raum. Jeder Sender außer den eigenen von Home Assistant nimmt dort eine
+**Notiz** auf, etwa den Einbauort (bei einem Gerät in Home Assistant ist es die Gerätenotiz). Sie stehen im Eintrag dieser ID unter **Geräteliste → Funk** (wie bei
 **Gerät dokumentieren**); **Telegramme dieses Senders** filtert die Telegrammliste auf ihn.
 
 **Sender-IDs** ist die Tabelle der Gateway-Sender: eine Zeile je Sender (nicht je Gerät; ein Gerät

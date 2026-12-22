@@ -6,6 +6,16 @@
 
 ### Neu
 
+- **Ein Dialog für jede Busverbindung**
+  - Typ (BBV14 45 cm, BBV14 100 cm, Busleitung, keine), „Von“ und „Nach“ (Schrank, Reihe, Gerät)
+    und die Länge; erreichbar über die Leitung, das Reihenende und den Dialog des letzten Geräts
+  - Eine Busleitung ohne FBA14 nennt jetzt die Reihe, zu der sie führt
+  - Die Leitung geht an den FBA14 unten ab; an der freien Seite sitzt ein halber Blindverbinder
+- **Notiz je Sender**
+  - Im Dialog unter **Taster & Sender** lässt sich eine Notiz eintragen, etwa der Einbauort; sie
+    steht in der Liste unter dem Namen und wird von der Suche gefunden
+  - Bei in Home Assistant eingerichteten Geräten ist es die Gerätenotiz, sonst wird sie im
+    Handeintrag der Dokumentation gespeichert
 - **Den Bus über den FAM14 lesen**
   - Mit einem FAM14-Gateway an dessen USB-Port fragt **Bus lesen** ihn nach Basis-ID und Geräten am
     Bus und zeigt sie neben Dokumentation und Home-Assistant-Geräten; geschrieben wird nichts, und
@@ -39,6 +49,18 @@
 
 ### Geändert
 
+- **BBV14 und Busleitung zwischen Reihen**
+  - Eine durchgezogene Leitung zeigt, wohin der Bus aus einer Reihe weiterführt; das Schild darauf
+    öffnet mit einem Klick die Auswahl (BBV14) oder die Länge (Busleitung)
+- **FBA14**
+  - Der Buskoppler wird wie ein Gerät gezeichnet und trägt die Busverbinder
+- **Schrankansicht**
+  - Der Abschlusswiderstand am Busanfang (FAM14) lässt sich wie der am Ende setzen oder
+    entfernen; fehlt er, weist die Prüfung darauf hin
+  - Der Distanzsteg DS14 ist heller gezeichnet und beschriftet
+- **Verbinder und Reihenende als Dialog**
+  - In der Schrankansicht öffnet der Doppelklick auf eine Brücke oder ein Reihenende jetzt einen
+    Dialog mit der Auswahl statt einer Leiste unter der Reihe
 - **Panel neu aufgebaut**
   - Es startet mit **Geräte**; Geräte, die einen Blick brauchen, stehen mit Grund und nächstem
     Schritt oben, seltene Aktionen sind ins **⋮**-Menü gewandert, und die Gerätedetails beantworten
@@ -71,6 +93,12 @@
 
 ### Behoben
 
+- **Unbekannte Sender bei mehreren Gateways**
+  - Ein an einem Gateway eingerichtetes Gerät erscheint an den anderen nicht mehr als unbekannt
+    und wird dort nicht mehr zum Parken angeboten, etwa am FAM14, das ein an einem anderen Gateway
+    eingerichtetes Busgerät mithört
+  - Die Rückfrage **Als ungenutzt parken** listet jeden betroffenen Sender mit Busadresse, Art,
+    zuletzt gehört und Signalstärke, statt den Adressbereich des Busses zu nennen
 - **Panel-Layout:** die Geräteliste überlappte sich bei mittleren Breiten, ausgegraute Filter waren
   schlecht lesbar, im Dialog für ein neues Bus-Gerät überlappten Felder, und Texte liefen aus
   schmalen Karten

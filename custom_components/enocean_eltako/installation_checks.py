@@ -145,6 +145,9 @@ def cabinet_links(data: dict[str, Any], modules: list[dict[str, Any]]) -> list[d
         below = cabinet["rows"][start:]
         exit_row = next((r for r in reversed(below) if (r.get("next") or {}).get("kind")), below[0])
         step = exit_row.get("next") or {}
+        named = step.get("to")
+        if named in rows and rows[named][0]["id"] == following["id"]:
+            first = named
         links.append(
             {
                 "from_cabinet": cabinet["id"],
@@ -574,6 +577,8 @@ def _rail_checks(
             no_air.append(_module(module))
     if no_air:
         items.append(_item("info", "fud14_spacer", no_air, count=len(no_air)))
+    if unfitted := [m for m in modules if m.get("start_open")]:
+        items.append(_item("warning", "start_terminator_missing", [_module(unfitted[0])]))
     terminators = [m for m in modules if m["terminator"]]
     if not terminators:
         items.append(_item("warning", "terminator_missing", [_module(order[-1])]))

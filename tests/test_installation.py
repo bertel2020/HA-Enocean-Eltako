@@ -465,7 +465,7 @@ async def test_notes_of_version_7_are_taken_over_when_the_gateway_loads(
     assert hass_storage[f"enocean_eltako.notes.{entry.entry_id}"]["data"][
         "migrated_to_installation"
     ]
-    assert hass_storage[STORAGE_KEY]["version"] == 5
+    assert hass_storage[STORAGE_KEY]["version"] == 7
     assert hass_storage[STORAGE_KEY]["data"]["modules"] == data["modules"]
 
     # once taken over, a reload takes nothing again
@@ -767,6 +767,24 @@ def test_the_rail_checks_air_terminator_and_row_links() -> None:
     }
 
 
+def test_a_missing_resistor_at_the_start_of_the_bus_is_named() -> None:
+    data, bus, master, *_ = _rail()
+    codes = {i["code"] for i in run_checks(data, {}, set())["buses"][bus]["items"]}
+    assert "start_terminator_missing" not in codes  # fitted unless said otherwise
+    master["start_open"] = True
+    found = {i["code"]: i for i in run_checks(data, {}, set())["buses"][bus]["items"]}
+    assert found["start_terminator_missing"]["targets"] == [{"type": "module", "id": master["id"]}]
+
+
+async def test_a_store_of_version_5_has_the_resistor_at_the_start(hass: HomeAssistant) -> None:
+    """Version 6: the master says when the resistor at the start of the bus is not fitted."""
+    store = _InstallationStore(hass, STORAGE_VERSION, "enocean_eltako.installation_test")
+    migrated = await store._async_migrate_func(5, 1, {"modules": [{"id": "a"}]})
+    assert migrated["modules"][0]["start_open"] is False
+    kept = normalize({"modules": [{"id": "a", "start_open": True}]})
+    assert kept["modules"][0]["start_open"] is True
+
+
 def test_the_bus_passes_from_cabinet_to_cabinet() -> None:
     data, bus, _master, _supply, _fud, fsb = _rail()
     assert run_checks(data, {}, set())["buses"][bus]["links"] == []  # one cabinet
@@ -865,6 +883,31 @@ def test_two_bus_couplers_name_each_other() -> None:
     assert saved["peer"] == "c" and b["peer"] is None
     remove_module(data, "c")
     assert saved["peer"] is None
+
+
+def test_a_bus_cable_names_the_row_it_leads_to() -> None:
+    """Version 7: without couplers the row says where its bus cable ends."""
+    data, _bus, _fsb, _couplers = _two_cabinets()
+    data["cabinets"][1]["rows"].append({"id": "r4", "name": "R4", "te": 12})
+    data["cabinets"][0]["rows"][1]["next"] = {"kind": "cable", "length_m": 9, "to": "r4"}
+    kept = normalize(data)
+    assert kept["cabinets"][0]["rows"][1]["next"] == {"kind": "cable", "length_m": 9.0, "to": "r4"}
+    (link,) = cabinet_links(kept, kept["modules"])
+    assert (link["from_row"], link["to_row"], link["kind"]) == ("r2", "r4", "cable")
+    # a row that is gone, and a BBV14, which only goes to the row below, name none
+    data["cabinets"][0]["rows"][1]["next"]["to"] = "gone"
+    assert "to" not in normalize(data)["cabinets"][0]["rows"][1]["next"]
+    data["cabinets"][0]["rows"][1]["next"] = {"kind": "bbv14", "to": "r4"}
+    assert "to" not in normalize(data)["cabinets"][0]["rows"][1]["next"]
+
+
+async def test_a_store_of_version_6_keeps_its_cables(hass: HomeAssistant) -> None:
+    store = _InstallationStore(hass, STORAGE_VERSION, "enocean_eltako.installation_test")
+    row = {"id": "r1", "name": "R1", "next": {"kind": "cable", "length_m": 3}}
+    migrated = await store._async_migrate_func(
+        6, 1, {"cabinets": [{"id": "c1", "name": "UV", "rows": [row]}]}
+    )
+    assert migrated["cabinets"][0]["rows"][0]["next"] == {"kind": "cable", "length_m": 3.0}
 
 
 def test_version_1_rows_that_continue_with_a_coupler_become_a_coupling() -> None:
@@ -1452,7 +1495,7 @@ async def test_a_missing_bridge_is_stored_and_a_store_of_version_4_has_none(
     old = {"modules": [{"id": "a", "separator_after": True}, {"id": "b"}]}
     store = _InstallationStore(hass, STORAGE_VERSION, "enocean_eltako.installation_test")
     migrated = await store._async_migrate_func(4, 1, old)
-    assert STORAGE_VERSION == 5
+    assert STORAGE_VERSION == 7
     assert [m["open_after"] for m in migrated["modules"]] == [False, False]
     assert migrated["modules"][0]["separator_after"] is True
     kept = normalize(

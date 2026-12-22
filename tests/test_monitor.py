@@ -1053,3 +1053,77 @@ async def test_sender_pool_commands_reject_an_unknown_pool(
         )
         reply = await client.receive_json()
         assert reply["error"]["code"] == "not_found", type_
+
+
+async def test_device_of_another_gateway_is_not_unknown(
+    hass: HomeAssistant, hass_ws_client
+) -> None:
+    """A device set up on one gateway is not offered as unknown (or parked) on another one."""
+    from homeassistant.config_entries import ConfigSubentryData
+
+    from custom_components.enocean_eltako.discovery import pending, stored_unknown
+    from custom_components.enocean_eltako.protocol.dispatcher import ReceivedTelegram
+    from custom_components.enocean_eltako.protocol.ids import format_id
+
+    server = await FakeGateway(Protocol.ESP2).start()
+    other_server = await FakeGateway(Protocol.ESP2).start()
+
+    def gateway_entry(title, base_id, port, **kwargs):
+        return MockConfigEntry(
+            domain=DOMAIN,
+            title=title,
+            unique_id=base_id,
+            data={
+                "model": "fam_usb",
+                "device": {"type": "tcp", "host": "127.0.0.1", "port": port},
+                "base_id": base_id,
+            },
+            options={"message_delay": 0},
+            **kwargs,
+        )
+
+    owner = gateway_entry(
+        "Keller",
+        "FF-B7-44-80",
+        server.port,
+        subentries_data=[
+            ConfigSubentryData(
+                data={"schema": 4, "model": "weather", "device_id": "FF-C2-4A-81"},
+                subentry_type="device",
+                title="Hauseingang",
+                unique_id="FF-C2-4A-81",
+            ),
+        ],
+    )
+    second = gateway_entry("FAM14", "FF-C2-4A-80", other_server.port)
+    for entry in (owner, second):
+        entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(owner.entry_id)
+    await hass.async_block_till_done()
+    await server.connected.wait()
+    await other_server.connected.wait()
+
+    hub = second.runtime_data.hub
+    notes = hub.notes[second.entry_id]
+    for sender in ("FF-C2-4A-81", "FF-C2-4A-82"):  # heard before the device was set up
+        notes.remember_heard(sender, "A5", -60, 1000.0)
+    hub.discovered[0xFFC24A81] = ReceivedTelegram(
+        RadioTelegram(0xF6, b"\x70", 0xFFC24A81, 0x30), second.entry_id, 1000.0, 0xFFC24A81
+    )
+
+    assert [r["id"] for r in stored_unknown(second)] == ["FF-C2-4A-82"]
+    assert [format_id(t.sender) for t in pending(second)] == []
+
+    client = await hass_ws_client(hass)
+    for msg_id, command in (
+        (1, {"type": "enocean_eltako/park_senders", "senders": ["FF-C2-4A-81"], "kind": "unused"}),
+        (2, {"type": "enocean_eltako/hide_sender", "sender": "FF-C2-4A-81"}),
+    ):
+        await client.send_json({"id": msg_id, "entry_id": second.entry_id, **command})
+        reply = await client.receive_json()
+        assert not reply["success"] and reply["error"]["code"] == "known_device"
+
+    for entry in (owner, second):
+        await hass.config_entries.async_unload(entry.entry_id)
+    await server.stop()
+    await other_server.stop()

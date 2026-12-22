@@ -110,7 +110,7 @@ def _heard(entry: Any, notes: Notes) -> list[dict[str, Any]]:
             "last": t.timestamp,
         }
     hub = entry.runtime_data.hub
-    configured = {s.unique_id.split("_")[0] for s in entry.subentries.values() if s.unique_id}
+    configured = hub.configured()
     hidden = {format_id(s) for s in hub.hidden.get(entry.entry_id, ())}
     for sender, values in notes.heard.items():
         if sender in rows or sender in configured or sender in hidden:

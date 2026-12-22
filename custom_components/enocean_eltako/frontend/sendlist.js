@@ -44,7 +44,9 @@ export const SENDLIST_STYLE = `
   .installation .sl-dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px 14px; margin: 0; align-items: center; }
   .installation .sl-dl dt { color: var(--muted); font-size: calc(13px * var(--fs)); }
   .installation .sl-dl dd { margin: 0; min-width: 0; }
-  .installation .sl-dl input { font: inherit; width: 100%; max-width: 360px; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
+  .installation .sl-note { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .installation .sl-dl textarea { resize: vertical; }
+  .installation .sl-dl input, .installation .sl-dl textarea { font: inherit; width: 100%; max-width: 360px; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
   .installation .sl-dialog h3 { margin: 0; font-size: calc(15px * var(--fs)); font-weight: 500; }
   .installation .sl-dialog .itable th:first-child, .installation .sl-dialog .itable td:first-child { width: 45%; padding-left: 12px; }
   .installation .sl-dialog .itable td a { cursor: pointer; color: var(--accent); }
@@ -135,6 +137,8 @@ export const sendlistView = {
       r.name = mine ? "Home Assistant" : r.device?.d.name || manual?.name || names[r.id]?.name || r.entered || "";
       r.room = r.device ? r.device.d.area || r.device.d.location || "" : manual?.location || "";
       r.model = r.device?.d.model || manual?.model || "";
+      // the note: the device's own one, else the free text of the entry by hand
+      r.note = (r.device ? r.device.d.note : manual?.function) || "";
       const signal = r.device?.d.signal;
       r.heard = signal?.last ? { last: signal.last, dbm: signal.rssi } : heard.get(plain(r.id)) ?? null;
     }
@@ -179,7 +183,7 @@ export const sendlistView = {
   },
 
   _slFind(r) {
-    return [r.id, plain(r.id), r.name, r.room, r.model, r.own?.device, ...r.uses.flatMap((u) => [u.name, u.role, u.detail])].filter(Boolean).join(" ").toLowerCase();
+    return [r.id, plain(r.id), r.name, r.room, r.note, r.model, r.own?.device, ...r.uses.flatMap((u) => [u.name, u.role, u.detail])].filter(Boolean).join(" ").toLowerCase();
   },
 
   _slWhat(r) {
@@ -201,9 +205,10 @@ export const sendlistView = {
     const name = r.kind === "ha"
       ? `${esc(r.name)}<span class="sl-sub">${esc(r.own.device)}</span>`
       : r.name ? `${esc(r.name)}${r.room ? `<span class="sl-sub">${esc(r.room)}</span>` : ""}` : `<span class="sl-unnamed">${esc(S.noName)}</span>`;
+    const note = r.note ? `<span class="sl-sub sl-note" title="${esc(r.note)}">${esc(r.note)}</span>` : "";
     const uses = r.uses.length ? r.uses.map((u) => `<span class="tag" title="${esc([u.detail, u.role].filter(Boolean).join(" · "))}">${esc(u.name)}</span>`).join("") : `<span class="isub">${esc(S.nothing)}</span>`;
     const label = `${r.id || r.name}${r.name && r.id ? ` · ${r.name}` : ""}`;
-    return `<div class="sl-row${r.kind !== "ha" && !r.name ? " attn" : ""}" role="button" tabindex="0" data-sl-row="${esc(r.key)}" aria-label="${esc(S.details(label))}"><span class="sl-id mono${r.kind === "ha" ? " ha" : ""}">${esc(r.id || "–")}</span><span>${name}</span><span>${this._slWhat(r)}</span><span class="sl-uses">${uses}</span>${this._slSources(r)}<span class="sl-chev" aria-hidden="true">›</span></div>`;
+    return `<div class="sl-row${r.kind !== "ha" && !r.name ? " attn" : ""}" role="button" tabindex="0" data-sl-row="${esc(r.key)}" aria-label="${esc(S.details(label))}"><span class="sl-id mono${r.kind === "ha" ? " ha" : ""}">${esc(r.id || "–")}</span><span>${name}${note}</span><span>${this._slWhat(r)}</span><span class="sl-uses">${uses}</span>${this._slSources(r)}<span class="sl-chev" aria-hidden="true">›</span></div>`;
   },
 
   _slDialog(rows) {
@@ -213,7 +218,9 @@ export const sendlistView = {
     const t = this._t;
     const S = t.inst.sl;
     const editable = r.kind !== "ha" && !r.device && r.id && r.gw;
-    const draft = state.slDraft ?? { name: r.name, room: r.room };
+    const draft = state.slDraft ?? { name: r.name, room: r.room, note: r.note };
+    // a device keeps its note itself; a sender without one in an entry by hand
+    const noted = editable || (r.kind !== "ha" && !!r.device);
     const rooms = [...new Set(this._slModel().map((x) => x.room).concat((state.doc.gateways ?? []).flatMap((g) => g.devices.map((d) => d.area))).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const field = (name, value, extra = "") => `<input data-sl-field="${name}" value="${esc(value)}" maxlength="80" autocomplete="off" ${extra}>`;
     const heard = r.heard ? S.heard(t.ago(Math.max(0, Math.round(this._now() / 1000 - r.heard.last))), r.heard.dbm) : S.notHeard;
@@ -222,19 +229,22 @@ export const sendlistView = {
       : editable
         ? `<dt><label for="sl-name">${esc(S.name)}</label></dt><dd>${field("name", draft.name, `id="sl-name" placeholder="${esc(S.namePh)}"`)}</dd><dt><label for="sl-room">${esc(S.room)}</label></dt><dd>${field("room", draft.room, 'id="sl-room" list="sl-rooms"')}<datalist id="sl-rooms">${rooms.map((x) => `<option value="${esc(x)}">`).join("")}</datalist></dd>`
         : `<dt>${esc(S.name)}</dt><dd>${r.name ? esc(r.name) : `<span class="sl-unnamed">${esc(S.noName)}</span>`}${r.device ? `<span class="sl-sub">${esc(S.inHa)}</span>` : ""}</dd>${r.room ? `<dt>${esc(S.room)}</dt><dd>${esc(r.room)}</dd>` : ""}`;
+    const note = noted
+      ? `<dt><label for="sl-note">${esc(S.note)}</label></dt><dd><textarea data-sl-field="note" id="sl-note" rows="2" maxlength="${r.device ? 500 : 200}" placeholder="${esc(S.notePh)}">${esc(draft.note ?? "")}</textarea></dd>`
+      : "";
     const what = `<dt>${esc(S.cols.kind)}</dt><dd>${this._slWhat(r)}</dd><dt>${esc(S.lastHeard)}</dt><dd>${esc(heard)}</dd><dt>${esc(S.cols.src)}</dt><dd>${this._slSources(r)}</dd>`;
     const uses = r.uses.length
       ? `<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(S.channel)}</th><th>${esc(S.function)}</th><th>${esc(S.cols.src)}</th></tr></thead><tbody>${r.uses.map((u) => `<tr><td>${u.key ? `<a data-in-goto="${esc(u.key)}" tabindex="0">${esc(u.name)}</a>` : `<b>${esc(u.name)}</b>`}${u.detail ? `<div class="isub">${esc(u.detail)}</div>` : ""}</td><td>${esc(u.role || "–")}</td><td><span class="tag">${esc(u.read ? S.src.read : S.src[r.kind === "ha" ? "ha" : "noted"])}</span></td></tr>`).join("")}</tbody></table></div>`
       : `<p class="isub" style="margin:0">${esc(S.nothing)}</p>`;
     const acts = [
-      editable ? `<button class="chip primary" data-sl-save>${esc(S.save)}</button>` : "",
+      noted ? `<button class="chip primary" data-sl-save>${esc(S.save)}</button>` : "",
       r.device ? `<button class="chip" data-in-goto="${esc(r.device.d.key)}">${esc(S.openDevice)}</button>` : "",
       editable ? `<button class="chip" data-in-walldoc="${esc(r.id)}" data-in-gw="${esc(r.manual?.gw ?? r.gw)}" title="${esc(r.manual ? "" : this._t.inst.links.documentHint)}">${esc(r.manual ? S.showEntry : this._t.inst.links.document)}</button>` : "",
       r.id ? `<button class="chip" data-sl-telegrams="${esc(r.id)}">${esc(S.telegrams)}</button>` : "",
       r.id ? `<button class="chip" data-copy-id="${esc(r.id)}">${esc(t.copyId)}</button>` : "",
     ].join("");
     const title = `<span class="sl-id mono${r.kind === "ha" ? " ha" : ""}">${esc(r.id || r.name)}</span>${r.kind !== "ha" && r.name && r.id ? ` <span>${esc(r.name)}</span>` : ""}`;
-    return `<div class="bv-scrim" data-sl-close></div><aside class="bv-drawer sl-dialog" role="dialog" aria-modal="true" aria-label="${esc(S.details(r.id || r.name))}"><div class="bv-dhead"><div class="bar"><h2 class="grow">${title}</h2><button class="bv-ibtn" data-sl-close title="${esc(S.close)}" aria-label="${esc(S.close)}">✕</button></div></div><div class="bv-dbody"><dl class="sl-dl">${about}${what}</dl>${editable ? `<p class="isub" style="margin:0">${esc(S.nameHint)}</p>` : ""}<h3>${esc(S.switchesN(r.uses.length))}</h3>${uses}<div class="sl-acts">${acts}</div></div></aside>`;
+    return `<div class="bv-scrim" data-sl-close></div><aside class="bv-drawer sl-dialog" role="dialog" aria-modal="true" aria-label="${esc(S.details(r.id || r.name))}"><div class="bv-dhead"><div class="bar"><h2 class="grow">${title}</h2><button class="bv-ibtn" data-sl-close title="${esc(S.close)}" aria-label="${esc(S.close)}">✕</button></div></div><div class="bv-dbody"><dl class="sl-dl">${about}${note}${what}</dl>${editable ? `<p class="isub" style="margin:0">${esc(S.nameHint)}</p>` : ""}<h3>${esc(S.switchesN(r.uses.length))}</h3>${uses}<div class="sl-acts">${acts}</div></div></aside>`;
   },
 
   _slOpen(key) {
@@ -260,17 +270,31 @@ export const sendlistView = {
     const value = (name) => (box?.querySelector(`[data-sl-field="${name}"]`)?.value ?? "").trim();
     const name = value("name");
     const room = value("room");
+    const note = value("note");
     const all = state.doc.gateways ?? [];
+    if (r.device) {
+      if (note !== r.note) {
+        try {
+          await this._hass.callWS({ type: "enocean_eltako/set_note", entry_id: r.device.gw, device: r.device.d.key, text: note });
+        } catch (err) {
+          this._notice(this._t.doc.noteFailed);
+          return;
+        }
+      }
+      this._slClose();
+      await this._loadInstallation();
+      return;
+    }
     let gw = r.manual ? all.find((g) => g.entry_id === r.manual.gw) : null;
     let entry = gw?.manual.find((m) => m.id === r.manual.id);
     if (!entry) {
-      if (!name && !room) return this._slClose();
+      if (!name && !room && !note) return this._slClose();
       gw = all.find((g) => g.entry_id === r.gw) ?? all[0];
       if (!gw) return;
       entry = { id: Math.random().toString(36).slice(2, 10), name: "", address: r.id, function: "", bus_address: "", feedback_id: "", bus_power: "", kind: "taster", location: "", power: "", circuit: "", fuse: "", installed: "", model: "" };
       gw.manual = [...gw.manual, entry];
     }
-    Object.assign(entry, { name, location: room });
+    Object.assign(entry, { name, location: room, function: note });
     if (!(await this._instSaveManual(gw))) return;
     this._slClose();
     // the names of read senders come from the server: read the documentation again
@@ -314,7 +338,7 @@ export const sendlistView = {
     // typing in the dialog keeps what was typed when the tab draws again
     if (!e.target.matches?.("[data-sl-field]")) return false;
     const box = e.target.closest(".sl-dialog");
-    this._in.slDraft = { name: box.querySelector('[data-sl-field="name"]')?.value ?? "", room: box.querySelector('[data-sl-field="room"]')?.value ?? "" };
+    this._in.slDraft = Object.fromEntries([...box.querySelectorAll("[data-sl-field]")].map((input) => [input.dataset.slField, input.value]));
     return true;
   },
 

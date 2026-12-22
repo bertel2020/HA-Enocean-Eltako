@@ -246,6 +246,8 @@ def _clean_module(raw: Any) -> dict[str, Any] | None:
         "spacer_before": bool(raw.get("spacer_before")),
         "separator_after": bool(raw.get("separator_after")),
         "terminator": bool(raw.get("terminator")),
+        # the FAM14: no resistor at the start of the bus
+        "start_open": bool(raw.get("start_open")),
         # no bridge to the next module; a separator bridge (TB14) is one
         "open_after": bool(raw.get("open_after")) and not raw.get("separator_after"),
         "first_address": first,
@@ -292,14 +294,18 @@ def _clean_row(raw: Any) -> dict[str, Any] | None:
         length = round(float(length), 2) if length not in (None, "") else None
     except (TypeError, ValueError):
         length = None
+    step: dict[str, Any] = {
+        "kind": nxt.get("kind") if nxt.get("kind") in NEXT_KINDS else "",
+        "length_m": length if length is None or 0 <= length <= 1000 else None,
+    }
+    # only a bus cable can lead anywhere else than to the row below
+    if step["kind"] == "cable" and (to := _text(nxt.get("to"), 32)):
+        step["to"] = to
     return {
         "id": _text(raw["id"], 32),
         "name": _text(raw.get("name"), 60),
         "te": min(max(te, 1), MAX_ROW_TE),
-        "next": {
-            "kind": nxt.get("kind") if nxt.get("kind") in NEXT_KINDS else "",
-            "length_m": length if length is None or 0 <= length <= 1000 else None,
-        },
+        "next": step,
     }
 
 
@@ -344,6 +350,9 @@ def normalize(raw: Any) -> dict[str, Any]:
     modules = [m for m in map(_clean_module, raw.get("modules") or []) if m][:MAX_MODULES]
     bus_ids = {b["id"] for b in buses}
     row_ids = {r["id"] for c in cabinets for r in c["rows"]}
+    for row in (r for c in cabinets for r in c["rows"]):
+        if row["next"].get("to") not in (None, *row_ids):
+            del row["next"]["to"]
     for module in modules:
         if module["bus"] not in bus_ids:
             module["bus"] = buses[0]["id"] if buses else ""
@@ -871,6 +880,7 @@ _USER_FIELDS = (
     "revision",
     "te",
     "terminator",
+    "start_open",
     "open_after",
     "supply_watts",
     "legacy_range",

@@ -506,9 +506,15 @@ sit behind buttons):
   Editing opens in a dialog: **Edit cabinet** at its heading (name, note, order, which is also the
   bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues** or the cable between two cabinets.
   The bus connectors lie on the upper terminals: plug-in bridges, the separator bridge TB14 (**+12V**)
-  and the terminating resistor (**Ω**), one of which always sits on the left of the FAM14. Double-click (double tap, Enter) a bridge to choose bridge,
-  TB14 or no connection, or the end of a row to choose terminating resistor, BBV14 45 or 100 cm, bus
-  cable or nothing.
+  and the terminating resistor (**Ω**), one of which sits on the left of the FAM14, at the start of the bus. Double-click (double tap, Enter)
+  a bridge to choose bridge, TB14 or no connection, the end of a row to choose terminating resistor,
+  BBV14 45 or 100 cm, bus cable or nothing, or the start of the bus to set or remove its resistor; the
+  choices open in a dialog.
+  Where the bus goes on to the next row, the cable there is drawn. One click on its name opens the
+  **bus connection**: type (BBV14 45 cm or 100 cm, bus cable, none), from and to (cabinet, row,
+  device) and the length. The same dialog opens from the row end and from the dialog of the last
+  device of a row. Two FBA14 at the ends of a bus cable are coupled there; the cable leaves them
+  downwards.
   The dialog of a device asks for the **kind** first, then a type of that kind, then the name; width,
   addresses, channels and power follow from them. Devices not on the bus (circuit breaker, RCD,
   contactor …) have a list of types with their usual width. A new device has no place until you
@@ -556,7 +562,9 @@ name and room, the kind, what the sender switches and where that is known from: 
 of Home Assistant), **noted** (in the documentation) or **FAM14** (read from the actuator's memory, see
 **Read the bus**). Tiles filter by kind and **without a name**; the list is grouped by room or kind and
 searched by name, room, ID or actuator. A click on a row opens it as a dialog with the channels it
-switches and their function; a sender Home Assistant does not hold gets its name and room there. They
+switches and their function; a sender Home Assistant does not hold gets its name and room there.
+Every sender except Home Assistant's own takes a **note** there, e.g. where it is mounted (for a device
+in Home Assistant it is the device's note). They
 are kept as the entry of this ID under **Device list → Radio** (as made with **Document a device**);
 **Telegrams of this sender** filters the telegram list to it.
 

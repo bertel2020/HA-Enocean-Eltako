@@ -537,7 +537,7 @@ async def ws_discover(
     if entry is None or getattr(entry, "runtime_data", None) is None:
         connection.send_result(msg["id"], {"reason": "gateway_not_loaded"})
         return
-    if any(s.unique_id == format_id(sender) for s in entry.subentries.values()):
+    if format_id(sender) in hub.configured():
         connection.send_result(msg["id"], {"reason": "already_configured"})
         return
     data = last.telegram.data
@@ -1167,7 +1167,7 @@ async def ws_hide_sender(
         connection.send_error(msg["id"], "invalid_id", "invalid sender ID")
         return
     runtime = entry.runtime_data
-    if any(device.owns(sender) for device in runtime.devices.values()):
+    if format_id(sender) in runtime.hub.configured():
         connection.send_error(msg["id"], "known_device", "this sender is a set-up device")
         return
     hidden = runtime.hub.hidden.get(entry.entry_id, set())
@@ -1204,9 +1204,7 @@ async def ws_park_senders(
         connection.send_error(msg["id"], "invalid_id", "invalid sender ID")
         return
     runtime = entry.runtime_data
-    if msg["kind"] is not None and any(
-        device.owns(sender) for device in runtime.devices.values() for sender in senders
-    ):
+    if msg["kind"] is not None and runtime.hub.configured() & {format_id(s) for s in senders}:
         connection.send_error(msg["id"], "known_device", "a sender is a set-up device")
         return
     await async_park(hass, entry, senders, msg["kind"])
