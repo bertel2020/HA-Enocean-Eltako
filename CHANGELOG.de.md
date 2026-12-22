@@ -150,6 +150,9 @@
 
 ### Behoben
 
+- **FSB14 V5.2**: Einstellungen des Rollladenaktors wurden als eingelernte Sender gelesen
+  (00-00-17-3B und weitere); lies den Bus neu und dokumentiere die Sender erneut, falls du das
+  schon getan hattest
 - **Sender-IDs bei Bus-Gateways**
   - FAM14 und FGW14-USB bieten keine Funk-Sender-IDs mehr an: Basis-ID + Adresse ist die ID eines
     Busgeräts. Bereits übernommene Sender bleiben erhalten

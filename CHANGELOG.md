@@ -137,6 +137,8 @@
 
 ### Fixed
 
+- **FSB14 V5.2**: settings of the shutter actuator were read as taught-in senders (00-00-17-3B
+  and others); read the bus again, and document the senders again if you had done so
 - **Sender IDs on bus gateways**
   - FAM14 and FGW14-USB no longer offer radio sender IDs: base ID + address is the ID of a bus
     device. Senders taken over before stay

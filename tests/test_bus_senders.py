@@ -14,10 +14,13 @@ from custom_components.enocean_eltako.diagnostics import async_get_config_entry_
 from custom_components.enocean_eltako.installation import async_get_installation
 from custom_components.enocean_eltako.installation_data import normalize
 from custom_components.enocean_eltako.protocol import esp2
+from custom_components.enocean_eltako.protocol.bus.fam import read_bus
+from custom_components.enocean_eltako.protocol.ids import format_id
 from custom_components.enocean_eltako.protocol.models import Protocol
 from custom_components.enocean_eltako.protocol.send_queue import SendResult
 from custom_components.enocean_eltako.protocol.telegram import RadioTelegram, Rorg
 
+from .fake_bus import FakeBus
 from .fake_gateway import FakeGateway
 from .test_devices import _choose_model, _entity, _settle, _subentry
 
@@ -327,8 +330,6 @@ async def test_the_fam14_is_read_while_the_bus_group_holds_its_sends(
 ) -> None:
     from custom_components.enocean_eltako.protocol.bus import fam
 
-    from .fake_bus import FakeBus
-
     e_fgw, e_fam = bus
     simulated = FakeBus()
     group = e_fam.runtime_data.bus.group
@@ -379,8 +380,6 @@ async def test_a_read_cut_off_by_an_unload_unlocks_the_bus(
     from custom_components.enocean_eltako.hub import async_get_hub
     from custom_components.enocean_eltako.protocol.bus import fam
 
-    from .fake_bus import FakeBus
-
     _, e_fam = bus
     simulated = FakeBus()
     reading = asyncio.Event()
@@ -414,8 +413,6 @@ async def test_a_bus_left_locked_is_unlocked_and_errors_reach_the_panel(
 ) -> None:
     from custom_components.enocean_eltako import _async_unlock_bus
     from custom_components.enocean_eltako.hub import async_get_hub
-
-    from .fake_bus import FakeBus
 
     _, e_fam = bus
     simulated = FakeBus()
@@ -471,8 +468,6 @@ async def test_what_was_read_is_matched_kept_and_documented(
         Installation,
         async_get_installation,
     )
-
-    from .fake_bus import FakeBus
 
     e_fgw, e_fam = bus
     radio = await FakeGateway(Protocol.ESP2).start()
@@ -839,3 +834,27 @@ async def test_only_a_device_that_loses_its_feedback_is_marked_missing(
         assert set(marks().values()) == {None}
     assert await hass.config_entries.async_unload(funk.entry_id)
     await radio.stop()
+
+
+async def test_an_fsb14_v5_keeps_its_id_table_eight_rows_later() -> None:
+    """Memory of an FSB14 V5.2 (135 rows), compared with what PCT14 shows as its ID table: the
+    rows from 8 on are settings (times like 23:59), the table starts at row 16."""
+    simulated = FakeBus()
+    simulated.devices = {19: (2, 135, 0x08, bytes((0x04, 0x06, 0x52, 0x00)))}
+    rows = {
+        8: "0000173B0000173B",
+        9: "0000173B00000000",
+        11: "0000010000000000",
+        12: "0007000000000000",
+        17: "FFB744EE06500200",  # PCT14 entry 2
+        22: "0181A01706020100",  # entry 7
+        29: "FFB744DF001F0200",  # entry 14
+    }
+    for row, value in rows.items():
+        simulated.memory[19, row] = bytes.fromhex(value)
+    inventory = await read_bus(simulated.request, with_senders=True)
+    assert [format_id(s.id) for s in inventory.senders[19]] == [
+        "FF-B7-44-EE",
+        "01-81-A0-17",
+        "FF-B7-44-DF",
+    ]

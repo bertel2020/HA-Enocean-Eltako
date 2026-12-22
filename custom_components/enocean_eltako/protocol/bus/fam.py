@@ -127,6 +127,9 @@ _SENDER_ROWS: dict[int, int] = {
     0x17: 8,  # FSR14SSR
 }
 _LAST_SENDER_ROWS: dict[int, int] = {0x0E: 54}  # FMZ14: something else follows
+# (type code, memory rows) of a newer hardware version that keeps more settings before the
+# senders: the FSB14 V5.2 (135 rows, ID table entry n is row n + 15), compared with PCT14.
+_SENDER_ROWS_BY_SIZE: dict[tuple[int, int], int] = {(0x06, 135): 16}
 
 # The FAM14's feedback list starts here: one bus address per byte, up to the first zero; only the
 # confirmations of these addresses go out by radio. Compared with PCT14 on one FAM14.
@@ -476,7 +479,11 @@ async def read_bus(
             return found_all
         if on_devices is not None:
             on_devices(found_all)  # kept also when reading the senders is stopped or fails
-        readable = [(d, _SENDER_ROWS[d.model[1]]) for d in devices if d.reads_senders]
+        readable = [
+            (d, _SENDER_ROWS_BY_SIZE.get((d.model[1], d.memory_rows), _SENDER_ROWS[d.model[1]]))
+            for d in devices
+            if d.reads_senders
+        ]
         senders: dict[int, tuple[Sender, ...]] = {}
         incomplete: set[int] = set()
         memory: dict[int, dict[int, bytes]] = {}
