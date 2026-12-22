@@ -100,17 +100,18 @@ const STYLE = `
   .header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 0 24px; border-bottom: 1px solid var(--line);
     /* logo and tabs line up with the content (max 1200 px, centred), not with the window's edges */
-    padding: 0 max(24px, calc((100% - 1200px) / 2 + 24px)); }
+    padding: 0 max(12px, calc((100% - 1200px) / 2 + 12px)); }
   /* the blur sits on a pseudo-element: backdrop-filter on the header itself would make it the containing block of the fixed bottom bar on a phone */
   .header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 60px; }
+  /* one line with Home Assistant's own top bar beside it, its bottom border included */
+  .brand { display: flex; align-items: center; gap: 12px; min-height: calc(var(--header-height, 56px) - 1px); }
   .brand ha-menu-button { margin-left: -12px; color: var(--text); }
   .brand b { display: block; font-size: calc(18px * var(--fs)); font-weight: 500; line-height: 1.2; }
   .brand small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .header .logo { width: 36px; height: 36px; border-radius: 10px; flex: none; }
   /* the view tabs: text with an accent line under the chosen one, as in the Fritzbox Network panel */
   #view { display: flex; gap: 4px; align-self: stretch; }
-  #view button { display: inline-flex; align-items: center; min-height: 56px; padding: 0 14px; font-size: calc(14px * var(--fs)); font-weight: 500; white-space: nowrap;
+  #view button { display: inline-flex; align-items: center; min-height: calc(var(--header-height, 56px) - 1px); padding: 0 14px; font-size: calc(14px * var(--fs)); font-weight: 500; white-space: nowrap;
     color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s; }
   #view button:hover { color: var(--text); }
   #view button[aria-selected="true"] { color: var(--accent-hover); border-bottom-color: var(--accent); }
@@ -120,7 +121,7 @@ const STYLE = `
   /* palette and integration link as in the Fritzbox Network panel: round 24px icon buttons */
   .header-end .icon-btn svg { width: 24px; height: 24px; }
   .integration-link svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  main { max-width: 1200px; margin: 0 auto; padding: 24px 24px 64px; display: grid;
+  main { max-width: 1200px; margin: 0 auto; padding: 12px 12px 24px; display: grid;
     grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
   main > section { min-width: 0; }
   h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 500; }
@@ -700,8 +701,8 @@ const STYLE = `
   .empty.small .ico svg { width: 24px; height: 24px; }
 
   @media (max-width: 760px) {
-    main { padding: 16px 16px 32px; }
-    .header { padding: 0 16px; }
+    main { padding: 8px 8px 24px; }
+    .header { padding: 0 8px; }
     /* the link moves up to the logo's line, the tabs keep their own */
     .header-end { display: contents; }
     .brand { order: -2; }

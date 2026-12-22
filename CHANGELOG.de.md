@@ -17,10 +17,14 @@
   - Wird eine Verbindung auf eine Reihe verschoben, die schon eine hat, warnt der Dialog, dass sie
     ersetzt wird
   - Die Leitung geht an den FBA14 unten ab; an der freien Seite sitzt ein halber Blindverbinder
+  - Die Leitung zwischen zwei Schränken läuft am linken Rand und kreuzt keine Überschriften,
+    Knöpfe oder Geräte mehr
 - **Hinweise zum Netzteil**
   - Ein Dimmer FUD14 links vom Netzteil ohne ½ TE Luft wird jetzt bei jeder Last gemeldet
   - Der Hinweis „wenig Reserve“ nennt Eltakos Grenze: weitere FSNT14, sobald der Bus mehr als 8 W
     braucht
+- **Knapperer Rahmen des Panels**
+  - Weniger Abstand um den Inhalt, und die obere Leiste ist so hoch wie die von Home Assistant
 - **Notiz je Sender**
   - Im Dialog unter **Taster & Sender** lässt sich eine Notiz eintragen, etwa der Einbauort; sie
     steht in der Liste unter dem Namen und wird von der Suche gefunden

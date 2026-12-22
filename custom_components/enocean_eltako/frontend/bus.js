@@ -549,10 +549,11 @@ ${SENDERS_STYLE}  .installation details.bv-listen > summary { cursor: pointer; p
   .installation .bv-folded { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border: 1px dashed var(--input-line); border-radius: var(--radius); padding: 10px 14px; }
   .installation .bv-folded b { font-weight: 500; }
   .installation .bv-folded .chip { margin-left: auto; }
-  /* the cable from one cabinet to the next: it bridges the gap of the list, its label changes it */
-  .installation .bv-run { position: relative; display: flex; margin: -10px 0; padding: 18px 0 18px 46px; }
-  .installation .bv-run::before { content: ""; position: absolute; left: 30px; top: 0; bottom: 0; border-left: 3px solid var(--accent); }
-  .installation .bv-run::after { content: ""; position: absolute; left: 31px; top: 50%; width: 16px; margin-top: -1.5px; border-top: 3px solid var(--accent); }
+  /* the cable from one cabinet to the next: it bridges the gap of the list, its label changes it. It runs
+     in the cards' left padding, so it crosses no heading, button or device */
+  .installation .bv-run { position: relative; display: flex; margin: -10px 0; padding: 18px 0 18px 24px; }
+  .installation .bv-run::before { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; border-left: 3px solid var(--accent); }
+  .installation .bv-run::after { content: ""; position: absolute; left: 4px; top: 50%; width: 20px; margin-top: -1.5px; border-top: 3px solid var(--accent); }
   .installation .bv-run.open::before, .installation .bv-run.open::after { border-color: var(--warn); border-style: dashed; }
   .installation button.bv-runchip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 32px; padding: 4px 14px; border-radius: 16px; border: 1px solid var(--accent); background: var(--surface); color: var(--text); font: inherit; font-size: calc(13px * var(--fs)); text-align: left; cursor: pointer; }
   .installation button.bv-runchip:hover { background: var(--accent-soft); }
@@ -2389,7 +2390,7 @@ export const busView = {
       const stem = view.querySelector(`[data-bv-covers="${CSS.escape(m.id)}"], [data-bv-covers="${CSS.escape(m.peer)}"]`);
       // with one of its cabinets hidden, the passage alone says where the cable leads
       if (stem && !(a.tile && b.tile)) return "";
-      const side = stem ? stem.getBoundingClientRect().left - box.left + 31.5 : a.left + Math.max(3, 8 - index * 3); // else the margin left of the rails
+      const side = stem ? stem.getBoundingClientRect().left - box.left + 4.5 : a.left + Math.max(3, 8 - index * 3); // else the margin left of the rails
       // FBA14 are wired from below: down out of one, along the side, and up into the other
       let path;
       if (a.tile && b.tile && a.above === b.above) path = `M${a.x} ${a.bottom} V${a.below} H${b.x} V${b.bottom}`;
