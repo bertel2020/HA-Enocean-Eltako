@@ -24,7 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .bus_devices import ADDRESSES, BUS_TYPES, is_bus_model
+from .bus_devices import ADDRESSES, BUS_TYPES, bus_type, is_bus_model
 from .const import CONF_BASE_ID, CONF_BUS_GROUP, CONF_MODEL, DOMAIN
 from .installation_checks import cabinet_links, run_checks
 from .installation_data import (
@@ -70,6 +70,7 @@ STORAGE_VERSION = 7
 STORAGE_KEY = f"{DOMAIN}.installation"
 # the last reading through a FAM14 per bus: what was read, not what the user documents
 FAM14_STORAGE_KEY = f"{DOMAIN}.fam14"
+FEEDBACK_HEARD = 7 * 86400  # seconds: heard by radio within this, the confirmation arrives
 DATA_INSTALLATION: HassKey[Installation] = HassKey(f"{DOMAIN}_installation")
 _LOCK: HassKey[asyncio.Lock] = HassKey(f"{DOMAIN}_installation_lock")
 # the catalog of the series 14 as the panel gets it
@@ -111,6 +112,11 @@ def _taught(inventory: Inventory, address: int) -> dict[str, Any]:
         ],
         "senders_complete": address not in inventory.incomplete,
     }
+
+
+def _on_bus(entry: ConfigEntry) -> bool:
+    model = MODELS.get(entry.data.get(CONF_MODEL, ""))
+    return model is not None and model.bus
 
 
 def couple_from_rows(data: dict[str, Any]) -> dict[str, Any]:
@@ -777,6 +783,7 @@ class Installation:
         is taught into its channel."""
         by_id = self._devices_by_id()
         names = self._sender_names(by_id)
+        now = time.time()
         readings = {}
         for bus_id, reading in self.fam14_read.items():
             base = parse_id(reading["base_id"])
@@ -802,6 +809,11 @@ class Installation:
                                 for s in device["senders"]
                             )
                 count = device["channels"]
+                if listed := reading.get("feedback_list"):
+                    for match in matches:
+                        address = device["address"] + match["n"] - 1
+                        if state := self._feedback(base + address, address in listed, device, now):
+                            match["feedback"] = state
                 at = module_at(self.data, bus_id, device["address"], count)
                 extra: dict[str, Any] = {"matches": matches, "module": at["id"] if at else None}
                 if "senders" in device:
@@ -815,6 +827,33 @@ class Installation:
                 devices.append({**device, **extra})
             readings[bus_id] = {**reading, "devices": devices}
         return readings
+
+    def _feedback(
+        self, device_id: int, listed: bool, on_bus: dict[str, Any], now: float
+    ) -> str | None:
+        """How the confirmation of a Home Assistant device gets to it, by the FAM14's feedback
+        list: "listed", "wired" (a bus gateway has the device, the list does not matter),
+        "heard" (not listed, yet it arrived by radio lately) or "missing"; None for a module
+        that has nothing to confirm."""
+        if listed:
+            return "listed"
+        heard = 0.0
+        for entry in self._hass.config_entries.async_loaded_entries(DOMAIN):
+            for device in entry.runtime_data.devices.values():
+                if device.virtual is not None or device.device_id != device_id:
+                    continue
+                if _on_bus(entry):
+                    return "wired"
+                seen = [(g, h.last) for g, h in device.stats.heard.items()]
+                seen.append((device.stats.gateway, device.stats.last_seen or 0.0))
+                for gateway_id, last in seen:
+                    gateway = self._hass.config_entries.async_get_entry(gateway_id or "")
+                    if gateway is not None and not _on_bus(gateway):
+                        heard = max(heard, last)
+        kind = bus_type(on_bus["model"])
+        if kind is None or kind.role not in ("actuator", "meter"):
+            return None
+        return "heard" if now - heard < FEEDBACK_HEARD else "missing"
 
     def document_fam14(self, bus_id: str) -> dict[str, Any] | None:
         """Document everything read on a bus that is not documented yet; None without a
@@ -873,6 +912,10 @@ class Installation:
             "base_id": format_id(inventory.base_id),
             "version": inventory.fam.version if inventory.fam else "",
             "silent": inventory.silent,
+            # None: could not be told; a reading without the key is from before it was read
+            "feedback_list": None
+            if inventory.feedback_list is None
+            else list(inventory.feedback_list),
             "devices": [
                 {
                     "address": d.address,

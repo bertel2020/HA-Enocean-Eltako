@@ -6,6 +6,12 @@
 
 ### Neu
 
+- **Rückmeldeliste des FAM14**
+  - Bei jedem Lesen des Busses wird auch gelesen, für welche Adressen der FAM14 die Bestätigungen per
+    Funk sendet; eine neue Karte unter den Geräten zeigt die Liste und die Adressen, die fehlen
+  - Eine Warnung nennt Geräte aus Home Assistant, die nur per Funk erreichbar sind und darin fehlen;
+    in den FAM14 wird nichts geschrieben
+  - Auch in den Gerätedetails, der Suche und im Ausdruck
 - **Suche und Befehle im Panel**
   - Eine Lupe im Kopf und Strg+K (⌘K) finden Geräte, Seiten und Aktionen von überall im Panel
   - Geräte nach Name, Bereich, Einbauort, Modell, ID, Sender-ID und Busadresse, auch nur

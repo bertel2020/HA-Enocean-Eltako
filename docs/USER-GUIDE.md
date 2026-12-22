@@ -162,9 +162,18 @@ Assistant device are listed below on their own (not in the matrix).
 with the device under **Taught into the actuator** and in the printout. A new reading changes them
 only when you document again; an incomplete list never replaces a complete one.
 
-**Memory of the FAM14.** With the same box, Home Assistant also reads every memory row of the
-FAM14, read only. They are not evaluated yet: until the next restart they are in the diagnostics of
-the gateway (`bus_memory`, address 255), to help find the feedback list.
+**Feedback list of the FAM14.** Every reading, also without the senders, reads for which addresses the
+FAM14 sends the confirmations by radio. Below the devices, **Feedback list of the FAM14** shows it as
+PCT14 does, with the radio ID of each address and what Home Assistant has there; **Not in the list**
+shows the other addresses found on the bus. The device's details, the search and the printout name it
+too. On the bus itself all confirmations arrive; the list only matters for radio.
+
+A warning appears only when an actuator or meter of Home Assistant is missing in the list, is set up
+on a radio gateway only and has not arrived by radio in the last 7 days. Add the address with PCT14
+and read the bus again; Home Assistant writes nothing to the FAM14. The layout of the list was
+compared with PCT14 on one FAM14: if yours is shown as **could not be read**, or differs from PCT14,
+please report it. With the senders, every memory row of the FAM14 is also in the diagnostics of the
+gateway until the next restart (`bus_memory`, address 255).
 
 With the senders the bus stays locked much longer (some minutes on a large bus). Commands held back
 for more than 30 seconds are not sent any more (with a warning in the log); younger ones follow after
@@ -945,7 +954,7 @@ second Home Assistant (a test system, for example).
 
 ## Known limitations
 
-- **Bus memory:** only the base ID, the device list and, when asked, the taught-in senders are read from the FAM14.
+- **Bus memory:** only the base ID, the device list, the feedback list and, when asked, the taught-in senders are read from the FAM14.
   Nothing is written (actuator configuration).
 - **Network gateways serve one connection:** the PioTek MGW-ETH accepts further connections
   but does not answer them; a stuck connection stays until the gateway is restarted. HA then

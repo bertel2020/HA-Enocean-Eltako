@@ -128,6 +128,10 @@ _SENDER_ROWS: dict[int, int] = {
 }
 _LAST_SENDER_ROWS: dict[int, int] = {0x0E: 54}  # FMZ14: something else follows
 
+# The FAM14's feedback list starts here: one bus address per byte, up to the first zero; only the
+# confirmations of these addresses go out by radio. Compared with PCT14 on one FAM14.
+_FEEDBACK_ROW = 32
+
 
 class BusReadError(Exception):
     """The bus could not be read; code: "no_fam" or "no_answer"."""
@@ -190,10 +194,12 @@ class Inventory:
     # by device address: row -> the bytes of every row read that is not empty, also the rows
     # before the first sender row (for diagnostics: the layouts are not confirmed)
     memory: Mapping[int, Mapping[int, bytes]] = field(default_factory=dict)
-    # the FAM14's own rows that are not empty, read with the senders (for diagnostics only:
-    # where it keeps its feedback list is not known)
+    # the FAM14's own rows that are not empty, read with the senders (its feedback list, and for
+    # diagnostics)
     fam_memory: Mapping[int, bytes] = field(default_factory=dict)
     fam_complete: bool = True  # False: rows of the FAM14 were not answered
+    # the addresses whose confirmations the FAM14 sends by radio; None: not known
+    feedback_list: tuple[int, ...] | None = None
 
 
 def _request(org: int, address: int, payload: bytes = bytes(8)) -> bytes:
@@ -307,6 +313,58 @@ async def _discover(request: Request, address: int) -> tuple[Discovery | None, b
     return parse_discovery(answer), True
 
 
+def feedback_list(
+    memory: Mapping[int, bytes], memory_rows: int, *, complete: bool
+) -> tuple[int, ...] | None:
+    """The addresses in a FAM14's feedback list, from its memory rows that are not empty
+    (complete: every row was answered); None when it cannot be told."""
+    listed: list[int] = []
+    for row in range(_FEEDBACK_ROW, memory_rows + 1):
+        if (value := memory.get(row)) is None:
+            if not complete:
+                return None
+            value = bytes(8)
+        for address in value:
+            if not address:
+                return tuple(listed)
+            if address > LAST_ADDRESS:
+                return None
+            if address in listed:
+                return None
+            listed.append(address)
+    return None
+
+
+async def _read_feedback_rows(request: Request, rows: int) -> tuple[dict[int, bytes], bool]:
+    """(the rows of the feedback list that are not empty, up to the one that ends it, whether
+    every row asked for was answered)."""
+    memory: dict[int, bytes] = {}
+    for row in range(_FEEDBACK_ROW, rows + 1):
+
+        def match(frame: esp2.Esp2Frame, row: int = row) -> bool:
+            return (
+                frame.hseq == esp2.HSeq.RMT and frame.org == esp2.BUS_MEMORY and frame.status == row
+            )
+
+        answer = await _ask(request, memory_request(FAM_ADDRESS, row), match)
+        if answer is None:
+            return memory, False
+        value = bytes(_payload(answer))
+        if any(value):
+            memory[row] = value
+        if 0 in value:
+            break
+    return memory, True
+
+
+def _believed(listed: tuple[int, ...] | None, devices: list[Discovery]) -> tuple[int, ...] | None:
+    """A list none of whose addresses has a device is another memory layout, not a list."""
+    if not listed:
+        return listed
+    found = {d.address + n for d in devices for n in range(max(d.addresses, 1))}
+    return listed if found.intersection(listed) else None
+
+
 async def _read_senders(
     request: Request, device: Discovery, first: int
 ) -> tuple[tuple[Sender, ...], dict[int, bytes], bool]:
@@ -407,11 +465,15 @@ async def read_bus(
             else:
                 address += 1
         found_all = Inventory(int.from_bytes(_payload(row)[:4], "big"), fam, tuple(devices), silent)
+        if fam is not None:
+            read = _read_fam_memory if with_senders else _read_feedback_rows
+            own, complete = await read(request, fam.memory_rows)
+            listed = feedback_list(own, fam.memory_rows, complete=complete)
+            found_all = replace(found_all, feedback_list=_believed(listed, devices))
+            if with_senders:
+                found_all = replace(found_all, fam_memory=own, fam_complete=complete)
         if not with_senders:
             return found_all
-        if fam is not None:
-            own, complete = await _read_fam_memory(request, fam.memory_rows)
-            found_all = replace(found_all, fam_memory=own, fam_complete=complete)
         if on_devices is not None:
             on_devices(found_all)  # kept also when reading the senders is stopped or fails
         readable = [(d, _SENDER_ROWS[d.model[1]]) for d in devices if d.reads_senders]

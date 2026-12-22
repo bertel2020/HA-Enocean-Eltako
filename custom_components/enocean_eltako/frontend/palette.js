@@ -347,6 +347,15 @@ export const paletteView = {
     });
   },
 
+  // the card below the devices of the bus reading, unfolded
+  _searchFeedbackList() {
+    return this._searchBusPage("read").then(() => {
+      Object.assign(this._in.bus, { fbOpen: true });
+      this._renderInstallation();
+      this.shadowRoot.querySelector("[data-bv-fb]")?.scrollIntoView({ block: "start" });
+    });
+  },
+
   _searchPlace(module) {
     return this._searchInstallation((state) => {
       state.tab = "devices";
@@ -544,6 +553,7 @@ export const paletteView = {
       tab("gwsenders", "list"),
       tab("log", "list"),
       ...["addresses", "supplies", "checks"].map((name) => page(name, { addresses: "table", supplies: "flash", checks: "check" }[name], (T) => sub(T, name), () => this._searchBusPage(name), cabinets)),
+      page("feedback", "list", (T) => sub(T, "feedback"), () => this._searchFeedbackList(), Boolean(Object.keys(doc?.installation_fam14 ?? {}).length)),
       page("takeover", "upload", (T) => T.viewTakeover, () => this._searchView("takeover"), Boolean(this._tk?.available)),
       page("gateways", "settings", (T) => set(T, "gateways"), () => this._searchSettings("gateways")),
       page("about", "help", (T) => set(T, "about"), () => this._searchSettings("about")),

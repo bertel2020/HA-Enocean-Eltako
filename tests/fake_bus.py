@@ -21,6 +21,7 @@ class FakeBus:
             7: (2, 127, 0x08, bytes((0x04, 0x06, 0x12, 0x00))),  # FSB14
         }
         self.fam = True
+        self.fam_rows = 8  # a real FAM14 says 127
         self.locked = False
         self.silent: set[int] = set()  # addresses that answer nothing at all
         # (address, row) -> the eight bytes of a device's memory; other rows are empty
@@ -32,7 +33,9 @@ class FakeBus:
         if frame.hseq != esp2.HSeq.TCT or frame.org < esp2.BUS_DISCOVERY:
             return None
         self.requests.append(frame)
-        fam = reply(esp2.BUS_DISCOVERY, 0, bytes((255, 1, 8, 0x00, 0x07, 0xFF, 0x11, 0x00)))
+        fam = reply(
+            esp2.BUS_DISCOVERY, 0, bytes((255, 1, self.fam_rows, 0x00, 0x07, 0xFF, 0x11, 0x00))
+        )
         if not self.fam:
             return None
         if frame.org == esp2.BUS_LOCK:

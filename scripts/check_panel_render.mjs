@@ -1647,7 +1647,7 @@ for (const lang of ["en", "de"]) {
     await view("senders");
   });
   // what the FAM14 read: one list of the devices on the bus, each unfolding to its channels and senders
-  await check(`lang=${lang}&fam14`, async ({ root, fake, view, expect }) => {
+  await check(`lang=${lang}&fam14`, async ({ root, fake, view, expect, panel }) => {
     await view("installation");
     root.querySelector('#installation [data-in-tab="cabinets"]').click();
     await settle();
@@ -1665,6 +1665,38 @@ for (const lang of ["en", "de"]) {
     const open = () => groups().map((g) => !g.querySelector(".bv-uchs")?.hidden && !!g.querySelector(".bv-uchs"));
     expect("one list: a row per device read, no second table of the devices", groups().length === 5 && !root.querySelector("#installation table.itable [data-bv-docaddr]"), true);
     expect("unfolded at first only where something waits (FUD14: sender not found, not documented)", JSON.stringify(open()), "[false,false,true,false,false]");
+    const F = lang === "de" ? { row: "Adresse 40 nicht in der Rückmeldeliste", head: "Rückmeldeliste des FAM14", off: "Nicht in der Liste" } : { row: "Address 40 not in the feedback list", head: "Feedback list of the FAM14", off: "Not in the list" };
+    const fb = () => root.querySelector("#installation [data-bv-fb]");
+    const fbRows = () => [...root.querySelectorAll("#installation [data-bv-fbrow]")].map((r) => r.dataset.bvFbrow).join(",");
+    expect("a device missing in the feedback list is warned about, with its address in the row", [root.querySelectorAll("#installation [data-bv-unreported]").length, box().textContent.includes(F.row)].join(), "1,true");
+    expect("the list is folded until it is asked for", [fb().querySelector("summary b").textContent, fb().open, fbRows()].join("|"), `${F.head}|false|`);
+    root.querySelector('#installation [data-bv-act="fb-show"]').click();
+    await settle();
+    expect("shown from the warning: what is not in it, the warned one first", [fb().open, fbRows().startsWith("40,4,")].join(), "true,true");
+    root.querySelector('#installation [data-bv-fbtab="in"]').click();
+    await settle();
+    expect("the list itself, in its order", fbRows(), "1,2,3");
+    fb().querySelector("summary").click();
+    await settle();
+    expect("and folds again", [fb().open, fbRows()].join("|"), "false|");
+    const page = panel._bvPrintPage(panel._bv());
+    expect("printed: the list in short, and what is not in it", [page.includes(F.head), page.includes(">1–3<"), page.includes(F.off)].join(), "true,true,true");
+    panel._bvOpen("module", "m_fsr");
+    await settle();
+    expect("a device's drawer says which of its addresses report back by radio", /1, 2, 3[\s\S]*4/.test(root.querySelector("#installation aside.bv-drawer")?.textContent ?? ""), true);
+    panel._bvClose();
+    await settle();
+    root.getElementById("searchBtn").click();
+    await settle();
+    const q = root.getElementById("palq");
+    q.value = F.head.slice(0, 8);
+    q.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    const hit = [...root.querySelectorAll("#pallist .palopt")].find((o) => o.querySelector("b").textContent.endsWith(lang === "de" ? "Rückmeldeliste" : "Feedback list"));
+    expect("search finds the list as a page", Boolean(hit), true);
+    hit?.click();
+    await settle();
+    expect("and unfolds it", fb()?.open, true);
     expect("the FAM14 itself leads the list", !!groups()[0].dataset.bvFmaster !== undefined && groups()[0].textContent.includes("FAM14"), true);
     expect("devices whose senders were not read have nothing to unfold", groups().slice(3).every((g) => !g.querySelector("[data-bv-uopen]")), true);
     expect("an undocumented device can be documented from its row", box().querySelectorAll(".bv-urow [data-bv-docaddr]").length, 3);

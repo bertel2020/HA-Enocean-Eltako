@@ -6,6 +6,12 @@
 
 ### New
 
+- **Feedback list of the FAM14**
+  - Every reading of the bus also reads for which addresses the FAM14 sends the confirmations by
+    radio; a new card below the devices shows the list and the addresses that are not in it
+  - A warning names devices of Home Assistant that are only reached by radio and are missing in it;
+    nothing is written to the FAM14
+  - Also in the device's details, the search and the printout
 - **Search and commands in the panel**
   - A magnifier in the header and Ctrl+K (⌘K) find devices, pages and actions from anywhere in the panel
   - Devices by name, area, place, model, ID, sender ID and bus address, also those only written

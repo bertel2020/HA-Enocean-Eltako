@@ -2,6 +2,7 @@
 the radio ones, and shared by every gateway of the group."""
 
 import asyncio
+import time
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -545,6 +546,8 @@ async def test_what_was_read_is_matched_kept_and_documented(
         for sender in device.senders.values()
     )
     simulated.memory[1, 8] = bytes((0, 0, 0x17, 0x3B, 5, 3, 1, 0))
+    simulated.fam_rows = 127
+    simulated.memory[255, 32] = bytes((2, 7, 0, 0, 0, 0, 0, 0))  # the feedback list: not 1
     # before the FSB14's first sender row: no sender, but kept for the diagnostics
     simulated.memory[7, 7] = bytes((0, 0, 0x99, 0x01, 5, 3, 1, 0))
     await client.send_json({"id": 5, **msg, "senders": True})
@@ -555,12 +558,15 @@ async def test_what_was_read_is_matched_kept_and_documented(
     assert four["senders"] == [{"id": "00-00-17-3B", "key": 5, "function": 3, "channels": 1}]
     assert four["senders_readable"] is True
     assert four["matches"][0]["taught"] is False
+    # not in the feedback list, but on a bus gateway: nothing is missing
+    assert event["fam14"][bus_id]["feedback_list"] == [2, 7]
+    assert four["matches"][0]["feedback"] == "wired"
     memory = (await async_get_config_entry_diagnostics(hass, e_fam))["bus_memory"][bus_id]
     assert memory["7"]["rows"] == {"7": "0000990105030100"}
     assert memory["1"]["rows"] == {"8": "0000173B05030100"}
-    # the FAM14's own rows: where its feedback list may be found
+    # the FAM14's own rows, the feedback list among them
     assert (memory["255"]["model"], memory["255"]["complete"]) == ("FAM14", True)
-    assert memory["255"]["rows"] == {"1": "FF9A1C8000000000"}
+    assert memory["255"]["rows"] == {"1": "FF9A1C8000000000", "32": "0207000000000000"}
 
     # a gateway commands this bus when a device of it answers with one of the bus's IDs
     assert installation.commands_bus(e_fgw, bus_id, "FF-9A-1C-80")
@@ -778,3 +784,58 @@ async def test_a_running_bus_does_not_take_the_ids_of_a_removed_one(
     await hass.async_block_till_done()
     assert e_fgw.runtime_data.bus.senders.pool.get(B0 + 7) is None
     assert key in hass_storage
+
+
+def _switches(*numbers: int):
+    return tuple(_subentry("switch", f"FF-9A-1C-{0x80 + n:02X}", f"Licht {n}") for n in numbers)
+
+
+@pytest.mark.parametrize("bus", [(_switches(5, 6), ())], indirect=True)
+async def test_only_a_device_that_loses_its_feedback_is_marked_missing(
+    hass: HomeAssistant, bus
+) -> None:
+    """Missing: not in the list, an actuator, only reached by radio and not heard there."""
+    radio = await FakeGateway(Protocol.ESP2).start()
+    funk = _entry("Funk", "fam_usb", "FF-BB-00-00", radio.port, "always", _switches(2, 3, 4, 5, 9))
+    funk.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(funk.entry_id)
+    await hass.async_block_till_done()
+    installation = await async_get_installation(hass)
+    heard = {d.device_id & 0xFF: d for d in funk.runtime_data.devices.values()}[0x84]
+    heard.stats.last_seen, heard.stats.gateway = time.time() - 3600, funk.entry_id
+    wired = {d.device_id & 0xFF: d for d in bus[0].runtime_data.devices.values()}[0x86]
+    wired.stats.last_seen, wired.stats.gateway = time.time(), bus[0].entry_id
+
+    def reading(**values):
+        devices = [
+            {"address": 1, "channels": 8, "model": "FSR14-4x"},
+            {"address": 9, "channels": 1, "model": "FGW14-USB"},
+        ]
+        return {"base_id": "FF-9A-1C-80", "time": 0, "devices": devices, **values}
+
+    def marks() -> dict[int, str | None]:
+        return {
+            d["address"] + m["n"] - 1: m.get("feedback")
+            for d in installation.fam14()["b"]["devices"]
+            for m in d["matches"]
+        }
+
+    installation.fam14_read["b"] = reading(feedback_list=[1, 3])
+    assert marks() == {
+        2: "missing",
+        3: "listed",
+        4: "heard",  # not listed, yet it arrived by radio
+        5: "wired",  # also on a bus gateway: that one gets it anyway
+        6: "wired",
+        9: None,  # a gateway: nothing to confirm
+    }
+    # long silent: what arrived back then says nothing about the list today
+    heard.stats.last_seen = time.time() - 8 * 86400
+    heard.stats.heard.clear()
+    assert marks()[4] == "missing"
+    # no list to go by: an old reading, one that could not be told, an empty list
+    for unknown in ({}, {"feedback_list": None}, {"feedback_list": []}):
+        installation.fam14_read["b"] = reading(**unknown)
+        assert set(marks().values()) == {None}
+    assert await hass.config_entries.async_unload(funk.entry_id)
+    await radio.stop()

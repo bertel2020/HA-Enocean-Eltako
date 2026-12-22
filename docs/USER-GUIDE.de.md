@@ -170,9 +170,18 @@ Home-Assistant-Gerät stehen darunter in einer eigenen Liste (nicht in der Matri
 beim Gerät unter **Im Aktor eingelernt** und im Ausdruck. Ein neues Lesen ändert sie erst, wenn du
 wieder dokumentierst; eine unvollständige Liste ersetzt dabei keine vollständige.
 
-**Speicher des FAM14.** Mit demselben Häkchen liest Home Assistant auch alle Speicherzeilen des
-FAM14, nur lesend. Ausgewertet werden sie noch nicht: Sie stehen bis zum nächsten Neustart in der
-Diagnose des Gateways (`bus_memory`, Adresse 255) und sollen helfen, die Rückmeldeliste zu finden.
+**Rückmeldeliste des FAM14.** Bei jedem Lesen, auch ohne Sender, wird gelesen, für welche Adressen der
+FAM14 die Bestätigungen per Funk sendet. Unter den Geräten zeigt **Rückmeldeliste des FAM14** sie wie
+PCT14, mit der Funk-ID jeder Adresse und dem, was Home Assistant dort hat; **Nicht in der Liste** zeigt
+die übrigen am Bus gefundenen Adressen. Auch die Gerätedetails, die Suche und der Ausdruck nennen sie.
+Am Bus selbst kommen alle Bestätigungen an; die Liste zählt nur für den Funk.
+
+Gewarnt wird nur, wenn ein Aktor oder Zähler aus Home Assistant in der Liste fehlt, nur an einem
+Funk-Gateway angelegt ist und in den letzten 7 Tagen nicht per Funk ankam. Trag die Adresse mit PCT14
+ein und lies den Bus neu; Home Assistant schreibt nichts in den FAM14. Der Aufbau der Liste wurde an
+einem FAM14 mit PCT14 verglichen: Steht bei deinem **nicht lesbar** oder weicht die Liste von PCT14 ab,
+melde es bitte. Beim Lesen mit Sendern stehen außerdem alle Speicherzeilen des FAM14 bis zum nächsten
+Neustart in der Diagnose des Gateways (`bus_memory`, Adresse 255).
 
 Mit den Sendern ist der Bus deutlich länger gesperrt (bei einem großen Bus einige Minuten). Befehle,
 die länger als 30 Sekunden zurückgehalten wurden, werden nicht mehr gesendet (mit einer Warnung im
@@ -1003,7 +1012,7 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 
 ## Bekannte Einschränkungen
 
-- **Bus-Speicher:** Aus dem FAM14 werden nur Basis-ID, Geräteliste und auf Wunsch die eingelernten Sender gelesen.
+- **Bus-Speicher:** Aus dem FAM14 werden nur Basis-ID, Geräteliste, Rückmeldeliste und auf Wunsch die eingelernten Sender gelesen.
   Geschrieben wird nichts (Aktor-Konfiguration).
 - **Netzwerk-Gateways bedienen eine Verbindung:** Das PioTek MGW-ETH nimmt weitere
   Verbindungen an, antwortet ihnen aber nicht; eine hängende Verbindung bleibt, bis das Gateway
