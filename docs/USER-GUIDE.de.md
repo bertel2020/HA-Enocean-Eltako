@@ -772,8 +772,8 @@ hinzufügen, Verbindung ändern, Entitäts-IDs umbenennen).
   bleiben), Pause zwischen Telegrammen, Bus-Verbindung (Bus-Gateways), Nachlieferung über den
   Device Proxy (Netzwerk-Gateways), Repeater (ESP3) und das Gateway-Präfix in Entitäts-IDs.
   **Speichern** verbindet das Gateway neu.
-- **Über:** die Version, diese Anleitung, Was ist neu, Fehler oder Idee melden und Wege, das
-  Projekt zu unterstützen.
+- **Hilfe und Info:** die Version, diese Anleitung, Was ist neu, Fehler oder Idee melden, das
+  Diagnose-Paket je Gateway zum Anhängen an eine Meldung und Wege, das Projekt zu unterstützen.
 
 ## Gateway-Einstellungen und Reparaturen
 

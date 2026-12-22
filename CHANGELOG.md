@@ -8,12 +8,13 @@
 
 - **Settings page in the panel**
   - A gear in the header replaces the palette and the arrow to the integration; a sidebar
-    leads to **General**, **Gateways**, **About** and the integration
+    leads to **General**, **Gateways**, **Help and info** and the integration
   - **General**: appearance, and **Reset view** for the columns, grouping and filters the browser keeps
   - **Gateways**: discovery, pause between telegrams, bus connection, Device Proxy replay, repeater
     and entity ID prefix, as under **Configure**
   - **Forget unknown senders after** moved there from the devices' ⋮ menu
-  - **About**: version, user guide, what's new, reporting a bug or idea and ways to support the project
+  - **Help and info**: version, user guide, what's new, reporting a bug or idea, downloading the
+    diagnostics and ways to support the project
 - **Silent devices**
   - **Report as silent after** sets the limit per device in minutes (preset: three times the usual
     interval, 0 = never); "Unavailable when silent" uses the same limit

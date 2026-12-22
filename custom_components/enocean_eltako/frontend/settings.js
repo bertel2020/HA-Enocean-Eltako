@@ -19,6 +19,8 @@ const SUPPORT = [
 
 // outline icons of the About page (24x24, stroked)
 const LINE = {
+  mark: "M5 5v14M5 5h7M5 12h5M5 19h7M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11",
+  download: "M12 4v11M7 11l5 5 5-5M5 20h14",
   guide: "M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13",
   news: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
   bug: "M8 10a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0zM9.5 7 8 4.5M14.5 7 16 4.5M8 12H3.5M20.5 12H16M8.5 16 5 19M15.5 16 19 19M12 12v6",
@@ -67,8 +69,8 @@ export const SETTINGS_STYLE = `
   .settabs button[aria-selected="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
   .intout svg { width: 16px; height: 16px; }
   .setchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .setbox { margin-bottom: 12px; padding: 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-  .setbox h3 { margin: 0; padding: 6px 16px 4px; font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .setbox { margin-bottom: 12px; padding: 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  .setbox h3 { margin: 0; padding: 8px 16px 4px; font-size: calc(14px * var(--fs)); font-weight: 500; color: var(--muted); }
   .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; padding: 5px 16px; }
   .setname { flex: 1 1 220px; min-width: 0; }
   .setname b { display: block; font-weight: 500; }
@@ -85,6 +87,8 @@ export const SETTINGS_STYLE = `
   .switch[aria-checked="true"]::after { left: 18px; }
   .settings .setlink { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; margin: 0 16px; padding: 4px 0; text-align: left; color: inherit; text-decoration: none; }
   .settings .setlink + .setlink:not(.supbtn) { border-top: 1px solid var(--line); }
+  .settings button.setlink { width: calc(100% - 32px); border-top: 1px solid var(--line); }
+  .helpnote { display: block; padding: 0 16px 6px; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .supbtns { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 16px 8px; }
   .settings .supbtns .supbtn { margin: 0; padding: 4px 16px; gap: 8px; border: 1px solid var(--input-line); border-radius: 10px; white-space: nowrap; }
   .setlink:hover, .setlink:focus-visible { background: var(--accent-soft); }
@@ -95,7 +99,9 @@ export const SETTINGS_STYLE = `
   .setstatus:not(:empty) { padding-block: 4px; }
   .setstatus.bad { color: var(--bad); }
   .abouthead { display: flex; align-items: center; gap: 16px; padding: 16px; }
-  .abouthead svg { flex: none; width: 56px; height: 56px; border-radius: 12px; }
+  .abouttile { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
+  .abouttile svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .abouthead a { color: inherit; }
   .abouthead h2 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 500; }
   .abouthead p { margin: 4px 0 0; color: var(--muted); }
   .aboutgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -164,11 +170,17 @@ export const settingsView = {
     ].filter(Boolean).join(" · ");
     // the repository and the issue tracker are the manifest's
     const repo = about?.documentation;
+    const source = repo ? ` · <a href="${esc(repo)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a>` : "";
+    // the diagnostics of each running gateway, as Home Assistant offers them on the integration's page
+    const diagnostics = loaded
+      .map((g) => `<button type="button" class="setlink" data-set-diag="${esc(g.entry_id)}">${line("download")}<span>${esc(loaded.length > 1 ? `${t.diagnostics} · ${g.title}` : t.diagnostics)}</span></button>`)
+      .join("");
     const help = repo
       ? external(`${repo}/blob/main/${t.guideFile}`, t.guide, "guide") + external(`${repo}/blob/main/${t.newsFile}`, t.news, "news") + (about.issue_tracker ? external(about.issue_tracker, t.report, "bug") : "")
       : "";
+    const extra = diagnostics ? `${diagnostics}<small class="helpnote">${esc(t.diagnosticsHint)}</small><span class="setstatus" id="setDiagStatus" role="status"></span>` : "";
     const support = `<p>${esc(t.hobby)}</p><div class="supbtns">${repo ? external(repo, t.star, "star", "supbtn") : ""}${SUPPORT.map(([href, text, icon]) => external(href, text, icon, "supbtn")).join("")}</div>`;
-    return `<div class="setbox abouthead">${this._logo}<div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}</p></div></div><div class="aboutgrid">${box(t.help, help)}${box(t.support, support)}</div>`;
+    return `<div class="setbox abouthead"><span class="abouttile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LINE.mark}"/></svg></span><div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}${source}</p></div></div><div class="aboutgrid">${box(t.help, help + extra)}${box(t.support, support)}</div>`;
   },
 
   _setGatewaysHtml() {
@@ -208,6 +220,21 @@ export const settingsView = {
     if (!status) return;
     status.textContent = text;
     status.classList.toggle("bad", bad);
+  },
+
+  async _downloadDiagnostics(entryId) {
+    try {
+      // the download is a plain link: Home Assistant signs its address for it
+      const { path } = await this._hass.callWS({ type: "auth/sign_path", path: `/api/diagnostics/config_entry/${entryId}` });
+      const link = document.createElement("a");
+      link.href = path;
+      link.download = "";
+      this.shadowRoot.append(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      this._setStatus(this._t.settings.diagnosticsFailed, true, "setDiagStatus");
+    }
   },
 
   async _loadAbout() {
@@ -260,6 +287,11 @@ export const settingsView = {
     if (toggle) {
       toggle.setAttribute("aria-checked", String(toggle.getAttribute("aria-checked") !== "true"));
       this._setStatus("");
+      return;
+    }
+    const diag = e.target.closest("[data-set-diag]");
+    if (diag) {
+      this._downloadDiagnostics(diag.dataset.setDiag);
       return;
     }
     if (e.target.closest("[data-set-reset]")) {

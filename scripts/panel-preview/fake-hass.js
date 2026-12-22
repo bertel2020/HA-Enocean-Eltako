@@ -174,6 +174,8 @@ export function fakeHass(params = new URLSearchParams()) {
           target.settings = { ...target.settings, ...msg.settings };
           return {};
         }
+        case "auth/sign_path":
+          return { path: `${msg.path}?authSig=preview` };
         case "enocean_eltako/about":
           return { version: "1.19.0", documentation: "https://github.com/bertel2020/HA-Enocean-Eltako", issue_tracker: "https://github.com/bertel2020/HA-Enocean-Eltako/issues" };
         case "enocean_eltako/device_details": {

@@ -730,8 +730,8 @@ connection, rename entity IDs).
   forget unknown senders after so many days (0 = never; parked senders and labels stay), pause
   between telegrams, bus connection (bus gateways), replay over the Device Proxy (network
   gateways), repeater (ESP3) and the gateway prefix in entity IDs. **Save** reconnects the gateway.
-- **About:** the version, this guide, what's new, reporting a bug or an idea, and ways to support
-  the project.
+- **Help and info:** the version, this guide, what's new, reporting a bug or an idea, the
+  diagnostics of each gateway to attach to a report, and ways to support the project.
 
 ## Gateway settings and repairs
 
