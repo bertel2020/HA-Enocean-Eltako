@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- Side panel, log: "newest first" showed the oldest entries first, and the other way round.
+- Adding a device: "Back (without saving)" was refused while name and device ID were empty. Both fields are now checked after submitting and no longer carry the required asterisk.
 - Sidebar panel: the device list overlapped itself at medium widths (tablet, or next to Home Assistant's sidebar); its layout now follows the width of the panel.
 - Sidebar panel: greyed-out filters and their counts are readable again.
 - Sidebar panel: the dialog for a new bus device had overlapping fields and a doubled heading, and the channel fields were squeezed on phones.

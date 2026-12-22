@@ -1084,6 +1084,7 @@
         "sender_invalid_id": "Keine gültige ID. Vier Hex-Bytes, zum Beispiel FF-B7-44-81 oder FFB74481.",
         "sender_out_of_range": "Außerhalb des Bereichs dieses Gateways (Base-ID + 1…127).",
         "sender_in_use": "Wird schon von einem anderen Gerät benutzt.",
+        "required": "Bitte ausfüllen.",
         "sender_none": "Mindestens eine Sender-ID eintragen.",
         "sender_blocked": "Gesperrt, bis das Auslernen des entfernten Geräts bestätigt ist.",
         "sender_pool_exhausted": "Keine freie Sender-ID mehr.",

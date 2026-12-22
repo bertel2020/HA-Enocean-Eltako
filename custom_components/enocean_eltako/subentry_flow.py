@@ -305,6 +305,22 @@ def _section_defaults(schema: dict[Any, Any], values: dict[str, Any] | None) -> 
     return result
 
 
+def _left_to_the_step(schema: dict[Any, Any]) -> tuple[dict[Any, Any], list[str]]:
+    """Required fields without a default as optional ones, and their names.
+
+    The schema is checked before the step runs, so a form with a "back" switch could not be left
+    with those fields empty. The step checks them itself.
+    """
+    result: dict[Any, Any] = {}
+    needed: list[str] = []
+    for key, value in schema.items():
+        if isinstance(key, vol.Required) and key.default is vol.UNDEFINED:
+            needed.append(str(key))
+            key = vol.Optional(str(key))
+        result[key] = value
+    return result, needed
+
+
 def _buttons_section(fields: dict[Any, Any], buttons: tuple[tuple[str, str], ...]) -> section:
     """A collapsed section: the given fields plus one rocker button choice per option."""
     for opt, default in buttons:
@@ -1160,14 +1176,23 @@ class DeviceSubentryFlow(DeviceForm, ConfigSubentryFlow):
         id_field = sender_field(self._device_model.senders[0].id) if virtual else CONF_DEVICE_ID
         if user_input is not None and user_input.get(CONF_BACK):
             return await self._async_device_back(virtual)
+        schema, needed = _left_to_the_step(
+            {
+                vol.Required(CONF_NAME): TextSelector(),
+                **({} if virtual else {vol.Required(CONF_DEVICE_ID): TextSelector()}),
+                **self._fields(self._device_model, {}, new=True),
+                vol.Required(CONF_BACK, default=False): BooleanSelector(),
+            }
+        )
         if user_input is not None:
             user_input = {k: v for k, v in user_input.items() if k != CONF_BACK}
+            errors = {k: "required" for k in needed if not str(user_input.get(k, "")).strip()}
             device_id = None
             try:
-                device_id = parse_id(user_input[id_field])
+                device_id = None if id_field in errors else parse_id(user_input.get(id_field, ""))
             except ValueError:
                 errors[id_field] = "sender_invalid_id" if virtual else "invalid_id"
-            else:
+            if device_id is not None:
                 channel = status_channel(flatten_sections(user_input))
                 unique_id = subentry_unique_id(device_id, channel)
                 if any(s.unique_id == unique_id for s in entry.subentries.values()):
@@ -1178,12 +1203,6 @@ class DeviceSubentryFlow(DeviceForm, ConfigSubentryFlow):
                     return self.async_create_entry(
                         title=user_input[CONF_NAME], data=result, unique_id=unique_id
                     )
-        schema = {
-            vol.Required(CONF_NAME): TextSelector(),
-            **({} if virtual else {vol.Required(CONF_DEVICE_ID): TextSelector()}),
-            **self._fields(self._device_model, {}, new=True),
-            vol.Required(CONF_BACK, default=False): BooleanSelector(),
-        }
         # a device with several IDs takes its lowest ID: the one heard is not that
         if user_input is None and self._learned is not None and not self._device_model.linked:
             user_input = {CONF_DEVICE_ID: format_id(self._learned.sender)}

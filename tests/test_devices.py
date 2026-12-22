@@ -3222,6 +3222,34 @@ async def test_device_form_has_back_to_the_address_menu(hass: HomeAssistant, gat
     assert not any(s.title == "x" for s in entry.subentries.values())
 
 
+async def test_device_form_back_with_nothing_filled_in(hass: HomeAssistant, gateway) -> None:
+    entry, _server = gateway
+    configure = hass.config_entries.subentries.async_configure
+    result = await _init_flow(hass, entry)
+    result = await configure(result["flow_id"], {"next_step_id": "eep"})
+    result = await configure(result["flow_id"], {"eep": "std_a5_04_02"})
+    result = await configure(result["flow_id"], {"next_step_id": "device"})
+    result = await configure(result["flow_id"], {"back": True})
+    assert result["step_id"] == "address"
+
+
+async def test_device_form_names_the_missing_fields(hass: HomeAssistant, gateway) -> None:
+    entry, _server = gateway
+    configure = hass.config_entries.subentries.async_configure
+    result = await _init_flow(hass, entry)
+    result = await configure(result["flow_id"], {"next_step_id": "eep"})
+    result = await configure(result["flow_id"], {"eep": "std_a5_04_02"})
+    result = await configure(result["flow_id"], {"next_step_id": "device"})
+    result = await configure(result["flow_id"], {})
+    assert result["step_id"] == "device"
+    assert result["errors"] == {"name": "required", "device_id": "required"}
+    result = await configure(result["flow_id"], {"name": " ", "device_id": "05-11-22-33"})
+    assert result["errors"] == {"name": "required"}
+    result = await configure(result["flow_id"], {"name": "x", "device_id": "05-11-22-33"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await _settle(hass)  # the reload with the new device
+
+
 async def test_kind_form_of_a_heard_sender_has_back(hass: HomeAssistant, gateway) -> None:
     entry, server = gateway
     configure = hass.config_entries.subentries.async_configure

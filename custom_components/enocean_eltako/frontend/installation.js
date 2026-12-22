@@ -1514,7 +1514,7 @@ export const installation = {
     const count = (k) => base.filter((e) => e.kind === k).length;
     const chips = `<button class="chip" data-in-logk="" aria-pressed="${!v.kinds.size}">${esc(L.all)} <b>${base.length}</b></button>${kinds.map((k) => `<button class="chip ev-chip ev-${k}" data-in-logk="${k}" aria-pressed="${v.kinds.has(k)}"${count(k) ? "" : ' style="opacity:.5"'}>${esc(t.inst.events[k])} <b>${count(k)}</b></button>`).join("")}`;
     const period = ["today", "week", "all"].map((p) => `<button data-in-logp="${p}" aria-pressed="${v.period === p}">${esc(L.periods[p])}</button>`).join("");
-    const list = base.filter((e) => !v.kinds.size || v.kinds.has(e.kind)).sort((a, b) => (a.ts - b.ts) * -v.dir);
+    const list = base.filter((e) => !v.kinds.size || v.kinds.has(e.kind)).sort((a, b) => (a.ts - b.ts) * v.dir);
     const pages = Math.max(1, Math.ceil(list.length / v.ps));
     v.pg = Math.min(v.pg, pages - 1);
     const page = list.slice(v.pg * v.ps, (v.pg + 1) * v.ps);

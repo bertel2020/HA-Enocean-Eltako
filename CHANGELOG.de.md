@@ -21,6 +21,8 @@
 
 ### Behoben
 
+- Seitenleisten-Panel, Protokoll: „Neueste zuerst“ zeigte die ältesten Einträge oben und umgekehrt.
+- Gerät hinzufügen: „Zurück (ohne Speichern)“ wurde abgelehnt, solange Name und Geräte-ID leer waren. Beide Felder werden jetzt beim Absenden geprüft und tragen kein Pflicht-Sternchen mehr.
 - Seitenleisten-Panel: Die Geräteliste überlappte sich bei mittleren Breiten (Tablet oder neben der Seitenleiste von Home Assistant); ihr Layout richtet sich jetzt nach der Breite des Panels.
 - Seitenleisten-Panel: Ausgegraute Filter und ihre Zähler sind wieder lesbar.
 - Seitenleisten-Panel: Im Dialog für ein neues Bus-Gerät überlappten Felder und die Überschrift stand doppelt; auf dem Handy waren die Kanalfelder zusammengedrückt.
