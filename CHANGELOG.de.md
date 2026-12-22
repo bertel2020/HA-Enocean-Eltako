@@ -6,6 +6,8 @@
 
 ### Neu
 
+- **Dialoge statt Formulare in der Seite**: Gerät dokumentieren und Verbindung hinzufügen öffnen
+  sich über der Seite
 - **Gerätedialog neu geordnet**
   - Zuerst **Art**, dann ein dazu passender **Typ**, dann der Name; daraus ergeben sich Kanäle und Felder
   - Geräte ohne Bus haben eine Typliste (LS, FI, Schütz, Klingeltrafo …) mit üblicher Breite

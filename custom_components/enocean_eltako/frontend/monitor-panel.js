@@ -1387,7 +1387,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     $("installation").addEventListener("change", (e) => this._installationChange(e));
     $("installation").addEventListener("input", (e) => this._installationInput(e));
     $("installation").addEventListener("keydown", (e) => {
-      if (!this._instTabKey(e) && !this._slKey(e)) this._busKey(e); // Esc closes the open dialog
+      if (!this._instTabKey(e) && !this._instDialogKey(e) && !this._slKey(e)) this._busKey(e); // Esc closes the open dialog
     });
     // the empty state without a gateway and the gateway details: to the integration
     this.shadowRoot.addEventListener("click", (e) => {

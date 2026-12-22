@@ -6,6 +6,8 @@
 
 ### New
 
+- **Dialogs instead of forms in the page**: writing down a device and adding a link open over the
+  page
 - **Device dialog rearranged**
   - **Kind** first, then a **type** of that kind, then the name; channels and fields follow from them
   - Devices not on the bus have a list of types (circuit breaker, RCD, contactor, bell transformer …)

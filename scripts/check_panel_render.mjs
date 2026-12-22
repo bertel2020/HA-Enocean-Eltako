@@ -318,6 +318,7 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-act="doc-open"]').click();
     await settle();
     const form = root.querySelector("#installation .docform");
+    expect("an entry is written in a dialog", !!root.querySelector('#installation aside[data-in-dialog="doc"][aria-modal="true"] .docform') && !!root.querySelector("#installation .bv-scrim"), true);
     form.querySelector('[data-in-doc-field="name"]').value = "Taster Bad";
     form.querySelector('[data-in-doc-field="address"]').value = "XYZ";
     root.querySelector('#installation [data-in-act="doc-add"]').click();
@@ -756,10 +757,11 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-linkadd="a|05-00-00-03"]').click();
     await settle();
     const linkForm = root.querySelector("#installation [data-in-linkform]");
+    expect("a link is added in a dialog", !!root.querySelector('#installation aside[data-in-dialog="link"] [data-in-linkform]'), true);
     const pick = linkForm.querySelector('[data-in-new="other"]');
     pick.value = "other";
     pick.dispatchEvent(new Event("change", { bubbles: true }));
-    expect("the free fields show for another sender", linkForm.querySelector('[data-in-new="name"]').hidden, false);
+    expect("the free fields show for another sender", linkForm.querySelector('[data-in-new="name"]').closest("label").hidden, false);
     linkForm.querySelector('[data-in-new="name"]').value = "Taster Bad";
     linkForm.querySelector('[data-in-new="id"]').value = "FE-F3-B0-02";
     linkForm.querySelector('[data-in-new="role"]').value = "linke Wippe";

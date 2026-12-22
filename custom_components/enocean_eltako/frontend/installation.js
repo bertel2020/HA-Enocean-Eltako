@@ -137,7 +137,7 @@ const saveGroup = (group) => {
 
 // the view's state when the panel starts
 export const installationState = () => ({
-  doc: null, error: false, tab: "devices", view: "", listView: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", slFilter: "all", slGroup: "room", slOpen: "", slDraft: null, linkFilter: "all", linkSource: "all", linkAdd: "", testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
+  doc: null, error: false, tab: "devices", view: "", listView: "all", art: "all", miss: { loc: false, fuse: false }, folded: new Set(), colMenu: false, sheet: false, placeEdit: "", nameEdit: "", docDraft: {}, devSort: "name", devDir: 1, devPg: {}, devPs: 25, linkSort: "name", linkDir: 1, linkPgs: {}, linkPs: 25, linkLearn: false, sid: {}, log: { kinds: new Set(), period: "all", dir: -1, pg: 0, ps: 25 }, funkCols: new Set(FUNK_DEFAULT), docForm: false, docError: "", hl: "", poolOpen: loadPoolOpen(), columns: loadColumns(), group: loadGroup(), placeText: new Set(), linkView: "actuator", slFilter: "all", slGroup: "room", slOpen: "", slDraft: null, linkFilter: "all", linkSource: "all", linkAdd: "", linkDraft: {}, testing: new Set(), selected: new Set(), paste: "", pasteResult: "", q: "", bus: busState(), back: null,
 });
 
 export const INSTALLATION_STYLE = `
@@ -317,15 +317,14 @@ export const INSTALLATION_STYLE = `
   .installation .sig .dot.silent { background: #d33; }
   .installation .lk a { color: var(--accent); cursor: pointer; text-decoration: underline; }
   .installation .itable tr.hl td { background: color-mix(in srgb, var(--warn) 22%, transparent); }
-  .installation .docform { padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); margin-bottom: 12px; }
-  .installation .docform h4 { margin: 0 0 2px; font-size: calc(14px * var(--fs)); font-weight: 500; }
-  .installation .docform .dfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; margin: 10px 0; }
+  .installation .docform .dfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; }
+  .installation .docform label[hidden] { display: none; }
   .installation .docform label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .installation .docform label > span { font-size: calc(12px * var(--fs)); color: var(--muted); }
-  .installation .docform label.wide { grid-column: span 2; }
+  .installation .docform label.wide { grid-column: 1 / -1; }
   .installation .docform .place { display: flex; align-items: center; gap: 4px; }
+  .installation .docform .place input { border: 1px solid var(--input-line); background: var(--surface); }
   .installation .docform input, .installation .docform select { font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 8px; border: 1px solid var(--input-line); border-radius: 8px; background: var(--surface); color: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
-  .installation .docform .dfbtns { display: flex; gap: 8px; }
   .installation .docform .cerr { margin-top: 8px; }
   .installation .itable select.cell { font: inherit; font-size: calc(12px * var(--fs)); padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; }
   .installation .lcard { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 10px; }
@@ -371,8 +370,6 @@ export const INSTALLATION_STYLE = `
   .installation .lrow input.cell { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
   .installation .lrow input.cell:focus { border-color: var(--accent); outline: none; background: var(--surface); }
   .installation .lnone { color: var(--warn); font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
-  .installation .ladd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
-  .installation .ladd input, .installation .ladd select { font: inherit; font-size: calc(13px * var(--fs)); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; }
   .installation .tag.role { background: var(--accent-soft); color: var(--accent); }
   .installation .lrow > * { min-width: 0; }
   .installation .lrow .nm, .installation .lrow .lstate > span, .installation .lrow .nm a { overflow-wrap: anywhere; }
@@ -982,7 +979,7 @@ export const installation = {
     const gws = gateways(state.doc);
     const gateway = gws.length > 1 ? `<label><span>${esc(F.gateway)}</span><select data-in-doc-field="gateway">${gws.map((g) => `<option value="${esc(g.entry_id)}" ${draft.gateway === g.entry_id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select></label>` : "";
     const fused = ["bus", "aktor"].includes(kind);
-    return `<div class="docform"><h4>${esc(F.formTitle)}</h4><p class="isub">${esc(I.funk.documentedHint)}.</p><div class="dfgrid">
+    const body = `<div class="docform"><div class="dfgrid">
       ${field("name", t.doc.manualName)}
       ${field("address", t.doc.manualAddress, `class="mono" maxlength="11" placeholder="${esc(F.idPlaceholder)}"`)}
       <label><span>${esc(I.art)}</span><select data-in-doc-field="kind">${kinds.map((k) => `<option value="${k}" ${kind === k ? "selected" : ""}>${esc(I.kinds[k])}</option>`).join("")}</select></label>
@@ -993,7 +990,8 @@ export const installation = {
       ${fused ? field("circuit", label(t, "circuit")) + field("fuse", label(t, "fuse")) : ""}
       ${field("installed", label(t, "installed"), 'type="date"')}
       ${field("power", label(t, "power"))}
-    </div><div class="dfbtns"><button class="chip primary" data-in-act="doc-add">${esc(F.add)}</button><button class="chip" data-in-act="doc-cancel">${esc(F.cancel)}</button></div>${state.docError ? `<div class="cerr" role="alert">${esc(state.docError)}</div>` : ""}</div>`;
+    </div>${state.docError ? `<div class="cerr" role="alert">${esc(state.docError)}</div>` : ""}</div>`;
+    return this._instDialog("doc", F.formTitle, `${I.funk.documentedHint}.`, body, ["doc-cancel", F.cancel], ["doc-add", F.add]);
   },
 
   _instNameDone(e) {
@@ -1490,10 +1488,60 @@ export const installation = {
     // adding a link by hand: the other end, the role and where it was taught
     const L = this._t.inst.links;
     if (this._in.linkAdd !== key) return "";
+    const draft = this._in.linkDraft;
     const known = mode === "actuator"
-      ? [...gw.devices.filter((d) => !isActuator(d)).map((d) => `<option value="d|${esc(d.key)}">${esc(d.name)}</option>`), `<option value="other">${esc(L.otherSender)}</option>`]
-      : [...model.actuators.map((a) => `<option value="a|${esc(a.key)}">${esc(a.name)}</option>`), `<option value="other">${esc(L.otherTarget)}</option>`];
-    return `<div class="ladd" data-in-linkform="${esc(key)}" data-in-gw="${esc(gw.entry_id)}" data-in-linkmode="${mode}"><select data-in-new="other" aria-label="${esc(mode === "actuator" ? L.fromName : L.target)}">${known.join("")}</select><input data-in-new="name" placeholder="${esc(L.nameOrId)}" aria-label="${esc(L.nameOrId)}" hidden><input data-in-new="id" class="mono" placeholder="${esc(L.fromId)}" aria-label="${esc(L.fromId)}" hidden><input data-in-new="role" placeholder="${esc(L.role)}" aria-label="${esc(L.role)}" list="in-roles"><input data-in-new="learn" placeholder="${esc(L.learn)}" aria-label="${esc(L.learn)}"><button class="chip" data-in-act="link-add">${esc(L.add)}</button><button class="chip" data-in-act="link-cancel">${esc(L.cancel)}</button></div><datalist id="in-roles">${L.roles.map((r) => `<option value="${esc(r)}"></option>`).join("")}</datalist>`;
+      ? [...gw.devices.filter((d) => !isActuator(d)).map((d) => [`d|${d.key}`, d.name]), ["other", L.otherSender]]
+      : [...model.actuators.map((a) => [`a|${a.key}`, a.name]), ["other", L.otherTarget]];
+    const other = draft.other ?? known[0][0];
+    const fixed = key.slice(2);
+    const card = mode === "actuator" ? model.actuators.find((a) => a.key === fixed || `name|${a.name}` === fixed) : model.senders.find((x) => x.key === fixed);
+    const field = (name, label, extra = "", hidden = false) => `<label${hidden ? " hidden" : ""}><span>${esc(label)}</span><input data-in-new="${name}" value="${esc(draft[name] ?? "")}" autocomplete="off" ${extra}></label>`;
+    const body = `<div class="docform" data-in-linkform="${esc(key)}" data-in-gw="${esc(gw.entry_id)}" data-in-linkmode="${mode}"><div class="dfgrid">
+      <label class="wide"><span>${esc(mode === "actuator" ? L.fromName : L.target)}</span><select data-in-new="other">${known.map(([value, name]) => `<option value="${esc(value)}"${value === other ? " selected" : ""}>${esc(name)}</option>`).join("")}</select></label>
+      ${field("name", L.nameOrId, "", other !== "other")}${field("id", L.fromId, 'class="mono"', other !== "other" || mode === "sender")}
+      ${field("role", L.role, 'list="in-roles"')}${field("learn", L.learn)}
+    </div><datalist id="in-roles">${L.roles.map((r) => `<option value="${esc(r)}"></option>`).join("")}</datalist></div>`;
+    return this._instDialog("link", L.addTitle, card?.name ?? "", body, ["link-cancel", L.cancel], ["link-add", L.add]);
+  },
+
+  _instDialog(key, title, where, body, cancel, primary) {
+    // a short form of the list views, over the page like the other dialogs
+    const close = this._t.inst.busv.close;
+    return `<div class="bv-scrim" data-in-act="dialog-dismiss"></div><aside class="bv-drawer bv-editor" data-in-dialog="${key}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bv-dhead"><div class="bar"><div class="grow isub">${esc(where)}</div><button class="bv-ibtn" data-in-act="dialog-dismiss" title="${esc(close)}" aria-label="${esc(close)}">${svg(ICON.close)}</button></div><div class="bv-dtitle"><h2>${esc(title)}</h2></div></div><div class="bv-dbody">${body}</div><div class="bv-dfoot"><span class="grow"></span><button class="chip" data-in-act="${cancel[0]}">${esc(cancel[1])}</button><button class="chip primary" data-in-act="${primary[0]}">${esc(primary[1])}</button></div></aside>`;
+  },
+
+  _instDialogClose() {
+    // closed, the focus goes back to the button that opened it
+    const state = this._in;
+    const opener = state.docForm ? '[data-in-act="doc-open"]' : `[data-in-linkadd="${CSS.escape(state.linkAdd)}"]`;
+    Object.assign(state, { docForm: false, docDraft: {}, linkAdd: "", linkDraft: {} });
+    this._renderInstallation();
+    this.shadowRoot.querySelector(`#installation ${opener}`)?.focus();
+  },
+
+  async _instDialogDismiss() {
+    // Escape, the cross and the shade: what was typed is not thrown away unasked
+    const state = this._in;
+    const dialog = this.shadowRoot.querySelector("#installation aside[data-in-dialog]");
+    if (!dialog) return;
+    const typed = [...dialog.querySelectorAll("input")].some((input) => input.value.trim());
+    const B = this._t.inst.busv;
+    if (typed && !(await this._bvAsk({ title: B.discardTitle, ok: B.discardOk, cancel: B.keepEditing }))) return;
+    this._instDialogClose();
+  },
+
+  _instDialogKey(e) {
+    const dialog = this.shadowRoot.querySelector("#installation aside[data-in-dialog]");
+    if (!dialog || this.shadowRoot.querySelector(".bv-ask")) return false;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      this._instDialogDismiss();
+    } else if (e.key === "Enter" && e.target.matches("input")) {
+      e.preventDefault();
+      dialog.querySelector(".bv-dfoot .primary").click();
+    } else if (e.key === "Tab") this._bvTrapTab(e, dialog);
+    return true;
   },
 
   _instLinkByActuator(gw, model, pass, testable) {
@@ -1937,8 +1985,10 @@ export const installation = {
     }
     const linkAdd = e.target.closest("[data-in-linkadd]");
     if (linkAdd) {
-      state.linkAdd = state.linkAdd === linkAdd.dataset.inLinkadd ? "" : linkAdd.dataset.inLinkadd;
+      state.linkAdd = linkAdd.dataset.inLinkadd;
+      state.linkDraft = {};
       this._renderInstallation();
+      this.shadowRoot.querySelector('#installation [data-in-new="other"]')?.focus();
       return;
     }
     const test = e.target.closest("[data-in-test]");
@@ -2035,11 +2085,9 @@ export const installation = {
       state.docDraft = { kind: "taster" };
       this._renderInstallation();
       this.shadowRoot.querySelector('#installation [data-in-doc-field="name"]')?.focus();
-    } else if (act === "doc-cancel") {
-      state.docForm = false;
-      state.docDraft = {};
-      this._renderInstallation();
-    } else if (act === "doc-add") this._instDocAdd();
+    } else if (act === "doc-cancel") this._instDialogClose();
+    else if (act === "doc-add") this._instDocAdd();
+    else if (act === "dialog-dismiss") this._instDialogDismiss();
     else if (act === "next-open") {
       // the devices without a place, the cursor in the first one
       this._instList("all");
@@ -2047,11 +2095,8 @@ export const installation = {
       this._renderInstallation();
       this.shadowRoot.querySelector("#installation .place input")?.focus();
     }
-    else if (act === "link-add") this._instLinkAdd(e.target.closest("[data-in-linkform]"));
-    else if (act === "link-cancel") {
-      state.linkAdd = "";
-      this._renderInstallation();
-    }
+    else if (act === "link-add") this._instLinkAdd(this.shadowRoot.querySelector("#installation [data-in-linkform]"));
+    else if (act === "link-cancel") this._instDialogClose();
   },
 
   _installationChange(e) {
@@ -2067,8 +2112,9 @@ export const installation = {
     if (other) {
       const form = other.closest("[data-in-linkform]");
       const free = other.value === "other";
-      form.querySelector('[data-in-new="name"]').hidden = !free;
-      form.querySelector('[data-in-new="id"]').hidden = !free || form.dataset.inLinkmode === "sender";
+      this._in.linkDraft.other = other.value;
+      form.querySelector('[data-in-new="name"]').closest("label").hidden = !free;
+      form.querySelector('[data-in-new="id"]').closest("label").hidden = !free || form.dataset.inLinkmode === "sender";
       return;
     }
     const devps = e.target.closest("[data-in-devps]");
@@ -2172,6 +2218,10 @@ export const installation = {
           input.setSelectionRange(pos, pos);
         }
       }, 250);
+      return;
+    }
+    if (e.target.matches("input[data-in-new]")) {
+      state.linkDraft[e.target.dataset.inNew] = e.target.value;
       return;
     }
     if (e.target.matches("[data-in-doc-field]")) {
@@ -2340,10 +2390,8 @@ export const installation = {
       id, name: get("name"), address: plain.match(/../g).join("-"), function: get("function"), bus_address: "", feedback_id: "", bus_power: "", kind,
       location: joinPlace([get("loc0"), get("loc1"), get("loc2")]), power: get("power"), circuit: fused ? get("circuit") : "", fuse: fused ? get("fuse") : "", installed: get("installed"), model: get("model"),
     }];
-    state.docForm = false;
-    state.docDraft = {};
     state.hl = `manual|${id}`;
-    this._renderInstallation();
+    this._instDialogClose();
     this._instSaveManual(gw);
   },
 
@@ -2487,7 +2535,7 @@ export const installation = {
       this._notice(this._t.inst.links.incomplete);
       return;
     }
-    state.linkAdd = "";
+    this._instDialogClose();
     await this._instLinkWrite(gw.entry_id, (entered) => [...entered, link]);
   },
 
