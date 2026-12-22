@@ -75,6 +75,7 @@
 
 ### Changed
 
+- **Panel header:** the views have line icons beside their names; search and settings match them
 - **One layout for the six tabs of the Installation view**
   - Every tab has a title row with one primary action, a hint strip only when something is to do,
     one filter row and one table card with the same header, group rows and footer; paging appears

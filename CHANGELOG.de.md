@@ -80,6 +80,8 @@
 
 ### Geändert
 
+- **Kopf des Panels:** Die Ansichten haben Linien-Symbole neben dem Namen; Suche und
+  Einstellungen passen dazu
 - **Einheitliches Layout für die sechs Reiter der Ansicht Anlage**
   - Jeder Reiter hat eine Titelzeile mit einer Hauptaktion, einen Hinweisstreifen nur, wenn etwas zu
     tun ist, eine Filterzeile und eine Tabellenkarte mit gleichem Kopf, gleichen Gruppenzeilen und

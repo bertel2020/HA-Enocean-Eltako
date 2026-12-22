@@ -120,7 +120,8 @@ const STYLE = `
   #view button:hover { color: var(--text); }
   #view button[aria-selected="true"] { color: var(--accent-hover); border-bottom-color: var(--accent); }
   #view button[hidden] { display: none; }
-  #view button svg { display: none; }
+  #view button svg { display: block; flex: none; width: 17px; height: 17px; margin-right: 8px; }
+  .header svg.outline { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .header-end { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .header-icons { display: flex; align-items: center; }
   /* palette and integration link as in the Fritzbox Network panel: round 24px icon buttons */
@@ -762,7 +763,7 @@ const STYLE = `
     #view button { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 2px; border-radius: 0;
       font-size: calc(12px * var(--fs)); background: none; }
     #view button[aria-selected="true"] { background: none; }
-    #view button svg { display: block; width: 22px; height: 22px; padding: 3px 14px; box-sizing: content-box; border-radius: 14px; transition: background .15s; }
+    #view button svg { margin-right: 0; width: 22px; height: 22px; padding: 3px 14px; box-sizing: content-box; border-radius: 14px; transition: background .15s; }
     #view button[aria-selected="true"] svg { background: var(--accent-soft); }
     main { padding-bottom: 88px; }
     .filters .chip { padding: 0 12px; font-size: calc(12px * var(--fs)); }
@@ -856,6 +857,17 @@ const GROUP_KEY = "enocean_eltako_dev_group";
 
 const NO_FILTER = { gateway: "", text: "", dir: "", type: "", repeats: false, unknown: false, devStatus: "", area: "" };
 
+// search and settings in the header are line icons, as in the other panels
+const HEADER_SEARCH = "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.3 15.3 20 20";
+const HEADER_GEAR = "M9.75 2.26 L14.25 2.26 L14.65 5.09 L16.66 6.25 L19.31 5.18 L21.56 9.08 L19.31 10.84 L19.31 13.16 L21.56 14.92 L19.31 18.82 L16.66 17.75 L14.65 18.91 L14.25 21.74 L9.75 21.74 L9.35 18.91 L7.34 17.75 L4.69 18.82 L2.44 14.92 L4.69 13.16 L4.69 10.84 L2.44 9.08 L4.69 5.18 L7.34 6.25 L9.35 5.09z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z";
+// the line icons of the views, beside the name (below the screen on a phone)
+const TAB_ICONS = {
+  devices: "M9 18h6M10 21h4M8.5 15c-1.6-1.2-2.5-3-2.5-5a6 6 0 0 1 12 0c0 2-.9 3.8-2.5 5z",
+  telegrams: "M3 12h4l3-7 4 14 3-7h4",
+  installation: "M5 3h14v18H5zM5 9h14M5 15h14M9 6h.01M9 12h.01M9 18h.01",
+  takeover: "M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v5h16v-5",
+};
+const headerIcon = (path) => `<svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 const VIEWS = ["devices", "telegrams", "senders", "installation", "takeover", "settings"];
 
 function loadView() {
@@ -1224,14 +1236,14 @@ class EnOceanEltakoPanel extends HTMLElement {
         <div class="brand"><ha-menu-button></ha-menu-button>${LOGO}<div><b>${esc(t.title).replace(" ", "<br>")}</b></div></div>
         <div class="header-end">
         <nav role="tablist" id="view" aria-label="${esc(t.title)}">
-          <button role="tab" data-view="devices" aria-controls="panel" aria-selected="true">${svg(ICON.bulb)}<span>${esc(t.viewDevices)}</span></button>
-          <button role="tab" data-view="telegrams" aria-controls="panel" aria-selected="false" tabindex="-1">${svg(ICON.signal)}<span>${esc(t.viewTelegrams)}</span></button>
-          <button role="tab" data-view="installation" aria-controls="panel" aria-selected="false" tabindex="-1">${svg(ICON.tower)}<span>${esc(t.viewInstallation)}</span></button>
-          <button role="tab" data-view="takeover" aria-controls="panel" aria-selected="false" tabindex="-1" hidden>${svg(ICON.upload)}<span>${esc(t.viewTakeover)}</span></button>
+          <button role="tab" data-view="devices" aria-controls="panel" aria-selected="true">${headerIcon(TAB_ICONS.devices)}<span>${esc(t.viewDevices)}</span></button>
+          <button role="tab" data-view="telegrams" aria-controls="panel" aria-selected="false" tabindex="-1">${headerIcon(TAB_ICONS.telegrams)}<span>${esc(t.viewTelegrams)}</span></button>
+          <button role="tab" data-view="installation" aria-controls="panel" aria-selected="false" tabindex="-1">${headerIcon(TAB_ICONS.installation)}<span>${esc(t.viewInstallation)}</span></button>
+          <button role="tab" data-view="takeover" aria-controls="panel" aria-selected="false" tabindex="-1" hidden>${headerIcon(TAB_ICONS.takeover)}<span>${esc(t.viewTakeover)}</span></button>
         </nav>
         <span class="header-icons">
-          <button class="icon-btn" id="searchBtn" aria-haspopup="dialog">${svg(ICON.search)}</button>
-          <button class="icon-btn" id="settingsBtn" title="${esc(t.settings.title)}" aria-label="${esc(t.settings.title)}">${svg(ICON.settings)}</button>
+          <button class="icon-btn" id="searchBtn" aria-haspopup="dialog">${headerIcon(HEADER_SEARCH)}</button>
+          <button class="icon-btn" id="settingsBtn" title="${esc(t.settings.title)}" aria-label="${esc(t.settings.title)}">${headerIcon(HEADER_GEAR)}</button>
         </span>
         </div>
       </header>
