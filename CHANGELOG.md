@@ -6,6 +6,15 @@
 
 ### New
 
+- **Cabinet view: the bus connectors as they are**
+  - Plug-in bridges run from device to device, with the long bridge over a DS14, the separator
+    bridge TB14 and the terminating resistor drawn as half a bridge
+  - Double-click (double tap, Enter) a bridge or the end of a row to change it: bridge, TB14 or no
+    connection; terminating resistor, BBV14 45 or 100 cm, bus cable
+  - BBV14 and bus cable leave a row and arrive in the next as a half bridge with its cable
+  - The DS14 is a plain blue block, and the warning marks moved to the lower terminals
+  - The resistor at the start of the bus sits on the left of the FAM14
+  - "No connection" is new in what is stored; cable lengths are kept to the centimetre
 - **Memory of the FAM14 in the diagnostics:** reading the taught-in senders now also reads every memory row of the FAM14 (read only, not evaluated yet), to help find its feedback list.
 - **Teach-in steps in the panel:** **Teach in** shows numbered steps for the chosen sender and kind of device (which rotary switch to what) with a link to the full instructions. The device form no longer carries these instructions; name, device ID and **Shown as** come first, rarer settings are folded under **More settings**, and internal profile codes are gone from the texts. Switch positions are shown for FSR14-4x, FUD14, FSB14 and FUD61NPN, and they name that actuator; for others, or without a type, the steps point to the actuator's manual.
 - **Renaming entity IDs** is its own entry in the gateway's **Configure** menu: it shows how many entities get a new ID, examples and the automations, scripts, scenes and dashboards using the old ones, and renames only after confirmation. The switch among the settings is gone. A target ID that is taken gets a number, shown that way in the preview.
@@ -26,7 +35,7 @@
 - Sidebar panel on phones: a lower gateway card, filter, sorting and grouping in one line, one scrolling line of tabs in the installation view, and larger touch targets.
 - **Bus documentation:** the details of a device, channel, sender or bus open as a dialog in the middle instead of a panel on the right; on a phone they fill the screen.
 - **Bus documentation, cabinets:** the rails show the devices as device fronts in Eltako blue: the addresses in the head, a line in the colour and pattern of the role below it, type, name and role in the middle, and numbered channels that stand on one line along the rail. With **Show state** each state has a shape of its own and, where the device is wide enough, stands there in words. The supply sections below the rail are blue and grey instead of the role colours, red with "!" where there is no supply or too little. The printout looks the same.
-- **Bus documentation, cabinets:** the terminating resistor 120 Ω is drawn on the device it is plugged into (violet frame, resistor mark and 120 Ω) instead of a label beside it, which covered the next device; the legend names it and the device's details show it as **Bus end**.
+- **Bus documentation, cabinets:** the terminating resistor 120 Ω is drawn at the device it is plugged into instead of a label beside it, which covered the next device; the legend names it and the device's details show it as **Bus end**.
 
 ### Fixed
 

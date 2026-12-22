@@ -503,6 +503,10 @@ sit behind buttons):
   shape and colour; channels whose device has no state yet stay faded.
   Editing happens in place: **Edit cabinet** at its heading (name, note, order, which is also the
   bus order), **Edit** at the row head (name, width, order) and **Change** at **Bus continues**.
+  The bus connectors lie on the upper terminals: plug-in bridges, the separator bridge TB14 (**+12V**)
+  and the terminating resistor (**Ω**), one of which always sits on the left of the FAM14. Double-click (double tap, Enter) a bridge to choose bridge,
+  TB14 or no connection, or the end of a row to choose terminating resistor, BBV14 45 or 100 cm, bus
+  cable or nothing.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load,
 
 **Bus → Read the bus** listens for answers and compares them with the documentation; with a

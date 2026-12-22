@@ -531,6 +531,10 @@ hinter Knöpfen):
   Form und Farbe ihn unterscheiden; Kanäle, deren Gerät noch keinen Zustand hat, bleiben abgeblendet. Bearbeitet wird vor Ort: **Schrank bearbeiten** an der Überschrift (Name, Notiz,
   Reihenfolge, die zugleich die Busreihenfolge ist), **Bearbeiten** am Reihenkopf (Name, Breite,
   Reihenfolge) und **Ändern** bei **Bus weiter**.
+  Auf den oberen Klemmen liegen die Busverbinder: Steckbrücken, Trennbrücke TB14 (**+12V**) und
+  Abschlusswiderstand (**Ω**), einer davon immer links am FAM14. Ein Doppelklick (Doppeltipp, Enter) auf eine Brücke wählt
+  Steckbrücke, TB14 oder keine Verbindung, am Reihenende Abschlusswiderstand, BBV14 45 oder 100 cm,
+  Busleitung oder nichts.
 - **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
 
 **Bus → Bus lesen** kann mithören: Es hört auf Antworten und vergleicht sie mit der Dokumentation; mit einem

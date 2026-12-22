@@ -6,6 +6,15 @@
 
 ### Neu
 
+- **Schrankansicht: die Busverbinder wie in echt**
+  - Steckbrücken laufen von Gerät zu Gerät, über einem DS14 als lange Brücke; die Trennbrücke TB14
+    und der Abschlusswiderstand (halbe Brücke) sind eingezeichnet
+  - Doppelklick (Doppeltipp, Enter) auf eine Brücke oder ein Reihenende ändert sie: Steckbrücke,
+    TB14 oder keine Verbindung; Abschlusswiderstand, BBV14 45 oder 100 cm, Busleitung
+  - BBV14 und Busleitung verlassen eine Reihe und kommen in der nächsten als halbe Brücke mit Kabel an
+  - Der DS14 ist ein schlichter blauer Block, die Warnzeichen sitzen jetzt auf den unteren Klemmen
+  - Links am FAM14 sitzt der Widerstand am Busanfang
+  - „Keine Verbindung“ wird neu gespeichert; Kabellängen zentimetergenau
 - **Speicher des FAM14 in der Diagnose:** beim Lesen der eingelernten Sender werden jetzt auch alle Speicherzeilen des FAM14 gelesen (nur lesend, noch nicht ausgewertet), um seine Rückmeldeliste zu finden.
 - **Einlernschritte im Panel:** **Einlernen** zeigt nummerierte Schritte passend zu Sender und Geräteart (welcher Drehschalter wohin) mit Link zur ausführlichen Anleitung. Das Geräteformular trägt diese Anleitung nicht mehr; Name, Geräte-ID und **Erscheint als** stehen oben, seltenere Einstellungen sind unter **Weitere Einstellungen** eingeklappt, und interne Profilkürzel sind aus den Texten verschwunden. Schalterstellungen erscheinen für FSR14-4x, FUD14, FSB14 und FUD61NPN und nennen diesen Aktor; bei anderen oder ohne Typ verweisen die Schritte auf die Anleitung des Aktors.
 - **Entitäts-IDs umbenennen** ist ein eigener Punkt im Menü **Konfigurieren** des Gateways: er zeigt, wie viele Entitäten eine neue ID bekommen, Beispiele und die Automationen, Skripte, Szenen und Dashboards mit den alten IDs, und benennt erst nach Bestätigung um. Der Schalter zwischen den Einstellungen entfällt. Ist eine Ziel-ID belegt, bekommt sie eine Nummer, so auch in der Vorschau.
@@ -26,7 +35,7 @@
 - Seitenleisten-Panel auf dem Handy: niedrigere Gateway-Karte, Filter, Sortierung und Gruppierung in einer Zeile, die Reiter der Anlage in einer Zeile zum Wischen und größere Trefferflächen.
 - **Bus-Dokumentation:** die Details eines Geräts, Kanals, Senders oder Busses öffnen als Popup in der Mitte statt als Seitenpanel rechts; am Handy füllen sie den Bildschirm.
 - **Bus-Dokumentation, Schränke:** die Schienen zeigen die Geräte als Gerätefronten in Eltako-Blau: im Kopf die Adressen, darunter eine Linie in Farbe und Muster der Rolle, in der Mitte Typ, Name und Rolle, und nummerierte Kanäle, die über die ganze Schiene auf einer Linie stehen. Mit **Zustand zeigen** hat jeder Zustand eine eigene Form und steht, wo das Gerät breit genug ist, in Worten daneben. Die Netzteil-Abschnitte unter der Schiene sind blau und grau statt in den Rollenfarben, rot mit „!“, wo ein Netzteil fehlt oder überlastet ist. Der Ausdruck sieht genauso aus.
-- **Bus-Dokumentation, Schränke:** der Abschlusswiderstand 120 Ω steht am Gerät, in dem er steckt (violetter Rahmen, Widerstand-Symbol und 120 Ω), statt als Schild daneben, das das nächste Gerät überdeckte; die Legende nennt ihn, und die Details des Geräts zeigen ihn als **Bus-Ende**.
+- **Bus-Dokumentation, Schränke:** der Abschlusswiderstand 120 Ω steht an dem Gerät, in dem er steckt, statt als Schild daneben, das das nächste Gerät überdeckte; die Legende nennt ihn, und die Details des Geräts zeigen ihn als **Bus-Ende**.
 
 ### Behoben
 

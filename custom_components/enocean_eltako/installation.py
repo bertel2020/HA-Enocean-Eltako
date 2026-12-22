@@ -64,8 +64,8 @@ from .protocol.ids import format_id, parse_id
 from .protocol.models import MODELS
 
 # 2: the FBA14 bus couplers name each other; 3: taught-in senders; 4: the bus access of removed
-# gateways
-STORAGE_VERSION = 4
+# gateways; 5: modules without a bridge to the next one
+STORAGE_VERSION = 5
 STORAGE_KEY = f"{DOMAIN}.installation"
 # the last reading through a FAM14 per bus: what was read, not what the user documents
 FAM14_STORAGE_KEY = f"{DOMAIN}.fam14"

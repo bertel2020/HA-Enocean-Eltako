@@ -12,6 +12,8 @@ from custom_components.enocean_eltako.const import DOMAIN
 from custom_components.enocean_eltako.documentation import VERSION, collect
 from custom_components.enocean_eltako.installation import (
     STORAGE_KEY,
+    STORAGE_VERSION,
+    _InstallationStore,
     async_get_installation,
     couple_from_rows,
     get_installation,
@@ -463,7 +465,7 @@ async def test_notes_of_version_7_are_taken_over_when_the_gateway_loads(
     assert hass_storage[f"enocean_eltako.notes.{entry.entry_id}"]["data"][
         "migrated_to_installation"
     ]
-    assert hass_storage[STORAGE_KEY]["version"] == 4
+    assert hass_storage[STORAGE_KEY]["version"] == 5
     assert hass_storage[STORAGE_KEY]["data"]["modules"] == data["modules"]
 
     # once taken over, a reload takes nothing again
@@ -1441,3 +1443,25 @@ def test_taught_in_senders_go_with_the_address_they_were_read_at() -> None:
     assert module["taught"]
     _set_address(module, 1, "20")
     assert (module["first_address"], module["taught"], module["taught_date"]) == (20, [], "")
+
+
+async def test_a_missing_bridge_is_stored_and_a_store_of_version_4_has_none(
+    hass: HomeAssistant,
+) -> None:
+    """Version 5: a module says that no bridge leads to the next one."""
+    old = {"modules": [{"id": "a", "separator_after": True}, {"id": "b"}]}
+    store = _InstallationStore(hass, STORAGE_VERSION, "enocean_eltako.installation_test")
+    migrated = await store._async_migrate_func(4, 1, old)
+    assert STORAGE_VERSION == 5
+    assert [m["open_after"] for m in migrated["modules"]] == [False, False]
+    assert migrated["modules"][0]["separator_after"] is True
+    kept = normalize(
+        {
+            "modules": [
+                {"id": "a", "open_after": True},
+                {"id": "b", "open_after": 1, "separator_after": True},
+            ]
+        }
+    )["modules"]
+    assert kept[0]["open_after"] is True
+    assert kept[1]["open_after"] is False  # a separator bridge is a bridge

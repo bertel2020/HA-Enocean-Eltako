@@ -246,6 +246,8 @@ def _clean_module(raw: Any) -> dict[str, Any] | None:
         "spacer_before": bool(raw.get("spacer_before")),
         "separator_after": bool(raw.get("separator_after")),
         "terminator": bool(raw.get("terminator")),
+        # no bridge to the next module; a separator bridge (TB14) is one
+        "open_after": bool(raw.get("open_after")) and not raw.get("separator_after"),
         "first_address": first,
         "supply_watts": _text(raw.get("supply_watts"), 8)
         if _WATTS.fullmatch(_text(raw.get("supply_watts"), 8))
@@ -287,7 +289,7 @@ def _clean_row(raw: Any) -> dict[str, Any] | None:
     nxt: dict[str, Any] = raw["next"] if isinstance(raw.get("next"), dict) else {}
     length = nxt.get("length_m")
     try:
-        length = round(float(length), 1) if length not in (None, "") else None
+        length = round(float(length), 2) if length not in (None, "") else None
     except (TypeError, ValueError):
         length = None
     return {
@@ -869,6 +871,7 @@ _USER_FIELDS = (
     "revision",
     "te",
     "terminator",
+    "open_after",
     "supply_watts",
     "legacy_range",
 )
