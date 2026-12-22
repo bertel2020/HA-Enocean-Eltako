@@ -77,6 +77,7 @@ from .catalog import (
     OPT_SETPOINT_MAX,
     OPT_SETPOINT_MIN,
     OPT_SETPOINT_STEP,
+    OPT_SILENT_AFTER,
     OPT_SOURCE,
     OPT_STALE_AFTER,
     OPT_STATUS_CHANNEL,
@@ -232,6 +233,7 @@ OPTION_KEYS = (
     OPT_TEMPERATURE_SENSOR,
     OPT_SEND_INTERVAL,
     OPT_UNAVAILABLE_WHEN_SILENT,
+    OPT_SILENT_AFTER,
     OPT_STATUS_REQUEST,
     OPT_LONG_PRESS,
     OPT_DOUBLE_PRESS,
@@ -272,6 +274,7 @@ MORE_FIELDS = (
     OPT_INVERT,
     OPT_STATUS_REQUEST,
     OPT_UNAVAILABLE_WHEN_SILENT,
+    OPT_SILENT_AFTER,
     OPT_LONG_PRESS,
     OPT_DOUBLE_PRESS,
     OPT_RAIN_HOLD,
@@ -727,6 +730,17 @@ class DeviceForm:
         if OPT_STATUS_REQUEST in model.options:
             schema[vol.Required(OPT_STATUS_REQUEST, default=False)] = BooleanSelector()
         if model.interval:
+            schema[vol.Required(OPT_SILENT_AFTER, default=3 * model.interval // 60)] = (
+                NumberSelector(
+                    NumberSelectorConfig(
+                        min=0,
+                        max=10080,
+                        step=1,
+                        unit_of_measurement="min",
+                        mode=NumberSelectorMode.BOX,
+                    )
+                )
+            )
             schema[vol.Required(OPT_UNAVAILABLE_WHEN_SILENT, default=False)] = BooleanSelector()
         if OPT_ROCKER_ON in model.options:
             schema[vol.Optional(SECTION_ROCKER, default={})] = _buttons_section(

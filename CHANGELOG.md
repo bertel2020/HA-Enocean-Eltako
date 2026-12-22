@@ -6,6 +6,10 @@
 
 ### New
 
+- **Silent devices**
+  - **Report as silent after** sets the limit per device in minutes (preset: three times the usual
+    interval, 0 = never); "Unavailable when silent" uses the same limit
+  - The repair links to the device
 - **One dialog for every bus connection**
   - Type (BBV14 45 cm, BBV14 100 cm, bus cable, none), "from" and "to" (cabinet, row, device) and
     the length; reached from the cable, the row end and the dialog of the last device

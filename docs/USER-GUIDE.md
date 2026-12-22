@@ -465,7 +465,9 @@ EEP, the type with the area below it, the latest values, and when it was last he
 signal strength and a note for weak reception (below -85 dBm), which a repeater or a better
 gateway position helps. The arrow opens the details. They start with four answers: state, last heard, signal (good, fair or weak) and confirmed commands, followed by the buttons (open in Home Assistant, telegrams, teach in, links). Below are the latest values, the sender IDs with **Test all**, the settings with **Edit** (the device page in Home Assistant) and the note; **Entities** and **Technical** (model, EEP, area, labels, gateway, device ID, reception, last telegrams) are folded. Your devices
 without a telegram in the monitor's buffer are listed too (**not heard**, with **silent** for a
-device whose usual interval has passed three times). For an unknown sender the list adds the
+device not heard for longer than its limit: three times its usual interval, changeable per device
+under **Configure → More settings → Report as silent after**, 0 = never; the repair for it links to
+the device). For an unknown sender the list adds the
 telegram type and what its telegrams tell: a teach-in profile or the profiles that could fit.
 With several gateways, a device's details list **Heard by**: each gateway with its last signal
 and telegram count, the strongest one tagged **best**; a device that no gateway hears directly

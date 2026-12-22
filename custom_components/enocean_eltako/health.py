@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 
@@ -106,6 +107,12 @@ def async_setup_health(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> 
             if device.check_silence(now):
                 hours = (now - (device.stats.last_seen or device.started)) / 3600
                 gateway = hass.config_entries.async_get_entry(device.stats.gateway or "")
+                number = f"{hours:.1f}"
+                if hass.config.language.startswith("de"):
+                    number = number.replace(".", ",")
+                registered = dr.async_get(hass).async_get_device_by_identifier(
+                    (DOMAIN, device.unique_prefix), entry.entry_id
+                )
                 ir.async_create_issue(
                     hass,
                     DOMAIN,
@@ -115,8 +122,11 @@ def async_setup_health(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -> 
                     translation_key="device_silent",
                     translation_placeholders={
                         "name": device.subentry.title,
-                        "hours": f"{hours:.1f}",
+                        "hours": number,
                         "gateway": gateway.title if gateway else "-",
+                        "url": f"/config/devices/device/{registered.id}"
+                        if registered
+                        else f"/config/integrations/integration/{DOMAIN}",
                     },
                 )
             else:

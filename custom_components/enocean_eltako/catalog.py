@@ -38,6 +38,7 @@ OPT_LONG_PRESS = "long_press"  # E6: seconds held for a long press
 OPT_DOUBLE_PRESS = "double_press"  # E6: max seconds between the presses of a double press
 OPT_STATUS_REQUEST = "status_request"  # E2: actuator answers "send confirmation" (FL62, FD62)
 OPT_UNAVAILABLE_WHEN_SILENT = "unavailable_when_silent"  # E5: entities unavailable when silent
+OPT_SILENT_AFTER = "silent_after"  # E5: minutes without a telegram; unset: 3x interval, 0: never
 OPT_CALIBRATION = "calibration"  # I6 cover: passive | before_move
 OPT_FIELDS = "fields"  # device added by EEP: the profile values shown as sensors
 OPT_SOURCE = "source"  # I9 virtual sensor: the HA entity whose state is sent

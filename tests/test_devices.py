@@ -1612,6 +1612,85 @@ async def test_last_seen_and_silence_repair(hass: HomeAssistant, gateway, monkey
 
 
 @pytest.mark.parametrize(
+    ("gateway", "after", "raised"),
+    [
+        ([_subentry("meter", "05-00-00-12", "Waschmaschine")], 31, True),
+        ([_subentry("meter", "05-00-00-12", "Waschmaschine", silent_after=120)], 119, False),
+        ([_subentry("meter", "05-00-00-12", "Waschmaschine", silent_after=120)], 121, True),
+        ([_subentry("meter", "05-00-00-12", "Waschmaschine", silent_after=10)], 11, True),
+        ([_subentry("meter", "05-00-00-12", "Waschmaschine", silent_after=0)], 10_000, False),
+    ],
+    indirect=["gateway"],
+)
+async def test_silence_limit_per_device(
+    hass: HomeAssistant, gateway, monkeypatch, after, raised
+) -> None:
+    import time as time_module
+
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.enocean_eltako import health
+
+    entry, _server = gateway
+    later = time_module.time() + after * 60
+    monkeypatch.setattr(health.time, "time", lambda: later)
+    entry.runtime_data.health_check()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"device_silent_{BASE}_05-00-00-12")
+    assert (issue is not None) is raised
+
+
+@pytest.mark.parametrize(
+    ("gateway", "language", "hours"),
+    [
+        ([_subentry("meter", "05-00-00-12", "Waschmaschine")], "en", "2.0"),
+        ([_subentry("meter", "05-00-00-12", "Waschmaschine")], "de", "2,0"),
+    ],
+    indirect=["gateway"],
+)
+async def test_silence_repair_links_to_the_device(
+    hass: HomeAssistant, gateway, monkeypatch, language, hours
+) -> None:
+    import time as time_module
+
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.enocean_eltako import health
+
+    entry, _server = gateway
+    hass.config.language = language
+    later = time_module.time() + 2 * 3600
+    monkeypatch.setattr(health.time, "time", lambda: later)
+    entry.runtime_data.health_check()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"device_silent_{BASE}_05-00-00-12")
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, f"{BASE}_05-00-00-12"), entry.entry_id
+    )
+    assert issue.translation_placeholders["url"] == f"/config/devices/device/{device.id}"
+    assert issue.translation_placeholders["hours"] == hours
+
+
+@pytest.mark.parametrize(
+    "gateway", [[_subentry("meter", "05-00-00-12", "Waschmaschine")]], indirect=True
+)
+async def test_silence_limit_is_offered_in_the_device_dialog(hass: HomeAssistant, gateway) -> None:
+    entry, _server = gateway
+    subentry_id = next(iter(entry.subentries))
+    result = await entry.start_subentry_reconfigure_flow(hass, subentry_id)
+    more = next(v for k, v in result["data_schema"].schema.items() if k == "more_settings")
+    field = next(k for k in more.schema.schema if k == "silent_after")
+    assert field.default() == 30  # three times the meter's interval, in minutes
+
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Waschmaschine", "more_settings": {"silent_after": 240}}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.subentries[subentry_id].data["silent_after"] == 240
+    device = next(iter(entry.runtime_data.devices.values()))
+    assert device.silence_limit == 240 * 60
+
+
+@pytest.mark.parametrize(
     "esp3_gateway",
     [[_subentry("temp_humidity", "01-82-0A-11", "FAFT")]],
     indirect=True,

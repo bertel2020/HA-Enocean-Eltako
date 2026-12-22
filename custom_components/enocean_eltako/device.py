@@ -23,6 +23,7 @@ from .catalog import (
     OPT_PLATFORM,
     OPT_ROCKER_OFF,
     OPT_ROCKER_ON,
+    OPT_SILENT_AFTER,
     OPT_STATUS_CHANNEL,
     OPT_WALL_OFF,
     OPT_WALL_ON,
@@ -157,7 +158,7 @@ class EnOceanDevice:
         self.last_telegram: RadioTelegram | None = None  # last one heard
         self.stats = RadioStats()
         self.started = time.time()
-        self.silent = False  # E5: no telegram for 3x the expected interval
+        self.silent = False  # E5: no telegram for silence_limit seconds
         self._listeners: list[Listener] = []
         self._replay_listeners: list[Callable[[], None]] = []
         self.replaying = False  # a Device Proxy replay is being fed in
@@ -375,8 +376,14 @@ class EnOceanDevice:
 
     @property
     def silence_limit(self) -> float | None:
-        """Seconds after which the device counts as silent (3x its interval)."""
-        return 3 * self.model.interval if self.model.interval else None
+        """Seconds after which the device counts as silent: its own setting, else 3x its
+        interval; None: never."""
+        if not self.model.interval:
+            return None
+        minutes = self.options.get(OPT_SILENT_AFTER)
+        if minutes is None:
+            return 3 * self.model.interval
+        return minutes * 60 or None
 
     def check_silence(self, now: float) -> bool:
         """Update and return the silent flag."""

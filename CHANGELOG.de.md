@@ -6,6 +6,10 @@
 
 ### Neu
 
+- **Stumme Geräte**
+  - **Als stumm melden nach** legt die Schwelle je Gerät in Minuten fest (Vorgabe: das Dreifache
+    des üblichen Sendeabstands, 0 = nie); „Nicht verfügbar bei Stille“ nutzt dieselbe Schwelle
+  - Die Reparatur verlinkt auf das Gerät
 - **Ein Dialog für jede Busverbindung**
   - Typ (BBV14 45 cm, BBV14 100 cm, Busleitung, keine), „Von“ und „Nach“ (Schrank, Reihe, Gerät)
     und die Länge; erreichbar über die Leitung, das Reihenende und den Dialog des letzten Geräts

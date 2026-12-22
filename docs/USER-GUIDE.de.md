@@ -492,8 +492,10 @@ Die Ansicht **Geräte** ist die erste. Darüber steht jedes Gateway in einer Zei
 die Art mit dem Bereich darunter, die letzten Werte und wann es zuletzt gehört wurde, mit
 Signalstärke und einem Hinweis bei schwachem Empfang (unter -85 dBm), dem ein Repeater oder ein
 besserer Gateway-Standort hilft. Der Pfeil öffnet die Details. Sie beginnen mit vier Antworten: Zustand, zuletzt gehört, Signal (gut, mittel oder schwach) und bestätigte Befehle, darunter die Knöpfe (in Home Assistant öffnen, Telegramme, Einlernen, Verbindungen). Es folgen die letzten Werte, die Sender-IDs mit **Alle testen**, die Einstellungen mit **Bearbeiten** (die Geräteseite in Home Assistant) und die Notiz; **Entitäten** und **Technik** (Modell, EEP, Bereich, Labels, Gateway, Geräte-ID, Empfang, letzte Telegramme) sind eingeklappt. Auch deine Geräte ohne Telegramm im Puffer des Monitors stehen
-in der Liste (**nicht gehört**, und **still** bei einem Gerät, dessen üblicher Abstand dreimal
-verstrichen ist). Bei einem unbekannten Sender kommen der Telegrammtyp dazu und was seine
+in der Liste (**nicht gehört**, und **still** bei einem Gerät, das länger als seine Schwelle nicht
+gehört wurde: ab Werk das Dreifache des üblichen Sendeabstands, je Gerät unter **Konfigurieren →
+Weitere Einstellungen → Als stumm melden nach** änderbar, 0 = nie). Die Reparatur dazu verlinkt auf
+das Gerät. Bei einem unbekannten Sender kommen der Telegrammtyp dazu und was seine
 Telegramme verraten: ein Lerntelegramm-Profil oder die Profile, die passen könnten.
 Bei mehreren Gateways zeigen die Details eines Geräts **Gehört von**: jedes Gateway mit letztem
 Signal und Telegrammzahl, das stärkste mit dem Hinweis **am besten**; ein Gerät, das kein Gateway

@@ -802,6 +802,7 @@
                 "model_name": "Model (optional)",
                 "invert": "Invert",
                 "status_request": "Ask for the state at startup",
+                "silent_after": "Report as silent after",
                 "unavailable_when_silent": "Unavailable when silent",
                 "long_press": "Long press from",
                 "double_press": "Double press within",
@@ -818,7 +819,8 @@
                 "model_name": "Only shown in the telegram monitor and on the device page. The behaviour depends on the profile, not on the model. You can type another model.",
                 "invert": "Contacts: on means closed. Window handles: closed and tilted trade places (handle fitted the other way up). Switching actuators with reversed relay logic: commands and state are swapped.",
                 "status_request": "Only for actuators that answer a confirmation request (FL62, FR62, FD62). Others keep their last state, marked as assumed, until they report.",
-                "unavailable_when_silent": "Show the entities as unavailable when the device was not heard for three times its usual interval.",
+                "silent_after": "Minutes without a telegram until the device counts as silent and a repair is raised. Preset: three times its usual interval. 0 = never.",
+                "unavailable_when_silent": "Show the entities as unavailable when the device counts as silent.",
                 "rain_hold": "Minutes “Rain recently” stays on after the last rain.",
                 "calibration": "Before an uncertain move, the cover first drives to the nearer end when its position may be off by more than 10 points.",
                 "run_time_tenths": "Send controller run times in tenths of a second, precise for short moves and slats. Only for actuators that know this form (newer firmware); otherwise whole seconds, as the old eltako integration sent them.",
@@ -979,6 +981,7 @@
                 "model_name": "Model (optional)",
                 "invert": "Invert",
                 "status_request": "Ask for the state at startup",
+                "silent_after": "Report as silent after",
                 "unavailable_when_silent": "Unavailable when silent",
                 "long_press": "Long press from",
                 "double_press": "Double press within",
@@ -995,7 +998,8 @@
                 "model_name": "Only shown in the telegram monitor and on the device page. The behaviour depends on the profile, not on the model. You can type another model.",
                 "invert": "Contacts: on means closed. Window handles: closed and tilted trade places (handle fitted the other way up). Switching actuators with reversed relay logic: commands and state are swapped.",
                 "status_request": "Only for actuators that answer a confirmation request (FL62, FR62, FD62). Others keep their last state, marked as assumed, until they report.",
-                "unavailable_when_silent": "Show the entities as unavailable when the device was not heard for three times its usual interval.",
+                "silent_after": "Minutes without a telegram until the device counts as silent and a repair is raised. Preset: three times its usual interval. 0 = never.",
+                "unavailable_when_silent": "Show the entities as unavailable when the device counts as silent.",
                 "rain_hold": "Minutes “Rain recently” stays on after the last rain.",
                 "calibration": "Before an uncertain move, the cover first drives to the nearer end when its position may be off by more than 10 points.",
                 "run_time_tenths": "Send controller run times in tenths of a second, precise for short moves and slats. Only for actuators that know this form (newer firmware); otherwise whole seconds, as the old eltako integration sent them.",
@@ -1545,7 +1549,7 @@
     },
     "device_silent": {
       "title": "{name} not heard for {hours} h",
-      "description": "{name} usually reports regularly but has not been heard for {hours} hours. Last received by: {gateway}. Check its battery or power supply and the radio range."
+      "description": "{name} usually reports regularly but has not been heard for {hours} hours. Last received by: {gateway}. Check its battery or power supply and the radio range.\n\n[Open {name}]({url})"
     },
     "device_profile_mismatch": {
       "title": "{name} sends telegrams that do not fit its profile",
