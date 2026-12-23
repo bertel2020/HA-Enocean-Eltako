@@ -214,6 +214,9 @@
 
 ### Behoben
 
+- **Status im Panel-Kopf bei mehreren Gateways**
+  - Ein ruhendes Bus-Gateway („Bei Bedarf“) lässt den Kopf nicht mehr „Bei Bedarf“ anzeigen
+  - Der Kopf nennt jetzt, wie viele Gateways verbunden bzw. wie viele davon getrennt sind
 - **Schmale Fenster und Nachfragen**
   - Die Telegrammtabelle lässt auch bei mehreren Gateways Platz für den Inhalt
   - **Bus entfernen** fragt vorher nach

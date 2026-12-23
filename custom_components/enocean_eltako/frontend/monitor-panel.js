@@ -3261,15 +3261,19 @@ class EnOceanEltakoPanel extends HTMLElement {
       .join(""));
   }
 
-  /** Under the name, as in Device Proxy: the worst state of the loaded gateways, and the version. */
+  /** Under the name, as in Device Proxy: the loaded gateways summed up, and the version.
+   *  An on-demand gateway at rest is no fault and does not count against the others. */
   _renderBrandState() {
     const line = this.shadowRoot.getElementById("brandState");
     if (!line) return;
     const t = this._t;
     const loaded = this._gateways.filter((gw) => gw.loaded);
-    const [cls, label] = loaded.some((gw) => !gw.connected && !gw.on_demand) ? ["bad", t.disconnected]
+    const down = loaded.filter((gw) => !gw.connected && !gw.on_demand).length;
+    const up = loaded.filter((gw) => gw.connected).length;
+    const several = loaded.length > 1;
+    const [cls, label] = down ? ["bad", several ? t.disconnectedOf(down, loaded.length) : t.disconnected]
       : loaded.some((gw) => gw.proxy?.via_fallback) ? ["idle", t.viaFallback("")]
-      : loaded.some((gw) => !gw.connected) ? ["idle", t.onDemand] : ["ok", t.connected];
+      : !up ? ["idle", t.onDemand] : ["ok", several ? t.gatewaysConnected(up) : t.connected];
     line.hidden = !loaded.length;
     const state = line.querySelector(".state");
     if (state.className !== `state ${cls}`) state.className = `state ${cls}`;

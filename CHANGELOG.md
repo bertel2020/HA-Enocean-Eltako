@@ -200,6 +200,9 @@
 
 ### Fixed
 
+- **Status in the panel header with several gateways**
+  - A bus gateway resting "on demand" no longer makes the header read "On demand"
+  - The header now says how many gateways are connected, or how many of them are disconnected
 - **Narrow windows and confirmations**
   - The telegram table leaves room for the content, also with several gateways
   - **Remove bus** asks first
