@@ -1299,7 +1299,7 @@ for (const lang of ["en", "de"]) {
     expect("and the lists are as at first", `${panel._filter.unknown} ${panel._devGroup} ${panel._in.bus.cols.size > 0}`, "false area true");
     text();
     await click('[data-set-tab="about"]');
-    expect("About names version, gateways and devices", /1\.19\.0 · 2 .* · 6 /.test(q("#setFacts").textContent), true);
+    expect("About names version, gateways and devices", /1\.20\.0 · 2 .* · 6 /.test(q("#setFacts").textContent), true);
     const links = [...root.querySelectorAll("#settings a.setlink")];
     expect("help and support links open in a new tab", `${links.length} ${links.every((a) => a.target === "_blank" && a.rel.includes("noopener"))}`, "7 true");
     expect("guide and news in the language of the panel", links.slice(0, 2).map((a) => a.getAttribute("href").split("/").pop()).join(), lang === "de" ? "USER-GUIDE.de.md,CHANGELOG.de.md" : "USER-GUIDE.md,CHANGELOG.md");
@@ -1810,7 +1810,7 @@ for (const lang of ["en", "de"]) {
       expect("phone: the gear opens the list", state(), "list null");
       expect("phone: no page is chosen, every row is reachable", items().map((b) => `${b.getAttribute("aria-selected")}${b.tabIndex}`).join(), "false0,false0,false0");
       expect("phone: a row says what is set", items().every((b) => b.querySelector(".setsum")?.textContent.length > 0), true);
-      expect("phone: the last row names the version", /1\.19\.0/.test(items()[2].textContent), true);
+      expect("phone: the last row names the version", /1\.20\.0/.test(items()[2].textContent), true);
       items()[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
       await settle();
       expect("phone: arrows move in the list without opening", state(), "list null");

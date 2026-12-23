@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 1.20.0 - 2026-12-23
+
 ### New
 
 - **Teaching in over the bus (experimental)**
