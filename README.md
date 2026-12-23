@@ -56,6 +56,10 @@ The screenshots show sample data from the **EnOcean** sidebar panel.
 | --- |
 | ![Takeover](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/takeover-desktop-light.png) |
 
+| Installation: cabinets |
+| --- |
+| ![Installation cabinets](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/cabinets-desktop-light.png) |
+
 | Installation: device list | Installation: links |
 | --- | --- |
 | ![Installation devices](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/installation-devices-desktop-light.png) | ![Installation links](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/installation-links-desktop-light.png) |
