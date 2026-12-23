@@ -2033,6 +2033,7 @@ export const busView = {
     // left out of the senders: while they are read, and afterwards when they were read
     const read = run ? run.phase === "senders" : seen.devices.some((x) => x.senders);
     if (read && d.senders_readable === false) return `<br><span class="isub">${esc(F.notRead)}</span>`;
+    if (!run && d.senders_time) return `<br><span class="isub">${esc(F.sendersOf(new Date(d.senders_time * 1000).toLocaleDateString(this._hass?.language || "en")))}</span>`;
     if (run?.phase !== "senders") return "";
     const done = run.done?.[d.address];
     if (done !== undefined) return `<br><span class="tag ok">✓ ${esc(F.senderCount(done))}</span>`;
@@ -2071,14 +2072,24 @@ export const busView = {
       }
       this._bvFamStop();
     };
+    const conn = this._hass.connection;
+    // the server stops the reading with the connection; a new one needs a yes of its own
+    run.lost = () => {
+      if (state.fam !== run) return;
+      fail("connection_lost");
+      this._bvFamStop();
+    };
+    conn.addEventListener?.("disconnected", run.lost);
+    run.unlisten = () => conn.removeEventListener?.("disconnected", run.lost);
     try {
-      run.sub = this._hass.connection.subscribeMessage(done, { type: "enocean_eltako/installation/read_fam14", bus_id: bus.id, opt_in: true, senders: state.famSenders });
+      run.sub = conn.subscribeMessage(done, { type: "enocean_eltako/installation/read_fam14", bus_id: bus.id, opt_in: true, senders: state.famSenders }, { resubscribe: false });
       this._bvTick(run);
       this._renderInstallation();
       await run.sub;
     } catch (err) {
+      run.unlisten();
       state.fam = null;
-      fail(err?.code);
+      fail(typeof err?.code === "string" ? err.code : "connection_lost");
       this._renderInstallation();
     }
   },
@@ -2103,6 +2114,7 @@ export const busView = {
     const state = this._in.bus;
     const run = state.fam;
     state.fam = null;
+    run?.unlisten?.();
     this._renderInstallation();
     if (run?.sub) {
       try {
@@ -2169,8 +2181,16 @@ export const busView = {
       Object.assign(doc, { installation: event.installation, installation_checks: event.checks, installation_observed: event.observed });
       this._bvStopListen();
     };
+    const conn = this._hass.connection;
+    const lost = () => {
+      conn.removeEventListener?.("disconnected", lost);
+      if (!state.listening) return;
+      state.error = this._t.inst.busv.errors.connection_lost;
+      this._bvStopListen();
+    };
+    conn.addEventListener?.("disconnected", lost);
     try {
-      state.listening = this._hass.connection.subscribeMessage(done, msg);
+      state.listening = conn.subscribeMessage(done, msg, { resubscribe: false });
       this._renderInstallation();
       await state.listening;
     } catch (err) {

@@ -3446,6 +3446,27 @@ async def test_rocker_cover_repeated_command_does_not_stop(hass: HomeAssistant, 
 
 
 @pytest.mark.parametrize("gateway", [_ROCKER_COVER], indirect=True)
+async def test_rocker_partial_run_is_timed_from_the_send(hass: HomeAssistant, gateway) -> None:
+    """A press held back while the bus is locked: the stop must not be timed before it."""
+    entry, server = gateway
+    entity_id = _entity(hass, "cover", f"{BASE}_05-00-00-26_1_cover")
+    _push(server, 0x05, b"\x50", 0x05000026)  # closed: the position is known
+    await _settle(hass)
+    entry.runtime_data.queue.pause()
+    server.received.clear()
+    await hass.services.async_call(
+        "cover", "set_cover_position", {"entity_id": entity_id, "position": 50}
+    )
+    component = hass.data["cover"]
+    cover = component.get_entity(entity_id)
+    assert cover._cancel_stop is None  # nothing sent, nothing timed
+    entry.runtime_data.queue.resume()
+    await _settle(hass)
+    assert cover._cancel_stop is not None
+    cover._cancel_timed_stop()
+
+
+@pytest.mark.parametrize("gateway", [_ROCKER_COVER], indirect=True)
 async def test_rocker_cover_stop_after_run_started_elsewhere(hass: HomeAssistant, gateway) -> None:
     """A run started at the wall switch is known from the moving status: Stop presses its button."""
     _entry, server = gateway

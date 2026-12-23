@@ -129,6 +129,19 @@ def _taught(inventory: Inventory, address: int) -> dict[str, Any]:
     }
 
 
+def _keep_senders(devices: list[dict[str, Any]], previous: dict[str, Any]) -> None:
+    """A reading of the device list only, or one stopped before the senders, keeps those read
+    before, with the time they were read."""
+    before = {(d["address"], d["code"]): d for d in previous["devices"] if "senders" in d}
+    for device in devices:
+        old = before.get((device["address"], device["code"]))
+        if "senders" in device or old is None:
+            continue
+        device["senders"] = old["senders"]
+        device["senders_complete"] = old.get("senders_complete", False)
+        device["senders_time"] = old.get("senders_time", previous["time"])
+
+
 def _on_bus(entry: ConfigEntry) -> bool:
     model = MODELS.get(entry.data.get(CONF_MODEL, ""))
     return model is not None and model.bus
@@ -408,7 +421,11 @@ class Installation:
             # what the panel does not edit stays: where it came from in the notes
             module |= {k: old[k] for k in ("origin", "supply_id", "placeholder")}
             # what was read from the actuator goes with its address
-            if module["first_address"] == old["first_address"]:
+            if (
+                module["first_address"] == old["first_address"]
+                and module["bus"] == old["bus"]
+                and old["type"] in ("", module["type"])
+            ):
                 module |= {k: old[k] for k in ("taught", "taught_complete", "taught_date")}
             else:
                 forget_taught(module)
@@ -564,6 +581,12 @@ class Installation:
         mapped["retired"] = self.data["retired"]  # of this installation, not of the file
         self.data = mapped
         self._commit(before, delete_manual=False)
+        buses = {bus["id"] for bus in mapped["buses"]}
+        if gone := [bus_id for bus_id in self.fam14_read if bus_id not in buses]:
+            for bus_id in gone:
+                del self.fam14_read[bus_id]
+                self.fam14_memory.pop(bus_id, None)
+            self._save_fam14()
         return len(mapped["modules"])
 
     # ---- what the panel shows -----------------------------------------------------------------
@@ -998,7 +1021,14 @@ class Installation:
             for device in reading["devices"]:
                 module = module_at(self.data, bus_id, device["address"], device["channels"])
                 if module is not None and module["first_address"] == device["address"]:
-                    result["senders"] += set_taught(module, device, date)
+                    read = device.get("senders_time")  # senders kept from an earlier reading
+                    result["senders"] += set_taught(
+                        module,
+                        device,
+                        dt_util.as_local(dt_util.utc_from_timestamp(read)).date().isoformat()
+                        if read
+                        else date,
+                    )
         if result["added"] or result["completed"] or result["senders"]:
             self._commit(before, delete_manual=False)
         return result
@@ -1028,8 +1058,10 @@ class Installation:
                 }
                 for address, d, rows, complete in rows_of
             }
+        previous = self.fam14_read.get(bus_id)
+        now = time.time()
         self.fam14_read[bus_id] = {
-            "time": time.time(),
+            "time": now,
             "base_id": format_id(inventory.base_id),
             "version": inventory.fam.version if inventory.fam else "",
             "silent": inventory.silent,
@@ -1051,6 +1083,8 @@ class Installation:
                 for d in inventory.devices
             ],
         }
+        if previous is not None and previous["base_id"] == self.fam14_read[bus_id]["base_id"]:
+            _keep_senders(self.fam14_read[bus_id]["devices"], previous)
         self._save_fam14()
 
     def record_bus_write(self, bus_id: str, sender: int, results: Sequence[JobResult]) -> None:
@@ -1084,6 +1118,7 @@ class Installation:
             if any(value[:4])
         ]
         device["senders_complete"] = True
+        device.pop("senders_time", None)  # read just now
         memory = self.fam14_memory.get(bus_id, {}).get(str(address))
         layout = layout_for(bytes.fromhex(device["code"]), device["channels"])
         if memory is not None and layout is not None:

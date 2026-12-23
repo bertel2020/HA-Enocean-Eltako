@@ -200,6 +200,20 @@
 
 ### Behoben
 
+- **Während der Bus gelesen oder geschrieben wird**
+  - Auch ein in dieser Zeit neu geladenes Gateway hält seine Befehle zurück
+  - Ein durch Verbindungsabbruch beendetes Lesen oder Mithören startet nicht mehr von selbst neu
+  - Die Teilfahrt eines Rollladens per Richtungstaster zählt ab dem Senden des Tastendrucks
+- **Gelesene Sender**
+  - Nur die Geräteliste zu lesen oder vor den Sendern abzubrechen, behält die früher gelesenen, mit ihrem Datum
+  - Sie entfallen, wenn sich Bus oder Typ eines Moduls ändern; ein Import entfernt Lesungen nicht mehr vorhandener Busse
+- **Panel: Eingaben gehen nicht mehr ungefragt verloren**
+  - Der Dialog eines Senders fragt vor dem Verwerfen, Enter in der Notiz beginnt eine neue Zeile, Speichern hat einen festen Platz
+  - Geänderte Gateway-Einstellungen überstehen ein Neuzeichnen der Seite
+  - **Telegramm senden** holt sein Formular ins Bild
+- **Panel: Handy und Lesbarkeit**
+  - Filterzeilen brechen um, größere Tippflächen, kräftigerer Fokusrahmen, Gerätenamen auf zwei Zeilen
+  - Einstellungen: „Hilfe und Info“ ist der letzte Eintrag, ein getrenntes Gateway steht in der Handy-Liste
 - **FSB14 V5.2**: Einstellungen des Rollladenaktors wurden als eingelernte Sender gelesen
   (00-00-17-3B und weitere); lies den Bus neu und dokumentiere die Sender erneut, falls du das
   schon getan hattest

@@ -198,10 +198,12 @@ export const INSTALLATION_STYLE = `
   .installation .place select { flex: 1.5 1 0; min-width: 0; font: inherit; font-size: calc(12px * var(--fs)); padding: 4px 4px; border: 0; background: transparent; color: inherit; }
   .installation .place .placeclr { flex: none; all: unset; cursor: pointer; color: var(--muted); padding: 0 8px; font-size: calc(12px * var(--fs)); }
   .installation .place .placeclr:hover, .installation .place .placeclr:focus-visible { color: var(--bad); }
+  .installation .place .placeclr:focus-visible { outline: 2px solid var(--focus); border-radius: 4px; }
   /* the clear button and the separators of a place stay quiet until the row is looked at */
   .installation .place .placeclr { opacity: 0; transition: opacity .15s; }
   .installation .itable tr:hover .place .placeclr, .installation .place:focus-within .placeclr, .installation .place .placeclr:focus-visible { opacity: 1; }
   .installation .place > i { opacity: .35; font-style: normal; }
+  @media (hover: none) { .installation .place .placeclr { opacity: 1; } }
   .installation .stiles.quiet { padding: 0; align-items: center; }
   /* the views and the tools sit close together; the counters hang right under them */
   .installation .ibody > .fbar { margin-bottom: -6px; }
@@ -694,7 +696,6 @@ export const INSTALLATION_STYLE = `
     .installation .ul-acts > .seg button { flex: 1; min-height: 44px; }
     .installation .ul-acts .chip { min-height: 44px; }
     .installation .ul-filter { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .installation .ul-chips, .installation .ul-sels { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
     .installation .ul-views { flex-wrap: nowrap; }
     .installation .ul-chips > *, .installation .ul-views > * { flex: none; }
     .installation .ul-chip { flex: none; min-height: 44px; border-radius: 22px; }
@@ -720,6 +721,8 @@ export const INSTALLATION_STYLE = `
     .installation .ul-card .ul-t .place select { flex: 1 0 100%; width: 100%; max-width: 100%; }
     .installation .ul-card .ul-t .place input { flex: 1 1 60px; width: auto; min-width: 0; }
     .installation .ul-card .ul-t .place > i { display: none; }
+    .installation .ul-card .ul-t .place select, .installation .ul-card .ul-t .place input, .installation .ul-card .ul-t .place .placeadd { min-height: 40px; box-sizing: border-box; }
+    .installation .ul-card .ul-t .place .placeclr { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
     .installation .ul-card .ul-t td.rmenu { position: absolute; right: 6px; top: 4px; box-shadow: none; }
     .installation .ul-card .ul-t td.pick { position: absolute; right: 11px; top: 52px; }
     .installation .ul-card .ul-t td.pick.none { display: none; }

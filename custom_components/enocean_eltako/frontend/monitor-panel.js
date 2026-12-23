@@ -415,7 +415,7 @@ const STYLE = `
   .m-only { display: none; }
   .panel[data-view="devices"] .more.m-only, .panel[data-view="telegrams"] .more.m-only { display: inline; } /* the documentation entries live in this menu */
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  .sendform { padding: 12px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+  .sendform { scroll-margin: 120px 0 90px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--warn) 8%, transparent); }
   .sendform[hidden] { display: none; }
   .sendform h3 { margin: 0 0 4px; font-size: calc(14px * var(--fs)); font-weight: 500; }
   .sendform p { margin: 0 0 10px; font-size: calc(12px * var(--fs)); color: var(--muted); }
@@ -674,7 +674,7 @@ const STYLE = `
   #panel.slim .devices .tile { width: 30px; height: 30px; border-radius: 8px; }
   #panel.slim .devices .tile svg { width: 17px; height: 17px; }
   #panel.slim .devices .dev .sub { overflow-wrap: break-word; }
-  #panel.slim .devices .dev .line1 .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #panel.compact .devices .dev .line1 .name, #panel.slim .devices .dev .line1 .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   #panel.slim .devices .dev .stats .tag { display: none; }
   /* phone rows: name and why, value, one action; ID and reception are in the opened row */
   #panel.slim .devices .dev .ident { grid-column: 2; grid-row: 1; }
@@ -1367,7 +1367,7 @@ class EnOceanEltakoPanel extends HTMLElement {
           </details>
           <div id="instBody"></div></div>
           <div class="takeover" id="takeover"></div>
-          <div class="settings" id="settings"><h2 class="settitle">${esc(t.settings.title)}</h2><div class="setside"><div class="settabs" id="setTabs" role="tablist" aria-orientation="vertical" aria-label="${esc(t.settings.title)}"></div><span class="sethead">Home Assistant</span><a class="intout" href="/config/integrations/integration/enocean_eltako" data-open-integration title="${esc(t.openIntegration)}" aria-label="${esc(t.openIntegration)}"><span class="t">${esc(t.settings.integration)}<span class="setsum">${esc(t.settings.haOpen)}</span></span>${svg(ICON.open)}</a></div><button type="button" class="setback" data-set-back>‹ ${esc(t.settings.title)}</button><div id="setPane" role="tabpanel"></div></div>
+          <div class="settings" id="settings"><h2 class="settitle">${esc(t.settings.title)}</h2><div class="setside"><div class="settabs" id="setTabs" role="tablist" aria-orientation="vertical" aria-label="${esc(t.settings.title)}"></div></div><button type="button" class="setback" data-set-back>‹ ${esc(t.settings.title)}</button><div id="setPane" role="tabpanel"></div></div>
           <table class="telegrams tg-only" id="table"><colgroup id="cols"></colgroup><thead id="thead"></thead><tbody id="list"></tbody></table>
           <div class="pager list-only" id="pager">
             <button class="chip newer" id="newer" hidden></button>
@@ -2667,6 +2667,9 @@ class EnOceanEltakoPanel extends HTMLElement {
       $("sendGatewayRow").hidden = loaded.length < 2;
       this._renderSenders();
       this._sendTypeChanged(false);
+      // the form sits above the list, which may be scrolled far down
+      $("sendForm").scrollIntoView?.({ block: "nearest" });
+      $("sendSender").focus({ preventScroll: true });
     } else if ($("notice").querySelector("span").textContent === this._t.noSenders) {
       this._notice(""); // the hint belongs to the form
     }

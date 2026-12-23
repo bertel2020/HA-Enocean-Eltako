@@ -1848,7 +1848,7 @@ for (const lang of ["en", "de"]) {
     expect("a sender read from the actuator, one of Home Assistant, one written down and one of a channel without a device", ["00-8B-4E-40", "FF-00-11-81", "05-00-00-A1", "00-00-17-3B", "FE-F1-2A-04"].every((id) => rowOf(id)), true);
     expect("every sender once", new Set(rows().map((r) => r.dataset.slRow)).size, rows().length);
     expect("a sender without a name is marked", rowOf("00-8B-4E-40").classList.contains("attn") && !rowOf("00-00-17-3B").classList.contains("attn"), true);
-    expect("a read sender says what it switches and where it is known from", rowOf("00-8B-4E-40").querySelector(".sl-uses").textContent.includes("Licht Diele") && !!rowOf("00-8B-4E-40").querySelector(".sl-src i.on"), true);
+    expect("a read sender says what it switches and where it is known from", rowOf("00-8B-4E-40").querySelector(".sl-uses").textContent.includes("Licht Diele") && !!rowOf("00-8B-4E-40").querySelector(".sl-src i"), true);
     expect("the sender of a channel without a device names that channel", rowOf("00-00-17-3B").querySelector(".sl-uses").textContent.includes("Licht Kellertreppe"), true);
     root.querySelector('#installation [data-sl-filter="noname"]').click();
     await settle();

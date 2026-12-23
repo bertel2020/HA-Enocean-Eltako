@@ -81,6 +81,7 @@ class BusGroup:
         self.key = key
         self._members: dict[str, BusMember] = {}
         self.failovers = 0
+        self._paused = False
 
     def __len__(self) -> int:
         return len(self._members)
@@ -91,6 +92,8 @@ class BusGroup:
 
     def add(self, member: BusMember) -> Callable[[], None]:
         self._members[member.key] = member
+        if self._paused:  # loaded while the bus is in use
+            member.queue.pause()
         return lambda: self.remove(member.key)
 
     def remove(self, key: str) -> None:
@@ -112,6 +115,7 @@ class BusGroup:
         retries: int = MAX_RETRIES,
         since: float | None = None,
         keep: bool = False,
+        on_sent: Callable[[], None] | None = None,
     ) -> SendResult:
         result = SendResult.FAILED
         for index, member in enumerate(self.candidates()):
@@ -132,6 +136,7 @@ class BusGroup:
                 retries=retries,
                 since=since,
                 keep=keep,
+                on_sent=on_sent,
             )
             member._touch()
             if result not in FAILOVER_RESULTS:
@@ -143,10 +148,12 @@ class BusGroup:
 
     def pause(self) -> None:
         """Hold back all sends to the bus (reading it through the FAM14)."""
+        self._paused = True
         for member in self._members.values():
             member.queue.pause()
 
     def resume(self) -> None:
+        self._paused = False
         for member in self._members.values():
             member.queue.resume()
 

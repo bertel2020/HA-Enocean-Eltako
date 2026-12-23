@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.util.hass_dict import HassKey
 
@@ -16,6 +17,7 @@ from .protocol.bus_group import BusGroup, BusMember
 from .protocol.dispatcher import Dispatcher, ReceivedTelegram
 from .protocol.ids import format_id
 from .protocol.monitor import TelegramMonitor
+from .protocol.send_queue import SendQueue
 from .protocol.sender_pool import BUS_POOL_START, SenderRegistry
 from .senders import SenderStore, bus_key
 
@@ -26,6 +28,25 @@ HANDOVER_SECONDS = 600
 class BusGroupRuntime:
     group: BusGroup
     senders: SenderStore  # bus sender IDs (00-00-B0-xx), shared by all members
+
+
+@dataclass
+class BusHold:
+    """The send queues held back while a FAM14 bus is in use. A gateway that is loaded
+    meanwhile joins through add(), so its new queue is held too."""
+
+    applies: Callable[[ConfigEntry], bool]
+    queues: list[SendQueue] = field(default_factory=list)
+
+    def add(self, entry: ConfigEntry, queue: SendQueue) -> None:
+        if self.applies(entry):
+            queue.pause()
+            self.queues.append(queue)
+
+    def release(self) -> None:
+        for queue in self.queues:
+            queue.resume()
+        self.queues.clear()
 
 
 @dataclass
@@ -55,6 +76,7 @@ class Hub:
     _bus_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # one reading through a FAM14 at a time
     bus_read_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    bus_hold: BusHold | None = None
     # bus ID -> set to stop the write that runs on it, after the actuator it is at
     bus_write_stops: dict[str, asyncio.Event] = field(default_factory=dict)
     # gateway entries whose unlock was not confirmed: sent again at the next connect

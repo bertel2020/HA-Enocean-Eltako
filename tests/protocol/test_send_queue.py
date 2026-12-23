@@ -239,3 +239,15 @@ async def test_a_held_rocker_release_is_always_sent(queue: SendQueue) -> None:
 
     assert await press == SendResult.EXPIRED
     assert await release == SendResult.SENT
+
+
+async def test_on_sent_is_called_when_the_telegram_is_written(queue: SendQueue) -> None:
+    queue.start()
+    queue.pause()
+    sent: list[bool] = []
+    future = queue.submit(tg(1), on_sent=lambda: sent.append(True))
+    await asyncio.sleep(0.05)
+    assert sent == []  # held back, so not yet
+    queue.resume()
+    assert await future == SendResult.SENT
+    assert sent == [True]

@@ -67,7 +67,7 @@ from .documentation import IMPORTABLE_VERSIONS
 from .documentation import collect as collect_documentation
 from .entity_ids import free_gateway_number
 from .heard import heard_by
-from .hub import async_get_hub
+from .hub import BusHold, async_get_hub
 from .installation import (
     Installation,
     async_get_installation,
@@ -286,43 +286,45 @@ def describe(hass: HomeAssistant, entry: MonitorEntry) -> dict[str, Any]:
     data["gateway_name"] = gateway.title if gateway is not None else entry.gateway
     telegram = entry.telegram
     for config_entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        for device in config_entry.runtime_data.devices.values():
-            if entry.direction == "tx":
-                profile = next((p for p, s in device.senders.items() if s == telegram.sender), None)
-                if profile is not None:
-                    data["device"] = device.subentry.title
-                    # names need not be unique: the panel pairs command and answer by this key
-                    data["device_key"] = device.subentry.subentry_id
-                    data["ha_device"] = ha_device_id(device)
-                    data["profile"] = profile
-                    sender = next((p for p in device.model.senders if p.id == profile), None)
-                    if sender is not None and (values := decode_command(sender.eep, telegram)):
-                        data["eep"] = str(sender.eep)
-                        data["fields"] = [
-                            {"label": k, "value": _json_value(v), "unit": COMMAND_UNITS.get(k)}
-                            for k, v in values.items()
-                        ]
-                    return data
-            elif device.owns(telegram.sender):
-                data["device"] = device.subentry.title
-                data["device_key"] = device.subentry.subentry_id
-                data["ha_device"] = ha_device_id(device)
-                if label := device._model_label:
-                    data["model"] = label
-                elif device.model.example_list:
-                    data["models"] = list(device.model.example_list)  # which of these is unknown
-                for ref in device.receive_refs(telegram.sender):
-                    if values := decode_telegram(ref, telegram):
-                        data["eep"] = str(ref)
-                        data["values"] = {k: _json_value(v) for k, v in values.items()}
-                        data["fields"] = readable_fields(
-                            device, values, hass.data.get(LABELS, {}).get(hass.config.language, {})
-                        )
-                        break
-                if "values" not in data and not decode_teach_in_4bs(telegram.data):
-                    if fits := fitting_models(device, telegram):
-                        data["fits"] = fits
-                return data
+        runtime = config_entry.runtime_data
+        if entry.direction == "tx":
+            if (sending := runtime.tx_index.get(telegram.sender)) is None:
+                continue
+            device, profile = sending
+            data["device"] = device.subentry.title
+            # names need not be unique: the panel pairs command and answer by this key
+            data["device_key"] = device.subentry.subentry_id
+            data["ha_device"] = ha_device_id(device)
+            data["profile"] = profile
+            sender = next((p for p in device.model.senders if p.id == profile), None)
+            if sender is not None and (values := decode_command(sender.eep, telegram)):
+                data["eep"] = str(sender.eep)
+                data["fields"] = [
+                    {"label": k, "value": _json_value(v), "unit": COMMAND_UNITS.get(k)}
+                    for k, v in values.items()
+                ]
+            return data
+        if (device := runtime.rx_index.get(telegram.sender)) is None:
+            continue
+        data["device"] = device.subentry.title
+        data["device_key"] = device.subentry.subentry_id
+        data["ha_device"] = ha_device_id(device)
+        if label := device._model_label:
+            data["model"] = label
+        elif device.model.example_list:
+            data["models"] = list(device.model.example_list)  # which of these is unknown
+        for ref in device.receive_refs(telegram.sender):
+            if values := decode_telegram(ref, telegram):
+                data["eep"] = str(ref)
+                data["values"] = {k: _json_value(v) for k, v in values.items()}
+                data["fields"] = readable_fields(
+                    device, values, hass.data.get(LABELS, {}).get(hass.config.language, {})
+                )
+                break
+        if "values" not in data and not decode_teach_in_4bs(telegram.data):
+            if fits := fitting_models(device, telegram):
+                data["fits"] = fits
+        return data
     if telegram.rorg == Rorg.BS4 and (teach_in := decode_teach_in_4bs(telegram.data)):
         data["teach_in"] = teach_in.eep
     elif entry.direction == "rx" and (candidates := candidate_eeps(telegram)):
@@ -1858,20 +1860,18 @@ async def _start_bus_action(
         # The FAM14 executes no radio command while its bus is locked, whichever gateway sends
         # it: the other gateways of this bus hold theirs back too (exclusive() does it for the
         # bus group). Gateways of another bus carry on.
-        others = [
-            e.runtime_data.queue
-            for e in hass.config_entries.async_loaded_entries(DOMAIN)
-            if (e.runtime_data.bus is None or e.runtime_data.bus.group is not group)
-            and (
-                held_while_read(
-                    installation.data, msg["bus_id"], e.entry_id, e.runtime_data.bus is not None
-                )
-                or installation.commands_bus(e, msg["bus_id"], entry.data[CONF_BASE_ID])
-            )
-        ]
-        for queue in others:
-            queue.pause()
+        def held(e: ConfigEntry) -> bool:
+            if e.runtime_data.bus is not None and e.runtime_data.bus.group is group:
+                return False
+            return held_while_read(
+                installation.data, msg["bus_id"], e.entry_id, e.runtime_data.bus is not None
+            ) or installation.commands_bus(e, msg["bus_id"], entry.data[CONF_BASE_ID])
+
+        hold = BusHold(held)
         try:
+            hub.bus_hold = hold
+            for other in hass.config_entries.async_loaded_entries(DOMAIN):
+                hold.add(other, other.runtime_data.queue)
             async with group.exclusive(entry.entry_id) as gateway:
                 finish = await action(gateway, lambda: hub.locked_buses.add(entry.entry_id))
         except BusReadError as err:
@@ -1889,8 +1889,8 @@ async def _start_bus_action(
                 _LOGGER.exception("The result of the %s could not be sent", name)
                 _send_event(connection, msg["id"], {"type": "failed", "code": "other"})
         finally:
-            for queue in others:
-                queue.resume()
+            hub.bus_hold = None
+            hold.release()
 
     # the result first, so events never come before it
     connection.send_result(msg["id"])

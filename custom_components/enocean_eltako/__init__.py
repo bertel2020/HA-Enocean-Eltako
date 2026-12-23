@@ -129,6 +129,9 @@ class GatewayRuntime:
     bus: BusGroupRuntime | None = None
     bus_read: asyncio.Task[None] | None = None  # reading through this FAM14
     devices: dict[str, EnOceanDevice] = field(default_factory=dict)  # by subentry ID
+    # sender ID -> device, for the telegram monitor: of what it receives and of what it sends
+    rx_index: dict[int, EnOceanDevice] = field(default_factory=dict)
+    tx_index: dict[int, tuple[EnOceanDevice, str]] = field(default_factory=dict)
     disconnected_since: float | None = None  # time.time() of the last disconnect
     health_check: Callable[[], None] | None = None
     connection_listeners: list[Callable[[], None]] = field(default_factory=list)
@@ -431,6 +434,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry
     entry.async_on_unload(entry.runtime_data.suspend_reload)
     if not on_demand:
         entry.async_create_background_task(hass, gateway.run(), f"{DOMAIN} {entry.title}")
+    if hub.bus_hold is not None:  # loaded while a FAM14 bus is in use
+        hub.bus_hold.add(entry, queue)
     entry.async_create_background_task(hass, queue.run(), f"{DOMAIN} {entry.title} queue")
     if gateway.connected:
         _async_unlock_bus(hass, entry)  # a read cut off by the reload before
@@ -521,6 +526,11 @@ def _async_setup_devices(hass: HomeAssistant, entry: EnOceanEltakoConfigEntry) -
             device.virtual = VirtualSensor(hass, device)
             entry.async_on_unload(device.virtual.start())
         owners.update(sender_owner(device.device_id, p, device.channel) for p in device.senders)
+    for device in runtime.devices.values():  # the first device of an ID wins
+        for sender in device.radio_ids:
+            runtime.rx_index.setdefault(sender, device)
+        for profile, sender in device.senders.items():
+            runtime.tx_index.setdefault(sender, (device, profile))
     _async_remove_stale_entities(hass, entry)
     _release_unowned(runtime.senders, owners)
     if runtime.bus is not None:

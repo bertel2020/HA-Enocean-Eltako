@@ -24,6 +24,7 @@ import asyncio
 import math
 import time
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import probatio as vol
@@ -129,6 +130,7 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
         self._cancel_stop: Callable[[], None] | None = None
         self._rocker_direction: bytes | None = None
         self._rocker_pressed = 0.0  # monotonic time of the press that set _rocker_direction
+        self._run_token = 0  # of the run whose timed stop may still be started
         self._anchored = asyncio.Event()
         self._interrupt = asyncio.Event()  # a stop or a new command ends the wait for an anchor
         self._last_calibrated: str | None = None
@@ -283,12 +285,26 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
             else:
                 button = self._device.rocker_button(command == shutter.UP)
                 # the same direction again would stop a cover that already moves that way
-                if self._moving_button() != button:
-                    self._device.press(profile, button, on_expired=self._press_dropped)
+                moving = self._moving_button() == button
                 self._rocker_direction = button
                 self._rocker_pressed = time.monotonic()
-                if not full:
-                    self._cancel_stop = async_call_later(self.hass, seconds, self._timed_stop)
+                start = None if full else partial(self._start_timed_stop, self._run_token, seconds)
+                if not moving:
+                    # the run time counts from the send: the press may wait for a locked bus
+                    self._device.press(
+                        profile, button, on_expired=self._press_dropped, on_sent=start
+                    )
+                elif start is not None:
+                    start()
+
+    @callback
+    def _start_timed_stop(self, token: int, seconds: float) -> None:
+        if token != self._run_token:  # stopped or replaced before the press went out
+            return
+        self._rocker_pressed = time.monotonic()
+        if self._cancel_stop is not None:
+            self._cancel_stop()
+        self._cancel_stop = async_call_later(self.hass, seconds, self._timed_stop)
 
     def _pressed_since(self) -> float | None:
         """A stop by the direction rocker expires with the press that started the run: sent
@@ -327,6 +343,7 @@ class EnOceanCover(EnOceanEntity, CoverEntity, RestoreEntity):
             self._rocker_direction = None
 
     def _cancel_timed_stop(self) -> None:
+        self._run_token += 1
         if self._cancel_stop is not None:
             self._cancel_stop()
             self._cancel_stop = None

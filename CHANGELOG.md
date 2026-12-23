@@ -186,6 +186,20 @@
 
 ### Fixed
 
+- **While the bus is read or written**
+  - A gateway reloaded meanwhile holds its commands too
+  - A reading or listening cut off by a lost connection no longer starts again by itself
+  - A partial run of a shutter by direction rocker is timed from when its press is sent
+- **Read senders**
+  - Reading only the device list, or stopping before the senders, keeps those read before, with their date
+  - They are dropped when a module's bus or type changes, and an import drops readings of buses that are gone
+- **Panel: nothing typed is lost unasked**
+  - The dialog of a sender asks before it discards, Enter in its note starts a new line, Save has a fixed place
+  - Changed gateway settings survive a redraw of the page
+  - **Send telegram** brings its form into view
+- **Panel: phones and readability**
+  - Filter rows wrap, larger tap targets, a stronger focus ring, device names on two lines
+  - Settings: "Help and info" is the last entry, a disconnected gateway shows in the list on a phone
 - **FSB14 V5.2**: settings of the shutter actuator were read as taught-in senders (00-00-17-3B
   and others); read the bus again, and document the senders again if you had done so
 - **Sender IDs on bus gateways**

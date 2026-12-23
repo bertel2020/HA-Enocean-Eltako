@@ -88,6 +88,7 @@ class _Job:
     queued_at: float = field(default_factory=time.monotonic)
     since: float | None = None  # its age counts from here: it belongs to an earlier command
     keep: bool = False  # never dropped for its age
+    on_sent: Callable[[], None] | None = None  # at the first write
     attempts: int = 0
     done: bool = False
 
@@ -184,6 +185,7 @@ class SendQueue:
         retries: int = MAX_RETRIES,
         since: float | None = None,
         keep: bool = False,
+        on_sent: Callable[[], None] | None = None,
     ) -> asyncio.Future[SendResult]:
         """Queue a telegram.
 
@@ -199,7 +201,16 @@ class SendQueue:
             future.set_result(SendResult.FAILED)
             return future
         job = _Job(
-            telegram, priority, key, expect, timeout, future, retries, since=since, keep=keep
+            telegram,
+            priority,
+            key,
+            expect,
+            timeout,
+            future,
+            retries,
+            since=since,
+            keep=keep,
+            on_sent=on_sent,
         )
         if key is not None:
             if (old := self._by_key.get(key)) is not None and not old.done:
@@ -269,6 +280,8 @@ class SendQueue:
             self.stats.sent += 1
             self.stats.total_wait += wait
             self.stats.max_wait = max(self.stats.max_wait, wait)
+            if job.on_sent:
+                job.on_sent()
         job.attempts += 1
         if self._on_sent:
             self._on_sent(job.telegram)

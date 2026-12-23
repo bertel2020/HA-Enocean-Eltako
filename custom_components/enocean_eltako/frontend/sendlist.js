@@ -32,8 +32,7 @@ export const SENDLIST_STYLE = `
   .installation .sl-uses { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
   .installation .sl-uses .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .installation .sl-src { display: flex; gap: 4px; flex-wrap: wrap; }
-  .installation .sl-src i { font-style: normal; font-size: calc(12px * var(--fs)); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--muted); opacity: .55; }
-  .installation .sl-src i.on { color: var(--text); background: var(--soft); opacity: 1; }
+  .installation .sl-src i { font-style: normal; font-size: calc(12px * var(--fs)); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--text); background: var(--soft); }
   .installation .sl-chev { color: var(--muted); justify-self: end; }
   .installation .sl-none { padding: 12px 14px; margin: 0; color: var(--muted); }
   .installation .sl-dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px 14px; margin: 0; align-items: center; }
@@ -62,8 +61,11 @@ export const SENDLIST_STYLE = `
     .installation .sl-dialog .itable tr { display: block; padding: 8px 12px; }
     .installation .sl-dialog .itable td, .installation .sl-dialog .itable td:first-child { display: block; width: auto; height: auto; padding: 0; border: 0; }
     .installation .sl-dialog .sl-acts { justify-content: space-between; column-gap: 16px; }
-    .installation .sl-dialog .sl-acts > .chip:not(.primary) { border: 0; background: none; padding-inline: 0; color: var(--accent); }
-    .installation .sl-dialog .sl-acts > .primary { flex: 1 0 100%; justify-content: center; }
+    .installation .sl-dialog .sl-acts > .chip { border: 0; background: none; padding-inline: 0; color: var(--accent); min-height: 40px; }
+    .installation .sl-dialog .bv-dfoot > .chip { flex: 1 1 0; justify-content: center; min-height: 40px; }
+    .installation .sl-dialog .bv-dfoot > .grow { display: none; }
+    .installation .sl-dialog input, .installation .sl-dialog textarea, .installation .sl-dialog select { min-height: 40px; box-sizing: border-box; }
+    .installation .sl-dialog .bv-dbody .chip { white-space: normal; max-width: 100%; }
   }
 `;
 
@@ -207,7 +209,8 @@ export const sendlistView = {
   _slSources(r) {
     const S = this._t.inst.sl;
     const list = r.kind === "ha" ? ["ha", "read"] : ["noted", "read"];
-    return `<span class="sl-src">${list.map((x) => `<i class="${r.src.has(x) ? "on" : ""}" title="${esc(S.srcHint[x])}">${esc(S.src[x])}</i>`).join("")}</span>`;
+    const on = list.filter((x) => r.src.has(x));
+    return `<span class="sl-src">${on.map((x) => `<i title="${esc(S.srcHint[x])}">${esc(S.src[x])}</i>`).join("") || "–"}</span>`;
   },
 
   _slRow(r) {
@@ -247,14 +250,13 @@ export const sendlistView = {
       ? `<div class="tablewrap"><table class="itable"><thead><tr><th>${esc(S.channel)}</th><th>${esc(S.function)}</th><th>${esc(S.cols.src)}</th></tr></thead><tbody>${r.uses.map((u) => `<tr><td>${u.key ? `<a data-in-goto="${esc(u.key)}" tabindex="0">${esc(u.name)}</a>` : `<b>${esc(u.name)}</b>`}${u.detail ? `<div class="isub">${esc(u.detail)}</div>` : ""}</td><td>${esc(u.role || "–")}</td><td><span class="tag">${esc(u.read ? S.src.read : S.src[r.kind === "ha" ? "ha" : "noted"])}</span></td></tr>`).join("")}</tbody></table></div>`
       : `<p class="isub" style="margin:0">${esc(S.nothing)}</p>`;
     const acts = [
-      noted ? `<button class="chip primary" data-sl-save>${esc(S.save)}</button>` : "",
       r.device ? `<button class="chip" data-in-goto="${esc(r.device.d.key)}">${esc(S.openDevice)}</button>` : "",
       editable ? `<button class="chip" data-in-walldoc="${esc(r.id)}" data-in-gw="${esc(r.manual?.gw ?? r.gw)}" title="${esc(r.manual ? "" : this._t.inst.links.documentHint)}">${esc(r.manual ? S.showEntry : this._t.inst.links.document)}</button>` : "",
       r.id ? `<button class="chip" data-sl-telegrams="${esc(r.id)}">${esc(S.telegrams)}</button>` : "",
       r.id ? `<button class="chip" data-copy-id="${esc(r.id)}">${esc(t.copyId)}</button>` : "",
     ].join("");
     const title = `<span class="sl-id mono${r.kind === "ha" ? " ha" : ""}">${esc(r.id || r.name)}</span>${r.kind !== "ha" && r.name && r.id ? ` <span>${esc(r.name)}</span>` : ""}`;
-    return `<div class="bv-scrim" data-sl-close></div><aside class="bv-drawer sl-dialog" role="dialog" aria-modal="true" aria-label="${esc(S.details(r.id || r.name))}"><div class="bv-dhead"><div class="bar"><h2 class="grow">${title}</h2><button class="bv-ibtn" data-sl-close title="${esc(S.close)}" aria-label="${esc(S.close)}">✕</button></div></div><div class="bv-dbody"><dl class="sl-dl">${about}${note}${what}</dl>${editable ? `<p class="isub" style="margin:0">${esc(S.nameHint)}</p>` : ""}<h3>${esc(S.switchesN(r.uses.length))}</h3>${uses}${r.id ? this._bwButton(r.id) : ""}<div class="sl-acts">${acts}</div></div></aside>`;
+    return `<div class="bv-scrim" data-sl-close></div><aside class="bv-drawer sl-dialog" role="dialog" aria-modal="true" aria-label="${esc(S.details(r.id || r.name))}"><div class="bv-dhead"><div class="bar"><h2 class="grow">${title}</h2><button class="bv-ibtn" data-sl-close title="${esc(S.close)}" aria-label="${esc(S.close)}">✕</button></div></div><div class="bv-dbody"><dl class="sl-dl">${about}${note}${what}</dl>${editable ? `<p class="isub" style="margin:0">${esc(S.nameHint)}</p>` : ""}<h3>${esc(S.switchesN(r.uses.length))}</h3>${uses}${r.id ? this._bwButton(r.id) : ""}<div class="sl-acts">${acts}</div></div>${noted ? `<div class="bv-dfoot"><span class="grow"></span><button class="chip" data-sl-close>${esc(t.inst.busv.cancel)}</button><button class="chip primary" data-sl-save>${esc(S.save)}</button></div>` : ""}</aside>`;
   },
 
   _slOpen(key) {
@@ -262,6 +264,19 @@ export const sendlistView = {
     this._renderInstallation();
     const box = this.shadowRoot.querySelector("#installation .sl-dialog");
     (box?.querySelector('[data-sl-field="name"]') ?? box?.querySelector(".bv-ibtn"))?.focus();
+  },
+
+  // before the dialog goes away: true to go on, false to stay with what was typed
+  _slGuard() {
+    const state = this._in;
+    const r = state.slOpen && state.slDraft ? this._slModel().find((x) => x.key === state.slOpen) : null;
+    if (!r || Object.entries(state.slDraft).every(([name, value]) => value === (r[name] ?? ""))) return Promise.resolve(true);
+    const B = this._t.inst.busv;
+    return this._bvAsk({ title: B.discardTitle, ok: B.discardOk, cancel: B.keepEditing });
+  },
+
+  async _slDismiss() {
+    if (await this._slGuard()) this._slClose();
   },
 
   _slClose() {
@@ -321,11 +336,22 @@ export const sendlistView = {
       return true;
     }
     if (e.target.closest("[data-sl-close]")) {
-      this._slClose();
+      this._slDismiss();
       return true;
     }
     if (e.target.closest("[data-sl-save]")) {
       this._slSave();
+      return true;
+    }
+    // a way out of the dialog: ask first when something was typed
+    const leave = e.target.closest(".sl-dialog :is([data-sl-telegrams], [data-in-goto], [data-in-walldoc])");
+    if (leave && state.slDraft) {
+      e.preventDefault();
+      this._slGuard().then((go) => {
+        if (!go) return;
+        state.slDraft = null;
+        this.shadowRoot.contains(leave) ? leave.click() : this._renderInstallation();
+      });
       return true;
     }
     const telegrams = e.target.closest("[data-sl-telegrams]");
@@ -371,10 +397,10 @@ export const sendlistView = {
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      this._slClose();
+      this._slDismiss();
       return true;
     }
-    if (e.key === "Enter" && e.target.matches?.("[data-sl-field]")) {
+    if (e.key === "Enter" && e.target.matches?.("input[data-sl-field]")) {
       e.preventDefault();
       this._slSave();
       return true;

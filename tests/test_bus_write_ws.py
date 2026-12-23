@@ -2,6 +2,7 @@
 the panel gets to offer it."""
 
 import asyncio
+import copy
 from types import SimpleNamespace
 
 import pytest
@@ -12,6 +13,7 @@ from custom_components.enocean_eltako import installation as installation_module
 from custom_components.enocean_eltako.catalog import CATALOG, OPT_ROCKER_OFF, OPT_ROCKER_ON
 from custom_components.enocean_eltako.hub import async_get_hub
 from custom_components.enocean_eltako.installation import async_get_installation, ha_bus_entry
+from custom_components.enocean_eltako.installation_data import blank_module
 from custom_components.enocean_eltako.protocol import esp2
 from custom_components.enocean_eltako.protocol.bus import fam
 from custom_components.enocean_eltako.protocol.bus.fam import Discovery, Inventory
@@ -558,3 +560,64 @@ async def test_the_gateway_list_says_where_a_sender_goes(setup) -> None:
         "Dimmer": {**here, "address": 9, "channels": 1, "function": "dim", "key": 0},
         "Eigene Tasten": None,
     }
+
+
+async def test_a_reloaded_bus_gateway_is_held_until_the_reading_ends(
+    hass: HomeAssistant, setup, monkeypatch
+) -> None:
+    reading, go_on = asyncio.Event(), asyncio.Event()
+    plain = setup.simulated.request
+
+    async def slow(raw, match, timeout):
+        reading.set()
+        await go_on.wait()
+        return await plain(raw, match, timeout)
+
+    monkeypatch.setattr(setup.simulated, "request", slow)
+    await setup.send("enocean_eltako/installation/read_fam14", opt_in=True)
+    await _accepted(setup)
+    await reading.wait()
+    await hass.config_entries.async_reload(setup.fgw.entry_id)
+    assert not setup.fgw.runtime_data.queue._running.is_set()
+    go_on.set()
+    assert (await setup.events())[-1]["type"] == "done"
+    assert setup.fgw.runtime_data.queue._running.is_set()
+
+
+async def test_a_device_list_reading_keeps_the_senders_read_before(setup) -> None:
+    installation, bus_id = setup.installation, setup.bus_id
+    old = installation.fam14_read[bus_id]
+    device = next(d for d in old["devices"] if d["address"] == 7)
+    device["senders"] = [{"id": SWITCH, "key": 5, "function": 2, "channels": 1}]
+    device["senders_complete"] = True
+    found = Discovery(7, 2, 127, False, FSB)
+    installation.record_fam14(bus_id, Inventory(BASE_ID, None, (found,), 0))
+    [again] = installation.fam14_read[bus_id]["devices"]
+    assert again["senders"] == device["senders"]
+    assert again["senders_time"] == old["time"]
+    installation.record_fam14(bus_id, Inventory(BASE_ID + 0x80, None, (found,), 0))
+    [other] = installation.fam14_read[bus_id]["devices"]
+    assert "senders" not in other  # another bus behind the FAM14
+
+
+async def test_an_import_drops_the_readings_of_buses_that_are_gone(setup) -> None:
+    installation, bus_id = setup.installation, setup.bus_id
+    block = copy.deepcopy(installation.data)
+    block["buses"][0]["id"] = "other"
+    for module in block["modules"]:
+        module["bus"] = "other"
+    assert installation.import_block(block, {}, overwrite=True)
+    assert bus_id not in installation.fam14_read
+
+
+async def test_the_read_senders_go_when_the_type_of_a_module_changes(setup) -> None:
+    installation = setup.installation
+    module, reason = installation.set_module(
+        blank_module(setup.bus_id, type="FSB14", first_address=7) | {"id": None}
+    )
+    assert module is not None, reason
+    stored = next(m for m in installation.data["modules"] if m["id"] == module["id"])
+    stored.update(taught=[{"id": SWITCH, "key": 5, "function": 2, "channels": 1}])
+    changed, reason = installation.set_module({**stored, "type": "FSR14-2x"})
+    assert changed is not None, reason
+    assert changed["taught"] == []

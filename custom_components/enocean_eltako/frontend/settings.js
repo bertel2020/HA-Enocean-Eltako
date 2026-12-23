@@ -9,7 +9,8 @@ const { MODES, SCHEMES, SIZES, tokens } = await import(`./theme.js${VERSION}`);
 
 export const SETTINGS_TABS = ["general", "gateways", "about"];
 // the headings of the sidebar and the pages below each
-const SIDEBAR = [["settings", ["general", "gateways"]], ["app", ["about"]]];
+// "ha" holds the link to the integration; "Help and info" stays the last entry
+const SIDEBAR = [["settings", ["general", "gateways"]], ["ha", []], ["help", ["about"]]];
 
 const SUPPORT = [
   ["https://buymeacoffee.com/bertel2020", "Buy Me a Coffee", "coffee"],
@@ -73,9 +74,9 @@ export const SETTINGS_STYLE = `
   .panel:not([data-view="settings"]) .settings { display: none; }
   .settitle { grid-column: 1 / -1; margin: 0; font-size: calc(24px * var(--fs)); font-weight: 500; }
   .settabs, .setgrp { display: flex; flex-direction: column; gap: 2px; }
-  .setback, .setsum, .setgo, .phonehead { display: none; }
+  .setback, .setsum, .setgo, .settag, .phonehead { display: none; }
   .sethead { display: block; margin: 0; padding: 4px 12px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
-  .setgrp + .setgrp > .sethead, .setside > .sethead { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .setgrp + .setgrp > .sethead { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
   .settabs button, .settings .intout { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 12px; border-radius: 10px; text-align: left; font-size: calc(14px * var(--fs)); color: var(--tag-text); text-decoration: none; white-space: nowrap; }
   .settabs button:hover, .intout:hover { background: var(--line); color: var(--text); }
   .settabs button[aria-selected="true"] { color: var(--on-accent); background: var(--accent); font-weight: 500; }
@@ -147,9 +148,8 @@ export const SETTINGS_STYLE = `
     /* the list of pages with what each is set to ... */
     .settings.index #setPane, .settings:not(.index) .setside, .settings:not(.index) .settitle { display: none; }
     .setside { display: flex; flex-direction: column; gap: 14px; }
-    .setside > .sethead { display: none; }
     .settabs { gap: 14px; }
-    .setgrp, .setside .intout { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .setgrp { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
     .setgrp + .setgrp > .sethead, .sethead { margin: 0; padding: 10px 14px 4px; border: 0; }
     .settabs button, .settings .intout { gap: 12px; min-height: 56px; padding: 6px 14px; white-space: normal; color: var(--text); }
     .settabs button { border-radius: 0; border-top: 1px solid var(--line-2); }
@@ -158,7 +158,7 @@ export const SETTINGS_STYLE = `
     .setname, .intout .t { flex: 1; min-width: 0; }
     .setsum { display: block; font-size: calc(13px * var(--fs)); color: var(--muted); }
     .setgo { display: flex; color: var(--muted); }
-    .settings .intout { border-radius: 14px; }
+    .settag { display: inline-block; flex: none; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--warn); font-size: calc(12px * var(--fs)); white-space: nowrap; }
     .settings .intout svg { color: var(--muted); }
     /* above the view switch at the bottom */
     .savedock { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
@@ -210,12 +210,17 @@ export const settingsView = {
     const shown = state.tab || SETTINGS_TABS[0];
     this.shadowRoot.getElementById("settings").classList.toggle("index", list);
     const sums = this._settingsSummaries();
-    const tab = (name) => `<button type="button" role="tab" id="setTab-${name}" data-set-tab="${name}" aria-controls="setPane" aria-selected="${state.tab === name}" tabindex="${list || state.tab === name ? 0 : -1}"><span class="setname">${esc(t.tabs[name])}<span class="setsum">${esc(sums[name])}</span></span><span class="setgo">${line("chevron")}</span></button>`;
-    this._replace(tabs, SIDEBAR.map(([group, names]) => `<div class="setgrp" role="presentation"><span class="sethead" role="presentation">${esc(t.groups[group])}</span>${names.map(tab).join("")}</div>`).join(""));
+    const offline = this._gateways.filter((g) => !g.loaded || (!g.connected && !g.on_demand)).length;
+    const tab = (name) => `<button type="button" role="tab" id="setTab-${name}" data-set-tab="${name}" aria-controls="setPane" aria-selected="${state.tab === name}" tabindex="${list || state.tab === name ? 0 : -1}"><span class="setname">${esc(t.tabs[name])}<span class="setsum">${esc(sums[name])}</span></span>${name === "gateways" && offline ? `<span class="settag">${esc(t.offline(offline))}</span>` : ""}<span class="setgo">${line("chevron")}</span></button>`;
+    const open = this._t.openIntegration;
+    const integration = `<a class="intout" href="/config/integrations/integration/enocean_eltako" data-open-integration title="${esc(open)}" aria-label="${esc(open)}"><span class="t">${esc(t.integration)}<span class="setsum">${esc(t.haOpen)}</span></span>${svg(ICON.open)}</a>`;
+    this._replace(tabs, SIDEBAR.map(([group, names]) => `<div class="setgrp" role="presentation"><span class="sethead" role="presentation">${esc(t.groups[group])}</span>${group === "ha" ? integration : names.map(tab).join("")}</div>`).join(""));
     const pane = this.shadowRoot.getElementById("setPane");
     pane.setAttribute("aria-labelledby", `setTab-${shown}`);
     const html = { general: () => this._setGeneralHtml(), gateways: () => this._setGatewaysHtml(), about: () => this._setAboutHtml() }[shown]();
+    const typed = this._typedSettings();
     this._replace(pane, html);
+    this._keepTyped(typed);
     this._takeDraft();
     this._markDirty();
   },
@@ -311,6 +316,23 @@ export const settingsView = {
     const meta = this._gateways.length > 1 ? kind : `${gw.title} · ${kind}`;
     const save = `<div class="savedock"><span class="setstatus" id="setStatus" role="status" tabindex="-1"></span><div class="savebar" hidden><div class="savetext"><b>${esc(t.unsaved)}</b><small>${esc(t.reconnects)}</small></div><div class="saveacts"><button type="button" class="chip" data-set-discard>${esc(t.discard)}</button><button type="submit" class="chip primary">${esc(t.save)}</button></div></div></div>`;
     return `${paneHead(t.tabs.gateways, meta)}${chips}<form data-set-form="${esc(gw.entry_id)}" novalidate>${boxes}${save}</form>`;
+  },
+
+  // the fields of the gateway's form that were changed, against what it was drawn with
+  _typedSettings() {
+    const form = this._dirtyForm();
+    const base = this._cfg.base;
+    if (!form || base?.entry_id !== form.dataset.setForm) return null;
+    const values = Object.entries(this._formValues(form)).filter(([key, value]) => String(value) !== String(base.settings[key]));
+    return { entry_id: base.entry_id, values: Object.fromEntries(values) };
+  },
+
+  _keepTyped(typed) {
+    const form = this.shadowRoot.querySelector("#setPane form[data-set-form]");
+    const gw = form && this._gateways.find((g) => g.entry_id === form.dataset.setForm);
+    if (!gw) return;
+    this._cfg.base = { entry_id: gw.entry_id, settings: { ...gw.settings } };
+    if (typed?.entry_id === gw.entry_id) this._fillForm(form, typed.values);
   },
 
   // the save bar shows while the form says something else than the gateway has

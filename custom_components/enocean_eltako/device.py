@@ -475,6 +475,7 @@ class EnOceanDevice:
         since: float | None = None,
         keep: bool = False,
         on_expired: Callable[[], None] | None = None,
+        on_sent: Callable[[], None] | None = None,
     ) -> None:
         """Queue a telegram from the sender ID of a profile without waiting for the actuator.
 
@@ -485,7 +486,8 @@ class EnOceanDevice:
         other state (the late answer to an earlier, replaced command) does not confirm it.
 
         since, keep, on_expired: a command held back too long while the bus is read is
-        dropped (see SendQueue.resume); on_expired is called then.
+        dropped (see SendQueue.resume); on_expired is called then. on_sent is called when the
+        telegram is written to the gateway.
 
         profile None = the first configured sender. The queue waits for the actuator's status
         telegram in the background and repeats the command if it does not come; raises
@@ -529,6 +531,7 @@ class EnOceanDevice:
                     retries=retries,
                     since=since,
                     keep=keep,
+                    on_sent=on_sent,
                 ),
                 f"{DOMAIN} send {self.subentry.title}",
             )
@@ -554,6 +557,7 @@ class EnOceanDevice:
             retries=retries,
             since=since,
             keep=keep,
+            on_sent=on_sent,
         )
         future.add_done_callback(lambda f: self._log_result(f.result(), started, on_expired))
         if confirm:
@@ -652,6 +656,7 @@ class EnOceanDevice:
         since: float | None = None,
         keep: bool = False,
         on_expired: Callable[[], None] | None = None,
+        on_sent: Callable[[], None] | None = None,
     ) -> None:
         """Rocker profile: press and release, like a PTM switch.
 
@@ -668,6 +673,7 @@ class EnOceanDevice:
             since=since,
             keep=keep,
             on_expired=on_expired,
+            on_sent=on_sent,
         )
         self.send(bytes(1), profile=profile, status=ROCKER_STATUS_RELEASED, confirm=False)
 

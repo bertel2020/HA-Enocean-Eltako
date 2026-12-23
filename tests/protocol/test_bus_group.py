@@ -120,3 +120,21 @@ async def test_no_failover_for_an_unconfirmed_command_without_retries() -> None:
     await _cleanup(m_a, m_b)
     await a.stop()
     await b.stop()
+
+
+async def test_a_member_added_while_the_bus_is_in_use_holds_its_sends() -> None:
+    fgw, fam = await FakeGateway(Protocol.ESP2).start(), await FakeGateway(Protocol.ESP2).start()
+    m_fam = await _member(fam, "fam14", on_demand=True)
+    group = BusGroup("bus")
+    group.add(m_fam)
+    async with group.exclusive("fam14"):
+        m_fgw = await _member(fgw, "fgw14")  # a gateway reloaded meanwhile
+        await m_fgw.gateway.connect()
+        group.add(m_fgw)
+        future = m_fgw.queue.submit(CMD)
+        await asyncio.sleep(0.05)
+        assert not future.done()
+    assert await future == SendResult.SENT
+    await _cleanup(m_fgw, m_fam)
+    await fgw.stop()
+    await fam.stop()
