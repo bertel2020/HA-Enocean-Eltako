@@ -100,7 +100,7 @@
 
 ### Geändert
 
-- **Taster sperren** ist bei neu angelegten Entitäten standardmäßig ausgeblendet; vorhandene
+- **Taster sperren** ist bei neu angelegten Entitäten standardmäßig deaktiviert; vorhandene
   Schalter bleiben, wie sie sind
 - **Speichern der Gateway-Einstellungen**
   - Der Speichern-Knopf erscheint nur bei Änderungen, in einer Leiste am unteren Rand, daneben „Verwerfen“

@@ -73,7 +73,7 @@ class LockButtonsSwitch(EnOceanEntity, SwitchEntity, RestoreEntity):
 
     _attr_translation_key = "lock_buttons"
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_entity_registry_visible_default = False  # rarely needed
+    _attr_entity_registry_enabled_default = False  # rarely needed
     _attr_is_on = False
 
     def __init__(self, device: EnOceanDevice) -> None:

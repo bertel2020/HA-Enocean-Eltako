@@ -334,7 +334,7 @@ form: the panel shows them when you teach in.
 ### Locking the pushbuttons
 
 Switching actuators, dimmers and shutters with a central command or controller sender have a
-configuration switch **Lock pushbuttons**, hidden by default (show it in the entity's settings). While it is on, every command Home Assistant sends
+configuration switch **Lock pushbuttons**, disabled by default (enable it in the entity's settings). While it is on, every command Home Assistant sends
 carries the lock bit (Eltako, "Inhalte der Eltako-Funktelegramme"): the actuator then ignores
 the pushbuttons taught into it, for example a shutter held closed in a storm. Turning it on
 sends the actuator's current state once with the bit, turning it off sends it without. A

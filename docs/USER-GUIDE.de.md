@@ -349,7 +349,8 @@ Einlernschritte stehen nicht mehr im Formular: das Panel zeigt sie beim Einlerne
 ### Taster sperren
 
 Schaltaktoren, Dimmer und Rollladenaktoren mit Zentralbefehl- oder Steuerungs-Sender haben einen
-Konfigurationsschalter **Taster sperren**. Solange er an ist, trägt jeder Befehl von Home
+Konfigurationsschalter **Taster sperren**, standardmäßig deaktiviert (in den Einstellungen der
+Entität aktivieren). Solange er an ist, trägt jeder Befehl von Home
 Assistant das Sperr-Bit (Eltako, „Inhalte der Eltako-Funktelegramme“): der Aktor ignoriert dann
 die eingelernten Taster, zum Beispiel ein Rollladen, der bei Sturm geschlossen bleibt. Beim
 Einschalten wird der aktuelle Zustand des Aktors einmal mit dem Bit gesendet, beim Ausschalten

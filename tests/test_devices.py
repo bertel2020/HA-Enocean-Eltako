@@ -1,6 +1,7 @@
 """Device subentries: flow, entities from telegrams, commands, sender IDs."""
 
 import asyncio
+from unittest.mock import PropertyMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
@@ -709,6 +710,7 @@ def _sent(server, data: str, sender: int) -> bool:
     ],
     indirect=True,
 )
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_lock_pushbuttons(hass: HomeAssistant, gateway) -> None:
     """DB0.2 on every command of a locked actuator; lifting the lock sends the state without it."""
     _entry, server = gateway
@@ -716,8 +718,6 @@ async def test_lock_pushbuttons(hass: HomeAssistant, gateway) -> None:
     _push(server, 0x07, bytes.fromhex("02320009"), 0x05000031)  # 50 %, on
     await _settle(hass)
     lock = _entity(hass, "switch", f"{BASE}_05-00-00-31_1_lock_buttons")
-    hidden_by = er.async_get(hass).async_get(lock).hidden_by
-    assert hidden_by is er.RegistryEntryHider.INTEGRATION  # rarely needed: hidden by default
     light = _entity(hass, "light", f"{BASE}_05-00-00-31_1_light")
     await hass.services.async_call("switch", "turn_on", {"entity_id": lock}, blocking=True)
     await _settle(hass)
@@ -740,6 +740,17 @@ async def test_lock_pushbuttons(hass: HomeAssistant, gateway) -> None:
     assert _sent(server, "0000000C", cover)
 
 
+@pytest.fixture
+def enable_all_entities():
+    """Also set up the entities that are disabled by default."""
+    with patch(
+        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
+        new_callable=PropertyMock,
+        return_value=True,
+    ):
+        yield
+
+
 @pytest.mark.parametrize(
     "gateway",
     [
@@ -755,6 +766,7 @@ async def test_lock_pushbuttons(hass: HomeAssistant, gateway) -> None:
     ],
     indirect=True,
 )
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_lock_needs_the_known_state(hass: HomeAssistant, gateway) -> None:
     _entry, server = gateway
     lock = _entity(hass, "switch", f"{BASE}_05-00-00-33_1_lock_buttons")
@@ -766,6 +778,28 @@ async def test_lock_needs_the_known_state(hass: HomeAssistant, gateway) -> None:
     await hass.services.async_call("switch", "turn_on", {"entity_id": lock}, blocking=True)
     await _settle(hass)
     assert _sent(server, "0100000D", 0xFFB74484)  # on, locked
+
+
+@pytest.mark.parametrize(
+    "gateway",
+    [
+        [
+            _subentry(
+                "switch",
+                "05-00-00-33",
+                "Konvektor",
+                senders=[{"profile": "central", "sender_id": "FF-B7-44-84"}],
+            )
+        ]
+    ],
+    indirect=True,
+)
+async def test_lock_switch_is_disabled_by_default(hass: HomeAssistant, gateway) -> None:
+    """Rarely needed: enable it in the entity's settings."""
+    lock = _entity(hass, "switch", f"{BASE}_05-00-00-33_1_lock_buttons")
+    disabled_by = er.async_get(hass).async_get(lock).disabled_by
+    assert disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(lock) is None
 
 
 async def test_removed_device_blocks_its_sender(hass: HomeAssistant, gateway) -> None:

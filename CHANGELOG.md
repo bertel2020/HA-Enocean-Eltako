@@ -94,8 +94,8 @@
 
 ### Changed
 
-- **Lock pushbuttons** is hidden by default for newly created entities; existing switches stay as
-  they are
+- **Lock pushbuttons** is disabled by default for newly created entities; existing switches stay
+  as they are
 - **Saving the gateway settings**
   - The Save button shows in a bar at the bottom only when something was changed, with a Discard button beside it
   - Leaving with unsaved changes asks: Save, Discard or Keep editing
