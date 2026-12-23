@@ -147,14 +147,14 @@ export const INSTALLATION_STYLE = `
   .installation .itools { display: flex; gap: 6px; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; }
   .installation .ibody { padding: 12px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .installation h3 { margin: 0 0 8px; font-size: calc(14px * var(--fs)); font-weight: 500; }
-  .installation .isub { color: var(--muted); font-size: calc(12px * var(--fs)); }
+  .installation .isub { color: var(--muted); font-size: calc(13px * var(--fs)); }
   .installation .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
   .installation .gcard { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
   .installation .gcard b { font-weight: 500; }
   .installation .gcard ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: calc(13px * var(--fs)); }
   .installation .gcard .open { font-size: calc(12px * var(--fs)); color: var(--warn); }
   .installation .tablewrap { overflow-x: auto; }
-  .installation .tablewrap.scrollx::before { content: attr(data-hint); display: block; position: sticky; left: 0; text-align: right; font-size: calc(12px * var(--fs)); color: var(--muted); padding-bottom: 4px; }
+  .installation .tablewrap.scrollx::before { content: attr(data-hint); display: block; position: sticky; left: 0; text-align: right; font-size: calc(13px * var(--fs)); color: var(--muted); padding-bottom: 4px; }
   .installation .tablewrap::-webkit-scrollbar { height: 8px; }
   .installation .tablewrap::-webkit-scrollbar-thumb { background: var(--input-line); border-radius: 4px; }
   .installation table.itable { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--fs)); }
@@ -196,7 +196,7 @@ export const INSTALLATION_STYLE = `
   .installation .placeadd.empty:hover .ph, .installation .placeadd.empty:focus-visible .ph { display: none; }
   .installation .placeadd.empty:hover .hv, .installation .placeadd.empty:focus-visible .hv { display: inline; }
   .installation .place select { flex: 1.5 1 0; min-width: 0; font: inherit; font-size: calc(12px * var(--fs)); padding: 4px 4px; border: 0; background: transparent; color: inherit; }
-  .installation .place .placeclr { flex: none; all: unset; cursor: pointer; color: var(--muted); padding: 0 8px; font-size: calc(12px * var(--fs)); }
+  .installation .place .placeclr { flex: none; all: unset; cursor: pointer; color: var(--muted); padding: 0 8px; font-size: calc(13px * var(--fs)); }
   .installation .place .placeclr:hover, .installation .place .placeclr:focus-visible { color: var(--bad); }
   .installation .place .placeclr:focus-visible { outline: 2px solid var(--focus); border-radius: 4px; }
   /* the clear button and the separators of a place stay quiet until the row is looked at */
@@ -296,10 +296,10 @@ export const INSTALLATION_STYLE = `
   .installation .imenu .items .ihead { padding: 4px 10px 2px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .installation .imenu .items hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
   .installation .itable td.num, .installation .itable th.num { text-align: right; white-space: nowrap; }
-  .installation .itable tr.free td { color: var(--muted); background: var(--soft); font-size: calc(12px * var(--fs)); padding: 3px 8px 3px 0; }
+  .installation .itable tr.free td { color: var(--muted); background: var(--soft); font-size: calc(13px * var(--fs)); padding: 3px 8px 3px 0; }
   .installation .itable td.mono, .installation .mono { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(12px * var(--fs)); white-space: nowrap; }
   .installation .itable tr.outside td { font-weight: 500; color: var(--muted); border-top: 1px solid var(--line); }
-  .installation .progress { display: flex; align-items: center; gap: 10px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .progress { display: flex; align-items: center; gap: 10px; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .progress .barbg { flex: 1; max-width: 260px; height: 6px; border-radius: 3px; background: var(--soft); border: 1px solid var(--line); overflow: hidden; }
   .installation .progress .barbg i { display: block; height: 100%; background: var(--ok); }
   .installation .cerr { font-size: calc(12px * var(--fs)); color: var(--warn); padding: 2px 8px; }
@@ -318,12 +318,12 @@ export const INSTALLATION_STYLE = `
   .installation .sig .dot.ok { background: var(--ok); }
   .installation .sig .dot.late { background: var(--warn); }
   .installation .sig .dot.silent { background: #d33; }
-  .installation .lk a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .installation .lk a { color: var(--text); cursor: pointer; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
   .installation .itable tr.hl td { background: color-mix(in srgb, var(--warn) 22%, transparent); }
   .installation .docform .dfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; }
   .installation .docform label[hidden] { display: none; }
   .installation .docform label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .installation .docform label > span { font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .docform label > span { font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .docform label.wide { grid-column: 1 / -1; }
   .installation .docform .place { display: flex; align-items: center; gap: 4px; }
   .installation .docform .place input { border: 1px solid var(--input-line); background: var(--surface); }
@@ -348,7 +348,7 @@ export const INSTALLATION_STYLE = `
   .installation .lnotest { color: var(--muted); }
   .installation .lrole, .installation .lsrc { min-width: 0; overflow-wrap: anywhere; font-size: calc(13px * var(--fs)); }
   .installation .lsrc { color: var(--muted); }
-  .installation .lcols { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(130px, .9fr) minmax(96px, .6fr) minmax(110px, .9fr) minmax(170px, 1.2fr) 108px; gap: 8px 12px; padding: 0 13px 4px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .lcols { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(130px, .9fr) minmax(96px, .6fr) minmax(110px, .9fr) minmax(170px, 1.2fr) 108px; gap: 8px 12px; padding: 0 13px 4px; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .nolearn .lcols { grid-template-columns: minmax(150px, 1.4fr) minmax(130px, .9fr) minmax(96px, .6fr) minmax(170px, 1.2fr) 108px; }
   .installation .itools.lfilter, .installation .itools.sfilter, .installation .swrap ~ .itools { justify-content: flex-start; align-items: center; }
   .installation .itools.lfilter { margin-bottom: 6px; }
@@ -421,7 +421,7 @@ export const INSTALLATION_STYLE = `
   .installation .sheetrun { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .installation .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
   .installation .tile { background: var(--soft); border-radius: 12px; padding: 8px 10px; font-size: calc(13px * var(--fs)); }
-  .installation .tile small { display: block; color: var(--muted); font-size: calc(12px * var(--fs)); }
+  .installation .tile small { display: block; color: var(--muted); font-size: calc(13px * var(--fs)); }
   .installation .tile.bad { background: var(--warn-soft); }
   .installation .itable tr.psu td { background: var(--soft); padding: 8px; }
   .installation .itable tr.psu.bad td { background: color-mix(in srgb, var(--warn) 18%, transparent); }
@@ -529,7 +529,7 @@ export const INSTALLATION_STYLE = `
   .installation td.logmain { font-size: calc(14px * var(--fs)); }
   .installation td.logdetail { color: var(--muted); font-size: calc(13px * var(--fs)); }
   .installation .logdetail .mono { background: var(--soft); border-radius: 4px; padding: 0 5px; color: var(--text); }
-  .installation table.log td.logwhen { width: 1%; min-width: 64px; white-space: nowrap; color: var(--muted); font-size: calc(12px * var(--fs)); padding-left: 14px; }
+  .installation table.log td.logwhen { width: 1%; min-width: 64px; white-space: nowrap; color: var(--muted); font-size: calc(13px * var(--fs)); padding-left: 14px; }
   .installation .lres { font-size: calc(12px * var(--fs)); padding: 1px 8px; border-radius: 12px; background: var(--soft); }
   .installation .lres.ok { background: var(--ok-soft); color: var(--ok); }
   .installation .lres.warn { background: var(--warn-soft); color: var(--warn); }
@@ -610,7 +610,7 @@ export const INSTALLATION_STYLE = `
   .installation .ul-chip b { font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; margin-left: 2px; }
   .installation .ul-chip.w b { color: var(--warn); }
   .installation .ul-chip:hover { background: var(--soft); }
-  .installation .ul-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); }
+  .installation .ul-chip[aria-pressed="true"] { color: var(--text); border-color: var(--muted); background: var(--neutral-soft); font-weight: 600; }
   .installation .ul-chip[aria-pressed="true"] b { color: inherit; }
   .installation .ul-chip:focus-visible, .installation .ul-th-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .installation .ul-chip[data-k]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); display: inline-block; margin-right: 6px; }
@@ -623,7 +623,7 @@ export const INSTALLATION_STYLE = `
   .installation .ul-filter input.ul-search { flex: 1 1 160px; width: auto; max-width: 280px; margin-left: auto; }
   .installation .ul-card { border: 1px solid var(--line); border-radius: 12px; overflow: clip; background: var(--surface); min-width: 0; }
   .installation .ul-card:has(details[open]) { overflow: visible; }
-  .installation .ul-foot, .installation .ul-card .spager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .ul-foot, .installation .ul-card .spager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .ul-none { margin: 0; padding: 14px; border-top: 1px solid var(--line); color: var(--muted); }
   .installation .ul-section h3 { margin-bottom: 4px; }
   .installation .ul-section p { margin: 0 0 8px; }
@@ -671,7 +671,7 @@ export const INSTALLATION_STYLE = `
   .installation .itools .ul-more > .items { min-width: min(300px, calc(100vw - 40px)); }
   /* the printer alone where the label would push the tabs into a second line */
   @media (max-width: 1100px) { .installation .ul-morelabel { display: none; } }
-  .installation .imenu .items button small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .imenu .items button small { display: block; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .ul-onlyphone { display: none; }
   .installation .ul-sub > summary { cursor: pointer; padding: 7px 10px; font-size: calc(13px * var(--fs)); }
   .installation .ul-sub > div { display: grid; gap: 2px; padding: 2px 10px 6px; }
@@ -712,7 +712,7 @@ export const INSTALLATION_STYLE = `
     .installation .ul-card .ul-t td.lead { order: -1; font-weight: 500; }
     .installation .ul-card .ul-t td.none:not([colspan]), .installation .ul-card .ul-t td:empty { display: none; }
     .installation .ul-card .ul-t td[data-l] { display: flex; gap: 8px; align-items: baseline; font-size: calc(13px * var(--fs)); }
-    .installation .ul-card .ul-t td[data-l]::before { content: attr(data-l); color: var(--muted); flex: 0 0 92px; font-size: calc(12px * var(--fs)); }
+    .installation .ul-card .ul-t td[data-l]::before { content: attr(data-l); color: var(--muted); flex: 0 0 92px; font-size: calc(13px * var(--fs)); }
     .installation .ul-card .ul-t td[data-l] > * { min-width: 0; }
     .installation .ul-t td input.cell { min-height: 36px; }
     /* blocks have nothing to scroll sideways; the place takes two lines */

@@ -23,7 +23,7 @@ export const SENDLIST_STYLE = `
   .installation .sl-row.attn { box-shadow: inset 4px 0 0 var(--warn); }
   .installation .sl-id { font: 600 calc(13.5px * var(--fs)) / 1.25 "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; overflow-wrap: anywhere; }
   .installation .sl-id.ha { color: var(--accent); }
-  .installation .sl-sub { display: block; color: var(--muted); font-size: calc(12px * var(--fs)); overflow-wrap: anywhere; }
+  .installation .sl-sub { display: block; color: var(--muted); font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
   .installation .sl-unnamed { color: var(--warn); font-style: italic; }
   .installation .sl-kind { display: inline-flex; align-items: center; gap: 6px; font-size: calc(13px * var(--fs)); }
   .installation .sl-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--k-taster, var(--ok)); }
@@ -43,7 +43,7 @@ export const SENDLIST_STYLE = `
   .installation .sl-dl input, .installation .sl-dl textarea { font: inherit; width: 100%; max-width: 360px; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
   .installation .sl-dialog h3 { margin: 0; font-size: calc(15px * var(--fs)); font-weight: 500; }
   .installation .sl-dialog .itable th:first-child, .installation .sl-dialog .itable td:first-child { width: 45%; padding-left: 12px; }
-  .installation .sl-dialog .itable td a { cursor: pointer; color: var(--accent); }
+  .installation .sl-dialog .itable td a { cursor: pointer; color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
   .installation .sl-acts { display: flex; flex-wrap: wrap; gap: 8px; }
   @media (max-width: 760px) {
     .installation .sl-cols { display: none; }

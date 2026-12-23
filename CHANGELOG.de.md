@@ -100,6 +100,10 @@
 
 ### Geändert
 
+- **Lesbarkeit im Panel**
+  - Graue Nebenangaben sind eine Stufe größer (13 statt 12 px)
+  - Nachrangige Links und gewählte Filter sind nicht mehr blau, damit Aktionen, Navigation und
+    Warnungen deutlicher auffallen
 - **Taster sperren** ist bei neu angelegten Entitäten standardmäßig deaktiviert; vorhandene
   Schalter bleiben, wie sie sind
 - **Speichern der Gateway-Einstellungen**
@@ -202,6 +206,9 @@
 
 ### Behoben
 
+- **Schmale Fenster und Nachfragen**
+  - Die Telegrammtabelle lässt auch bei mehreren Gateways Platz für den Inhalt
+  - **Bus entfernen** fragt vorher nach
 - **Während der Bus gelesen oder geschrieben wird**
   - Auch ein in dieser Zeit neu geladenes Gateway hält seine Befehle zurück
   - Ein durch Verbindungsabbruch beendetes Lesen oder Mithören startet nicht mehr von selbst neu

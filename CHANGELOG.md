@@ -94,6 +94,10 @@
 
 ### Changed
 
+- **Readability of the panel**
+  - Grey secondary text is one step larger (13 px instead of 12)
+  - Secondary links and selected filters are no longer blue, so actions, navigation and warnings
+    stand out more
 - **Lock pushbuttons** is disabled by default for newly created entities; existing switches stay
   as they are
 - **Saving the gateway settings**
@@ -188,6 +192,9 @@
 
 ### Fixed
 
+- **Narrow windows and confirmations**
+  - The telegram table leaves room for the content, also with several gateways
+  - **Remove bus** asks first
 - **While the bus is read or written**
   - A gateway reloaded meanwhile holds its commands too
   - A reading or listening cut off by a lost connection no longer starts again by itself

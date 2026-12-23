@@ -112,9 +112,9 @@ export const PALETTE_STYLE = `
   .palopt .ic svg { width: 16px; height: 16px; }
   .palopt[aria-selected="true"] .ic { background: var(--surface); color: var(--accent); }
   .palopt b { flex: 0 0 auto; max-width: 75%; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .palopt small { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 8px; font-size: calc(12px * var(--fs)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .palopt small { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 8px; font-size: calc(13px * var(--fs)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .palnone { margin: 0; padding: 20px 16px 12px; color: var(--muted); }
-  .palfoot { flex: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .palfoot { flex: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); color: var(--muted); }
   .pal kbd { font: 11px "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--soft); color: var(--muted); }
   .pal .palclose { display: none; margin-right: -8px; }
   @media (max-width: 760px) {

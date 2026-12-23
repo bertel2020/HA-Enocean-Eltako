@@ -320,7 +320,7 @@ const wordLen = (text) => (text.length <= 5 ? "s" : text.length <= 8 ? "m" : "l"
 export const BUS_STYLE = `
   .installation .bv-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .installation .bv-bar .grow { flex: 1 1 auto; }
-  .installation button.bv-lnk { all: unset; cursor: pointer; color: var(--accent); overflow-wrap: anywhere; }
+  .installation button.bv-lnk { all: unset; cursor: pointer; color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; overflow-wrap: anywhere; }
   .installation button.bv-lnk:hover { text-decoration: underline; }
   .installation button.bv-lnk:focus-visible { outline: 2px solid var(--focus); border-radius: 3px; }
   .installation .bv-cnt { font-size: calc(12px * var(--fs)); font-weight: 500; padding: 0 6px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); margin-left: 4px; }
@@ -342,7 +342,7 @@ export const BUS_STYLE = `
   .installation .bv-cell.off { opacity: .25; }
   .installation .ul-pad { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .installation .bv-addr { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; }
-  .installation .bv-cell { min-height: 44px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); font-size: calc(12px * var(--fs)); display: grid; align-content: center; justify-items: center; padding: 2px; color: var(--muted); font-family: inherit; }
+  .installation .bv-cell { min-height: 44px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); font-size: calc(13px * var(--fs)); display: grid; align-content: center; justify-items: center; padding: 2px; color: var(--muted); font-family: inherit; }
   .installation .bv-cell b { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(12px * var(--fs)); color: var(--text); font-weight: 600; }
   .installation button.bv-cell { cursor: pointer; background: color-mix(in srgb, var(--k) 18%, var(--surface)); border-color: color-mix(in srgb, var(--k) 45%, var(--line)); }
   .installation button.bv-cell.doc { border-style: dashed; }
@@ -376,7 +376,7 @@ export const BUS_STYLE = `
   .bv-ask li { display: grid; gap: 2px; padding: 8px 0; overflow-wrap: anywhere; }
   .bv-ask li + li { border-top: 1px solid var(--line); }
   .bv-ask li b { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .bv-ask li span { color: var(--muted); font-size: calc(12px * var(--fs)); }
+  .bv-ask li span { color: var(--muted); font-size: calc(13px * var(--fs)); }
   .bv-ask .bv-askin { display: grid; gap: 4px; margin: 8px 0 12px; }
   .bv-ask .bv-askin input { font: inherit; padding: 8px 10px; border: 1px solid var(--input-line, var(--line)); border-radius: 8px; background: var(--surface); color: inherit; }
   .bv-ask .bar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; position: static; padding: 0; border: 0; background: none; }
@@ -398,7 +398,7 @@ export const BUS_STYLE = `
   .installation .bv-dhead .grow { flex: 1; min-width: 0; }
   .installation .bv-dhead h2 { font-size: calc(18px * var(--fs)); font-weight: 500; margin: 0; overflow-wrap: anywhere; }
   .installation .bv-dtitle { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-  .installation .bv-crumbs { font-size: calc(12px * var(--fs)); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .installation .bv-crumbs { font-size: calc(13px * var(--fs)); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .installation .bv-crumbs .sep { opacity: .6; }
   .installation .bv-dbody { padding: 16px 20px 24px; overflow-y: auto; display: grid; gap: 14px; align-content: start; }
   .installation .bv-ibtn { width: 32px; height: 32px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: grid; place-items: center; color: var(--text); padding: 0; font: inherit; }
@@ -427,14 +427,14 @@ export const BUS_STYLE = `
   .installation.bv-dragging, .installation.bv-dragging * { cursor: grabbing !important; }
   .installation .bv-dragsrc:not(.bvr-tile), .installation .bvr-tile.bv-dragsrc > * { opacity: .45; }
   .installation .bv-ghost { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; display: grid; gap: 2px; max-width: 260px; padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--text); }
-  .installation .bv-ghost span { font-size: calc(12px * var(--fs)); font-weight: 400; color: var(--muted); }
+  .installation .bv-ghost span { font-size: calc(13px * var(--fs)); font-weight: 400; color: var(--muted); }
   .installation .bv-ghost.ok span { color: var(--accent); }
   .installation .bv-ghost.bad { border-color: var(--bad); }
   .installation .bv-ghost.bad span { color: var(--bad); }
   .installation .bvr-drop { grid-row: 1 / -1; z-index: 4; margin: 0 1px; border-radius: 5px; pointer-events: none; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .installation .bvr-drop.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
   .installation .bv-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-  .installation .bv-form label { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
+  .installation .bv-form label { display: grid; gap: 3px; font-size: calc(13px * var(--fs)); color: var(--muted); min-width: 0; }
   .installation .bv-form label.wide { grid-column: 1 / -1; }
   .installation .bv-form.half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .installation .bv-form label.check { display: flex; align-items: center; gap: 6px; color: var(--text); grid-column: 1 / -1; }
@@ -450,14 +450,14 @@ export const BUS_STYLE = `
   .installation .bv-chrow:hover { border-color: var(--accent); }
   .installation .bv-chrow .no { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; font-size: calc(12px * var(--fs)); text-align: center; padding: 2px 0; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
   .installation .bv-chrow .nm { font-weight: 500; }
-  .installation .bv-note { font-size: calc(12px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
+  .installation .bv-note { font-size: calc(13px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
   .installation .bv-cab { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
   .installation details.bv-legacy > summary { cursor: pointer; font-weight: 500; padding: 6px 0; }
 ${SENDERS_STYLE}${BW_STYLE}  .installation details.bv-listen > summary { cursor: pointer; padding: 6px 0; }
   .installation .fb-body { display: grid; gap: 10px; }
   .installation .fb-body > p { margin: 0; }
   .installation .fb-cols, .installation .fb-row { display: grid; grid-template-columns: 40px 64px minmax(0, 1.1fr) minmax(0, 1.3fr) 112px minmax(0, 1.2fr); gap: 6px 12px; align-items: center; padding: 8px 12px; }
-  .installation .fb-cols { background: var(--soft); font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); }
+  .installation .fb-cols { background: var(--soft); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
   .installation .fb-row { border-top: 1px solid var(--line); }
   .installation .fb-row.attn { box-shadow: inset 4px 0 0 var(--warn); }
   .installation .fb-id { white-space: nowrap; }
@@ -486,12 +486,12 @@ ${SENDERS_STYLE}${BW_STYLE}  .installation details.bv-listen > summary { cursor:
   .installation .bv-tbtn.danger { color: var(--bad); }
   .installation .bv-tbtn:focus-visible, .installation button.bvr-foot:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .installation .bv-cabhead .bv-tbtn, .installation .bvr-label .bv-tbtn { margin-left: auto; }
-  .installation button.bvr-foot { justify-self: start; display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font: inherit; font-size: calc(12px * var(--fs)); background: none; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; min-height: 28px; cursor: pointer; text-align: left; color: var(--muted); }
+  .installation button.bvr-foot { justify-self: start; display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font: inherit; font-size: calc(13px * var(--fs)); background: none; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; min-height: 28px; cursor: pointer; text-align: left; color: var(--muted); }
   .installation button.bvr-foot:hover { border-color: var(--input-line); color: var(--text); }
   .installation button.bvr-foot b { font-weight: 500; color: var(--accent); }
   .installation aside.bv-drawer.bv-editor { width: min(480px, calc(100vw - 32px)); }
   @media (max-width: 600px) { .installation aside.bv-drawer.bv-editor { width: auto; } }
-  .installation .bve label, .installation .bve .bve-field { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
+  .installation .bve label, .installation .bve .bve-field { display: grid; gap: 3px; font-size: calc(13px * var(--fs)); color: var(--muted); min-width: 0; }
   .installation .bve input, .installation .bve select { font: inherit; font-size: calc(14px * var(--fs)); color: var(--text); background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; padding: 0 10px; min-height: 38px; width: 100%; box-sizing: border-box; }
   .installation .bve input.num { width: 120px; }
   .installation .bve input:focus, .installation .bve select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
@@ -507,15 +507,15 @@ ${SENDERS_STYLE}${BW_STYLE}  .installation details.bv-listen > summary { cursor:
   .installation [data-bv-chform] { align-items: start; }
   .installation [data-bv-chform] > label, .installation [data-bv-chform] > div { align-content: start; }
   .installation .bv-fwrap input:focus, .installation .bv-fwrap select:focus, .installation [data-bv-chform] input:focus, .installation [data-bv-chform] select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--accent); }
-  .installation .bv-placehint { margin: 0; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .bv-placehint { margin: 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .bv-placehint.bad { color: var(--bad); font-weight: 500; }
   .installation .bv-placehint[hidden] { display: none; }
   .installation .bv-hints { border-radius: 10px; background: var(--warn-soft); }
   .installation .bv-hints > summary { cursor: pointer; padding: 8px 12px; color: var(--warn); font-weight: 500; }
   .installation .bv-hints .bv-checks { padding: 0 8px 8px; }
   .installation .bv-chhead, .installation .bv-chedit { display: grid; grid-template-columns: 30px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: center; }
-  .installation .bv-chhead { font-size: calc(12px * var(--fs)); color: var(--muted); }
-  .installation .bv-chedit .cap { display: none; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .installation .bv-chhead { font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .installation .bv-chedit .cap { display: none; font-size: calc(13px * var(--fs)); color: var(--muted); }
   /* the channel dialog: what can be changed on the left, how it is installed on the right */
   .installation .bv-chcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
   .installation [data-bv-chform] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -2797,7 +2797,11 @@ export const busView = {
     } else if (act === "bus-new") this._bvOpen("bus", "new");
     else if (act === "bus-edit") this._bvOpen("bus", el.dataset.bvId);
     else if (act === "bus-save") this._bvSaveBus();
-    else if (act === "bus-remove") this._bvRemove("bus", state.drawer?.id);
+    else if (act === "bus-remove") {
+      const id = state.drawer?.id;
+      const B = this._t.inst.busv;
+      if (id) this._bvAsk({ title: B.removeBus, text: B.removeBusConfirm, ok: B.remove, cancel: B.cancel }).then((yes) => yes && this._bvRemove("bus", id));
+    }
     else if (act === "print") this._bvPrint();
     else if (act === "listen") this._bvListen();
     else if (act === "listen-stop") this._bvStopListen();

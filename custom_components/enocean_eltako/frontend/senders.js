@@ -44,7 +44,7 @@ export const SENDERS_STYLE = `
   .installation .bv-legend .bv-s { display: inline-block; width: 18px; height: 12px; padding: 0; border-radius: 4px; }
   .installation .bv-ulist { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .installation .bv-ucols, .installation .bv-urow { display: grid; grid-template-columns: 64px minmax(0, 1.1fr) 48px minmax(0, 1.8fr) 160px 32px; gap: 6px 12px; align-items: center; padding: 8px 12px; }
-  .installation .bv-ucols { background: var(--soft); font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); }
+  .installation .bv-ucols { background: var(--soft); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
   .installation .bv-udev { border-top: 1px solid var(--line); }
   .installation .bv-urow.can { cursor: pointer; }
   .installation .bv-urow.can:hover, .installation .bv-udev.open > .bv-urow { background: var(--soft); }

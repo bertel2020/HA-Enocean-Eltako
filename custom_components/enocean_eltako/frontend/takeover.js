@@ -70,7 +70,7 @@ export const TAKEOVER_STYLE = `
   .takeover .pickrow { display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 40px; min-height: 56px; box-sizing: border-box; border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); cursor: pointer; }
   .takeover .pickrow:hover { background: color-mix(in srgb, var(--soft) 60%, transparent); }
   .takeover .pick-name { flex: 1; min-width: 0; }
-  .takeover .sub { color: var(--muted); font-size: calc(12px * var(--fs)); }
+  .takeover .sub { color: var(--muted); font-size: calc(13px * var(--fs)); }
   .takeover .skiprow { display: flex; justify-content: space-between; gap: 12px; padding: 6px 16px 6px 40px; font-size: calc(13px * var(--fs)); color: var(--muted); border-top: 1px solid var(--line); }
   .takeover .stepbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 10px 16px;
     border-top: 1px solid var(--line); background: var(--soft); position: sticky; bottom: 0; }
@@ -79,7 +79,7 @@ export const TAKEOVER_STYLE = `
   .takeover .section:first-child { border-top: 0; }
   .takeover .section h3 { margin: 0 0 4px; font-size: calc(14px * var(--fs)); font-weight: 500; }
   .takeover .section h3 .sub { font-weight: 400; }
-  .takeover .section .lead { margin: 0 0 10px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .takeover .section .lead { margin: 0 0 10px; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .takeover .optcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
   .takeover .optcard { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border: 1px solid var(--input-line); border-radius: var(--control-radius); cursor: pointer; font-size: calc(13px * var(--fs)); }
   .takeover .optcard b { display: block; font-weight: 500; }
@@ -87,14 +87,14 @@ export const TAKEOVER_STYLE = `
   .takeover .optcard:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
   .takeover .optcard.off { cursor: default; opacity: .55; }
   .takeover .optcard input { margin-top: 2px; }
-  .takeover .note { margin: 8px 0 0; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .takeover .note { margin: 8px 0 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .takeover .stratcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .takeover .stratcard { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--input-line); border-radius: var(--radius); cursor: pointer; font-size: calc(13px * var(--fs)); }
   .takeover .stratcard b { display: block; font-weight: 500; font-size: calc(14px * var(--fs)); margin-bottom: 2px; }
   .takeover .stratcard .sub { display: block; margin-bottom: 8px; }
   .takeover .stratcard:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
   .takeover .stratcard input { margin-top: 3px; }
-  .takeover .link { font: inherit; font-weight: 500; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+  .takeover .link { font: inherit; font-weight: 500; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; }
   .takeover .link:hover { color: var(--accent-hover); text-decoration: underline; }
   .takeover .seg { display: inline-flex; border: 1px solid var(--input-line); border-radius: var(--control-radius); overflow: hidden; }
   .takeover .seg button { height: 32px; padding: 0 14px; font: inherit; font-size: calc(13px * var(--fs)); color: var(--muted); background: var(--surface); border: 0; cursor: pointer; }
@@ -135,7 +135,7 @@ export const TAKEOVER_STYLE = `
   .takeover .check > span:nth-child(2) { flex: 1; min-width: 0; }
   .takeover .check b { display: block; font-weight: 500; }
   .takeover .check .warnnote { display: block; margin-top: 4px; font-size: calc(12px * var(--fs)); color: var(--text); }
-  .takeover .mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .takeover .mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .takeover .mark.ok { border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--surface)); }
   .takeover .mark.warn { border-color: var(--warn); color: var(--warn); }
   .takeover .runcard { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); }
