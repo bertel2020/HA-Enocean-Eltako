@@ -865,7 +865,7 @@ export const takeover = {
     const tab = hit("[data-tk-tab]");
     const fold = hit("[data-tk-fold]");
     if (hit("[data-tk-go]")) {
-      this._navigate(hit("[data-tk-go]").dataset.tkGo);
+      this._openHa(hit("[data-tk-go]").dataset.tkGo);
     } else if (tab) {
       if (tk.tab !== tab.dataset.tkTab) tk.q = "";
       if (tab.dataset.tkTab === "select") tk.result = null;

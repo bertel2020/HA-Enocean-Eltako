@@ -100,6 +100,8 @@
 
 ### Geändert
 
+- **Links nach Home Assistant** (Geräteseiten, Integration, Automationen aus der Übernahme) öffnen in
+  einem neuen Tab; das Panel bleibt, wie es ist
 - **Einlern-Buttons** der Aktoren sind bei neu angelegten Entitäten standardmäßig deaktiviert
   (das Panel lernt auch ohne sie ein); vorhandene Buttons bleiben, wie sie sind
 - **Lesbarkeit im Panel**

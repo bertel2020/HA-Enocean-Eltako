@@ -585,7 +585,7 @@ export const paletteView = {
         await this._instSetTab("senders");
         this._bwOpen();
       }), { shown: some && (!doc || Boolean(doc.installation?.buses.length)), searchOnly: true }),
-      action("add", "plus", (T) => T.inst.addDevice, "Home Assistant ↗", () => this._navigate("/config/integrations/integration/enocean_eltako")),
+      action("add", "plus", (T) => T.inst.addDevice, "Home Assistant ↗", () => this._openHa("/config/integrations/integration/enocean_eltako")),
       action("print", "print", (T) => T.inst.print, t.viewInstallation, () => this._documentation("print"), { shown: some }),
       action("printCabinets", "print", (T) => T.inst.busv.print, `${t.viewInstallation} › ${t.inst.tabNames.cabinets}`, () => this._bvPrint(), { shown: Boolean(doc?.installation?.buses.length && doc.installation.cabinets.length) }),
       action("pause", this._paused ? "play" : "pause", (T) => (this._paused ? T.palette.resume : T.palette.pause), t.viewTelegrams, () => {

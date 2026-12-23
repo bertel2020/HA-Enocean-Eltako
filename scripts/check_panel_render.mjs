@@ -1218,6 +1218,12 @@ for (const lang of ["en", "de"]) {
     expect("no gateway cards above the settings", root.getElementById("gatewaySection").hidden, true);
     expect("the settings are not the view the panel reopens with", JSON.parse(localStorage.getItem("enocean_eltako_monitor")).view, "devices");
     expect("three pages and the link to the integration in the sidebar", `${root.querySelectorAll("#setTabs [role=tab]").length} ${q(".setside a[data-open-integration]")?.getAttribute("href")}`, "3 /config/integrations/integration/enocean_eltako");
+    const open = window.open;
+    let opened = "";
+    window.open = (path, target) => (opened = `${path} ${target}`);
+    q(".setside a[data-open-integration]").click();
+    window.open = open;
+    expect("Home Assistant's pages open in a new tab", opened, "/config/integrations/integration/enocean_eltako _blank");
     await click('[data-look="size"][data-value="large"]');
     expect("the font size applies at once", JSON.parse(localStorage.getItem("enocean_eltako_look")).size, "large");
     // reset: what the browser keeps of the lists goes, the appearance and a takeover's choice stay

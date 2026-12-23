@@ -1467,7 +1467,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       e.preventDefault();
       // from a gateway card: straight to that gateway's entry
       const entry = link.dataset.openIntegration;
-      this._navigate(`/config/integrations/integration/enocean_eltako${entry ? `#config_entry=${entry}` : ""}`);
+      this._openHa(`/config/integrations/integration/enocean_eltako${entry ? `#config_entry=${entry}` : ""}`);
     });
     $("takeover").addEventListener("change", (e) => this._takeoverChange(e));
     $("takeover").addEventListener("input", (e) => this._takeoverInput(e));
@@ -1540,7 +1540,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       }
       const page = e.target.closest("[data-device-page]");
       if (page) {
-        this._navigate(`/config/devices/device/${page.dataset.devicePage}`);
+        this._openHa(`/config/devices/device/${page.dataset.devicePage}`);
         return;
       }
       const teach = e.target.closest("[data-teach]");
@@ -2292,7 +2292,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     }
     const page = e.target.closest("[data-device-page]");
     if (page) {
-      this._navigate(`/config/devices/device/${page.dataset.devicePage}`);
+      this._openHa(`/config/devices/device/${page.dataset.devicePage}`);
       return;
     }
     const inPanel = e.target.closest("[data-dev-panel]");
@@ -2476,7 +2476,7 @@ class EnOceanEltakoPanel extends HTMLElement {
           this._pick = null;
           this._openPick("remove");
         }
-        else if (act === "page") this._navigate(`/config/devices/device/${d.mPage}`);
+        else if (act === "page") this._openHa(`/config/devices/device/${d.mPage}`);
         else {
           this._setText(d.mOnly);
           this._setView("telegrams");
@@ -2643,6 +2643,11 @@ class EnOceanEltakoPanel extends HTMLElement {
       return;
     }
     this._notice(this._t.addResult[result.reason] || this._t.addResult.failed);
+  }
+
+  // Home Assistant's own pages open in a new tab, the panel stays as it is
+  _openHa(path) {
+    window.open(path, "_blank", "noopener");
   }
 
   _navigate(path) {

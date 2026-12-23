@@ -94,6 +94,8 @@
 
 ### Changed
 
+- **Links into Home Assistant** (device pages, the integration, automations from the takeover) open in a
+  new tab; the panel stays as it is
 - **Teach-in buttons** of actuators are disabled by default for newly created entities (the panel
   teaches in without them); existing buttons stay as they are
 - **Readability of the panel**
