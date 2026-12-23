@@ -94,6 +94,8 @@
 
 ### Changed
 
+- **Lock pushbuttons** is hidden by default for newly created entities; existing switches stay as
+  they are
 - **Saving the gateway settings**
   - The Save button shows in a bar at the bottom only when something was changed, with a Discard button beside it
   - Leaving with unsaved changes asks: Save, Discard or Keep editing
@@ -401,7 +403,7 @@
 - **Button position in the choice lists**, e.g. "B0 · right top (0x70)".
 - **Lock pushbuttons** (switching actuator, dimmer, shutter): a switch per device. While on, commands from Home Assistant carry the lock bit and the actuator ignores taught-in pushbuttons. The state is assumed. Not yet tested on hardware.
 - **Brightness sensors FAH65S, FIH65S and FHD65SB** (A5-06-01 and A5-06-02 in Eltako's layout, not yet tested on hardware). New models: FSTAP, FSMTB, FLGTF65, FLGTF55, FLGTF55E, FSM14.
-- **Series 62** (FL62, FR62, FD62, FJ62): buttons "Unlock learn mode" and "Teach out" (diagnostic, off by default). Not yet tested on hardware.
+- **Series 62** (FL62, FR62, FD62, FJ62): buttons "Unlock learn mode" and "Teach out" (configuration, off by default). Not yet tested on hardware.
 - **Thermostat on a switching actuator channel** (e.g. a convector on an FSR14): optional in the device settings. Home Assistant regulates a room temperature sensor of your choice around the setpoint and switches the relay, with no sender ID of its own. Without a room temperature (or silent for too long) the relay goes off. With a meter set to "Belongs to device", "Heating" shows the real power and a blockade raises a repair issue. Settings include hysteresis, setpoint limits, run times and a humidity sensor. Subentry schema 7 with a migration.
 - **Meter under a device**: a meter (e.g. the F3Z14D) can be set to "Belongs to device" the switching actuator on the same load and shows there as "Connected via …". Entities, IDs and history stay. Subentry schema 6 with a migration.
 

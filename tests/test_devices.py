@@ -716,6 +716,8 @@ async def test_lock_pushbuttons(hass: HomeAssistant, gateway) -> None:
     _push(server, 0x07, bytes.fromhex("02320009"), 0x05000031)  # 50 %, on
     await _settle(hass)
     lock = _entity(hass, "switch", f"{BASE}_05-00-00-31_1_lock_buttons")
+    hidden_by = er.async_get(hass).async_get(lock).hidden_by
+    assert hidden_by is er.RegistryEntryHider.INTEGRATION  # rarely needed: hidden by default
     light = _entity(hass, "light", f"{BASE}_05-00-00-31_1_light")
     await hass.services.async_call("switch", "turn_on", {"entity_id": lock}, blocking=True)
     await _settle(hass)

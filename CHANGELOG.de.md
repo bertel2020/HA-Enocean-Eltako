@@ -100,6 +100,8 @@
 
 ### Geändert
 
+- **Taster sperren** ist bei neu angelegten Entitäten standardmäßig ausgeblendet; vorhandene
+  Schalter bleiben, wie sie sind
 - **Speichern der Gateway-Einstellungen**
   - Der Speichern-Knopf erscheint nur bei Änderungen, in einer Leiste am unteren Rand, daneben „Verwerfen“
   - Beim Verlassen mit ungespeicherten Änderungen fragt das Panel: Speichern, Verwerfen oder Weiter bearbeiten
@@ -419,7 +421,7 @@
 - **Tastenlage in den Auswahllisten**, z. B. „B0 · rechts oben (0x70)“.
 - **Taster sperren** (Schaltaktor, Dimmer, Rollladen): Schalter je Gerät. Ist er an, tragen die Befehle von Home Assistant das Sperr-Bit und der Aktor ignoriert eingelernte Taster. Der Zustand ist angenommen. Noch nicht an Hardware getestet.
 - **Helligkeitssensoren FAH65S, FIH65S und FHD65SB** (A5-06-01 und A5-06-02 im Eltako-Format, noch nicht an Hardware getestet). Als Modelle neu: FSTAP, FSMTB, FLGTF65, FLGTF55, FLGTF55E, FSM14.
-- **Baureihe 62** (FL62, FR62, FD62, FJ62): Buttons „Lernmodus entsperren“ und „Ausmelden“ (Diagnose, standardmäßig aus). Noch nicht an Hardware getestet.
+- **Baureihe 62** (FL62, FR62, FD62, FJ62): Buttons „Lernmodus entsperren“ und „Ausmelden“ (Konfiguration, standardmäßig aus). Noch nicht an Hardware getestet.
 - **Thermostat am Schaltaktor-Kanal** (z. B. Konvektor am FSR14): Optional in den Geräteeinstellungen. Home Assistant regelt einen frei wählbaren Raumtemperatursensor um die Solltemperatur und schaltet das Relais, ohne eigene Sender-ID. Ohne Raumtemperatur (oder zu lange stumm) geht das Relais aus. Mit einem Zähler „Gehört zu Gerät“ zeigt „Heizt“ die echte Leistung, eine Blockade wird als Reparaturhinweis gemeldet. Einstellbar sind u. a. Hysterese, Sollwertgrenzen, Laufzeiten und ein Feuchtesensor. Subentry-Schema 7 mit Migration.
 - **Zähler unter einem Gerät**: Ein Zähler (z. B. F3Z14D) kann „Gehört zu Gerät“ auf den Schaltaktor an derselben Last gesetzt werden und erscheint dort als „Verbunden über …“. Entitäten, IDs und Verlauf bleiben. Subentry-Schema 6 mit Migration.
 

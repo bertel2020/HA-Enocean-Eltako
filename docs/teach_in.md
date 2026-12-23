@@ -92,6 +92,6 @@ the central command or controller (source: Eltako, "Inhalte der Eltako-Funkteleg
 makes the actuator forget that sender ID (teach-out).
 
 Each actuator has two buttons for this per sender, **Unlock learn mode** and **Teach out**
-(diagnostic entities, off by default: other series do not know the telegram). Teach out before
+(configuration entities, off by default: other series do not know the telegram). Teach out before
 you delete a device, then confirm the teach-out so the sender ID is free again. Not tested on
 hardware yet.

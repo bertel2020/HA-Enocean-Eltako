@@ -96,6 +96,6 @@ des Zentralbefehls bzw. des Controllers (Quelle: Eltako, „Inhalte der Eltako-F
 lässt den Aktor diese Sender-ID vergessen (Auslernen).
 
 Jeder Aktor hat dafür je Sender zwei Buttons, **Lernmodus entsperren** und **Auslernen**
-(Diagnose-Entitäten, standardmäßig aus: andere Baureihen kennen das Telegramm nicht). Vor dem
+(Konfigurations-Entitäten, standardmäßig aus: andere Baureihen kennen das Telegramm nicht). Vor dem
 Löschen eines Geräts auslernen, danach das Auslernen bestätigen, damit die Sender-ID wieder frei
 wird. Noch nicht an Hardware getestet.
