@@ -56,7 +56,7 @@ function shown(root) {
 async function check(query, run) {
   localStorage.clear();
   history.replaceState(null, "", "/enocean-eltako"); // the address of the run before must not count
-  const fake = fakeHass(new URLSearchParams(query));
+  const fake = fakeHass(new URLSearchParams(`${query}&threerows`)); // the cable checks need three rows
   const panel = document.createElement("enocean-eltako-monitor");
   document.body.append(panel);
   panel.hass = fake.hass;
