@@ -104,6 +104,9 @@
 
 ### Geändert
 
+- **Kopfleiste und Einstellungen**
+  - Kopfleiste und Seiten darunter haben seitlich die gleichen Abstände wie im FRITZ!Box Cockpit
+  - Die Überschrift „Einstellungen“ über den Einstellungen ist entfallen
 - **Links nach Home Assistant** (Geräteseiten, Integration, Automationen aus der Übernahme) öffnen in
   einem neuen Tab; das Panel bleibt, wie es ist
 - **Einlern-Buttons** der Aktoren sind bei neu angelegten Entitäten standardmäßig deaktiviert

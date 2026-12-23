@@ -70,9 +70,8 @@ export const SETTINGS_STYLE = `
   .panel[data-view="settings"] > .bar { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .panel[data-view="settings"] > .bar #refresh { display: none; }
   .panel:not([data-view="settings"]) .settings { display: none; }
-  .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px 24px; align-items: start; padding: 12px 12px 0; }
+  .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px 24px; align-items: start; padding: 12px 0 0; }
   .panel:not([data-view="settings"]) .settings { display: none; }
-  .settitle { grid-column: 1 / -1; margin: 0; font-size: calc(24px * var(--fs)); font-weight: 500; }
   .settabs, .setgrp { display: flex; flex-direction: column; gap: 2px; }
   .setback, .setsum, .setgo, .settag, .phonehead { display: none; }
   .sethead { display: block; margin: 0; padding: 4px 12px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
@@ -146,7 +145,7 @@ export const SETTINGS_STYLE = `
   @media ${NARROW} {
     .settings { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 0 0; }
     /* the list of pages with what each is set to ... */
-    .settings.index #setPane, .settings:not(.index) .setside, .settings:not(.index) .settitle { display: none; }
+    .settings.index #setPane, .settings:not(.index) .setside { display: none; }
     .setside { display: flex; flex-direction: column; gap: 14px; }
     .settabs { gap: 14px; }
     .setgrp { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }

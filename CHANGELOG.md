@@ -98,6 +98,9 @@
 
 ### Changed
 
+- **Panel header and settings**
+  - The header and the pages below it have the same side spacing as in the FRITZ!Box Cockpit
+  - The settings no longer carry the "Settings" heading above them
 - **Links into Home Assistant** (device pages, the integration, automations from the takeover) open in a
   new tab; the panel stays as it is
 - **Teach-in buttons** of actuators are disabled by default for newly created entities (the panel
