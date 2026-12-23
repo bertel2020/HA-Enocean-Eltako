@@ -7,7 +7,7 @@
 ### New
 
 - **Teaching in over the bus (experimental)**
-  - New sender entries are written through the FAM14 into FSB14, FSR14, FUD14 and FMS14 (only the
+  - New sender entries are written through the FAM14 into FSB14, FSR14-2x/-4x, FUD14 and FMS14 (only the
     versions whose memory layout is known); not yet tested on real hardware
   - Permanently changes actuator memory: back up with PCT14 first, close PCT14 and check the result
     with PCT14

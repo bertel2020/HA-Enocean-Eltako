@@ -193,6 +193,21 @@ nothing is documented: give that bus the access through the FAM14 and read again
 Eltako does not publish this protocol; the facts used were observed in the source of
 [eltako14bus](https://github.com/grimmpp/eltako14bus), no code was taken over.
 
+Commissioning, in this order:
+
+1. Connect the FGW14-USB to the bus and to the computer. Add the gateway; the base ID it reports
+   is shown, check that it matches what you expect.
+2. Open the Telegrams view and **only listen**: telegrams of bus devices must appear. Do not add
+   devices yet.
+3. Add **one** uncritical actuator (a lamp). Take the suggested bus ID, enter it in the actuator
+   and switch it from Home Assistant. Check that the state follows and that the telegram list
+   shows the command once, not repeated.
+4. If the command is repeated: check the FAM14 rotary switch and the device address (see above).
+5. Add the other actuators one by one, and look at **Installation → Sender IDs**: every ID
+   should show its device.
+6. Download the diagnostics of the gateway (it contains the bus group and the bus pool) and
+   keep it with your installation notes.
+
 #### Teaching in over the bus (experimental)
 
 Instead of using the rotary switches, Home Assistant can write a sender through the FAM14 straight
@@ -201,6 +216,10 @@ into an actuator's memory (its ID table).
 > **Experimental.** Writing permanently changes the memory of your actuators and is **not yet tested
 > on real hardware**. Back up the actuators with PCT14 first, close PCT14 (and any other program
 > using the FAM14), and check the result with PCT14 afterwards.
+
+**Backing up and checking with PCT14.** Only one program can use the FAM14's USB port: disable the
+gateway **Eltako FAM14** in Home Assistant, connect PCT14 to the FAM14, save or check the actuators,
+close PCT14 and enable the gateway again.
 
 **Requirements:** the gateway **Eltako FAM14** on USB, the bus documented with this gateway as an
 access and [read through the FAM14](#reading-the-bus-through-the-fam14). Preferably with the
@@ -217,7 +236,7 @@ taught-in senders, so that you see beforehand where the sender already is.
 | FMS14 | 1.1 | Direction button (2) |
 
 Other types (such as FSR14-1x, F4SR14-LED, FUD14/800W, FSR14SSR) and other versions are not
-offered. For "Direction button" you choose button 5 (left rocker) or button 6 (right rocker).
+offered. For "Direction button" and "Central up/down" you choose button 5 (left rocker) or button 6 (right rocker).
 
 **Where to find it** (marked **Experimental** everywhere):
 
@@ -253,22 +272,7 @@ no radio commands.
   FUD14, the controller sender only for the FSB14.
 - **Virtual sensors** cannot be taught in this way.
 - Every row written is in the diagnostics of the FAM14 gateway (`bus_writes`, the last 100 per bus).
-  An entry marked `unconfirmed` means: it is not known whether the row was written.
-
-Commissioning, in this order:
-
-1. Connect the FGW14-USB to the bus and to the computer. Add the gateway; the base ID it reports
-   is shown, check that it matches what you expect.
-2. Open the Telegrams view and **only listen**: telegrams of bus devices must appear. Do not add
-   devices yet.
-3. Add **one** uncritical actuator (a lamp). Take the suggested bus ID, enter it in the actuator
-   and switch it from Home Assistant. Check that the state follows and that the telegram list
-   shows the command once, not repeated.
-4. If the command is repeated: check the FAM14 rotary switch and the device address (see above).
-5. Add the other actuators one by one, and look at **Installation → Sender IDs**: every ID
-   should show its device.
-6. Download the diagnostics of the gateway (it contains the bus group and the bus pool) and
-   keep it with your installation notes.
+  Only the status `done` means that the row was written; with any other one this is not known.
 
 ## Adding devices
 

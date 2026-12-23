@@ -202,6 +202,21 @@ diesem Bus den Zugang über den FAM14 und lies erneut.
 Eltako veröffentlicht dieses Protokoll nicht; die verwendeten Fakten stammen aus dem Quellcode von
 [eltako14bus](https://github.com/grimmpp/eltako14bus), Code wurde nicht übernommen.
 
+Inbetriebnahme, in dieser Reihenfolge:
+
+1. FGW14-USB an Bus und Rechner anschließen. Gateway anlegen; die gemeldete Basis-ID wird
+   angezeigt, prüfe, ob sie zu deiner Anlage passt.
+2. In der Telegrammansicht **nur zuhören**: Telegramme von Bus-Geräten müssen erscheinen.
+   Noch keine Geräte anlegen.
+3. **Einen** unkritischen Aktor (eine Lampe) anlegen. Die vorgeschlagene Bus-ID nehmen, im
+   Aktor eintragen und aus Home Assistant schalten. Prüfen, ob der Zustand folgt und die
+   Telegrammliste den Befehl einmal zeigt, nicht wiederholt.
+4. Wird der Befehl wiederholt: Drehschalter am FAM14 und Geräteadresse prüfen (siehe oben).
+5. Die übrigen Aktoren einzeln anlegen und unter **Anlage → Sender-IDs** prüfen, dass jede ID
+   ihr Gerät zeigt.
+6. Die Diagnose des Gateways herunterladen (sie enthält Bus-Gruppe und Bus-Pool) und zu den
+   Anlagenunterlagen legen.
+
 #### Einlernen über den Bus (experimentell)
 
 Statt am Drehschalter kann Home Assistant einen Sender über das FAM14 direkt in den Speicher eines
@@ -210,6 +225,10 @@ Aktors schreiben (ID-Tabelle).
 > **Experimentell.** Das Schreiben ändert dauerhaft den Speicher deiner Aktoren und ist **noch nicht
 > an echter Hardware getestet**. Sichere vorher die Aktoren mit PCT14, schließe PCT14 (und jedes
 > andere Programm am FAM14) und prüfe das Ergebnis danach mit PCT14.
+
+**Mit PCT14 sichern und prüfen.** Den USB-Port des FAM14 kann nur ein Programm nutzen: Deaktiviere
+in Home Assistant das Gateway **Eltako FAM14**, verbinde PCT14 mit dem FAM14, sichere bzw. prüfe die
+Aktoren, schließe PCT14 und aktiviere das Gateway wieder.
 
 **Voraussetzungen:** das Gateway **Eltako FAM14** am USB, der Bus mit diesem Gateway als Zugang
 dokumentiert und [über das FAM14 gelesen](#den-bus-über-den-fam14-lesen). Am besten mit den
@@ -226,7 +245,7 @@ eingelernten Sendern, dann siehst du vorab, wo der Sender schon steht.
 | FMS14 | 1.1 | Richtungstaster (2) |
 
 Andere Typen (etwa FSR14-1x, F4SR14-LED, FUD14/800W, FSR14SSR) und andere Versionen werden nicht
-angeboten. Bei „Richtungstaster“ wählst du Taste 5 (linke Wippe) oder Taste 6 (rechte Wippe).
+angeboten. Bei „Richtungstaster“ und „Zentral Auf/Ab“ wählst du Taste 5 (linke Wippe) oder Taste 6 (rechte Wippe).
 
 **Wo du es findest** (überall mit **Experimentell** markiert):
 
@@ -262,22 +281,7 @@ keine Funkbefehle aus.
   FUD14, der Controller-Sender nur beim FSB14.
 - **Virtuelle Sensoren** lassen sich so nicht einlernen.
 - Jede geschriebene Zeile steht in der Diagnose des FAM14-Gateways (`bus_writes`, die letzten 100
-  je Bus). Ein Eintrag mit `unconfirmed` heißt: unbekannt, ob die Zeile geschrieben wurde.
-
-Inbetriebnahme, in dieser Reihenfolge:
-
-1. FGW14-USB an Bus und Rechner anschließen. Gateway anlegen; die gemeldete Basis-ID wird
-   angezeigt, prüfe, ob sie zu deiner Anlage passt.
-2. In der Telegrammansicht **nur zuhören**: Telegramme von Bus-Geräten müssen erscheinen.
-   Noch keine Geräte anlegen.
-3. **Einen** unkritischen Aktor (eine Lampe) anlegen. Die vorgeschlagene Bus-ID nehmen, im
-   Aktor eintragen und aus Home Assistant schalten. Prüfen, ob der Zustand folgt und die
-   Telegrammliste den Befehl einmal zeigt, nicht wiederholt.
-4. Wird der Befehl wiederholt: Drehschalter am FAM14 und Geräteadresse prüfen (siehe oben).
-5. Die übrigen Aktoren einzeln anlegen und unter **Anlage → Sender-IDs** prüfen, dass jede ID
-   ihr Gerät zeigt.
-6. Die Diagnose des Gateways herunterladen (sie enthält Bus-Gruppe und Bus-Pool) und zu den
-   Anlagenunterlagen legen.
+  je Bus). Nur der Status `done` heißt, dass die Zeile geschrieben wurde; bei jedem anderen ist das unbekannt.
 
 ## Geräte hinzufügen
 

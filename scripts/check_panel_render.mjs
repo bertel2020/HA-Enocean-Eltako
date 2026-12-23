@@ -1820,6 +1820,8 @@ for (const lang of ["en", "de"]) {
     await click(inDialog('[data-bw-do="confirm"]'));
     expect("every actuator is listed before writing", dialog().querySelectorAll("[data-bw-target]").length, 2);
     expect("with the bytes of the entries", /00 8B 4E 40 05 02 02 00/.test(dialog().textContent) && /00 8B 4E 40 05 0C 03 00/.test(dialog().textContent), true);
+    const warned = dialog().querySelector(".bw-warn").textContent;
+    expect("warns that nothing was tried on hardware and to close PCT14", (de ? ["noch nicht an echter Hardware getestet", "PCT14 schließen"] : ["Not yet tested on real hardware", "Close PCT14"]).every((x) => warned.includes(x)), true);
     const write = () => inDialog('[data-bw-do="write"]');
     expect("write is off without the box", write().disabled, true);
     await click(write());
@@ -2092,6 +2094,27 @@ for (const lang of ["en", "de"]) {
     expect("it opens the channels of this sender, ticked", [...(dialog()?.querySelectorAll("[data-bw-row]") ?? [])].map((x) => `${x.dataset.bwRow}:${x.checked}`).join(), "1:1:true");
     expect("nothing is written by opening", fake.sent.some((m) => ["enocean_eltako/installation/write_senders", "enocean_eltako/teach_in"].includes(m.type)), false);
     panel._bwClose();
+
+    // the documentation the dialog needs does not load: it says so and opens none
+    const load = fake.hass.callWS;
+    fake.hass.callWS = (msg) => (msg.type === "enocean_eltako/documentation" ? Promise.reject(new Error("no")) : load(msg));
+    panel._in.doc = null;
+    viaBus().click();
+    await settled();
+    expect("without the documentation no dialog opens", dialog(), null);
+    expect("and it is said", root.getElementById("notice").textContent.includes(de ? "Dokumentation konnte nicht geladen werden" : "documentation could not be loaded"), true);
+    fake.hass.callWS = load;
+
+    // a virtual device: its sender cannot be taught over the bus, nothing is offered or said
+    for (const gw of panel._gateways) for (const d of gw.radio_devices) if (d.key === "sub1") d.kind = "virtual_contact";
+    panel._openTeach(null);
+    panel._openTeach("sub1");
+    await settled();
+    await choose("rocker");
+    expect("a virtual device gets no bus button", viaBus(), null);
+    expect("nor the note", form().querySelector("[data-teach-nobus]"), null);
+    await choose("central");
+    expect("also for a sender without a place on the bus", form().querySelector("[data-teach-nobus]"), null);
   });
   await check(`lang=${lang}`, async ({ root, view, expect }) => {
     await view("installation");

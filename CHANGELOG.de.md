@@ -7,7 +7,7 @@
 ### Neu
 
 - **Einlernen über den Bus (experimentell)**
-  - Neue Sender-Einträge werden über das FAM14 in FSB14, FSR14, FUD14 und FMS14 geschrieben (nur
+  - Neue Sender-Einträge werden über das FAM14 in FSB14, FSR14-2x/-4x, FUD14 und FMS14 geschrieben (nur
     die Versionen, deren Speicheraufbau bekannt ist); noch nicht an echter Hardware getestet
   - Ändert den Aktorspeicher dauerhaft: vorher mit PCT14 sichern, PCT14 schließen und das Ergebnis
     mit PCT14 prüfen
