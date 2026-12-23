@@ -33,10 +33,11 @@ EnOcean Eltako bindet Eltako-Geräte (Baureihe 14 am Bus und Funk) und andere En
 - **Geräte:** Schaltaktoren, Dimmer, Rollläden, Heizungsaktoren und Raumregler, Fenstergriffe, Kontakte, Taster, Zähler, Sensoren, Permundo-Zwischenstecker und VLD-Aktoren. Jedes Standardprofil von EnOcean lässt sich als generisches Gerät anlegen. Vollständige Liste: [docs/devices.de.md](docs/devices.de.md).
 - **Rollläden** mit Controller- und Richtungstaster-Sender parallel, Positionsverfolgung, Lüftungsschlitzen, Lamellenstellung und Laufzeit-Assistent.
 - **Virtuelle Sensoren:** Home-Assistant-Entitäten als EnOcean-Kontakt, -Bewegungsmelder, -Temperatur, -Helligkeit, -Wetter oder -Taster senden, z. B. für die Beschattungsautomatik eines Aktors.
-- **Einlernen, Discovery und ein Live-Telegramm-Monitor** im Seitenleisten-Panel **EnOcean**, dazu Mitschnitt und Diagnosedaten für Fehlerberichte. Die Lupe im Kopf des Panels (oder Strg+K / ⌘K) durchsucht Geräte, Seiten und Aktionen; das Zahnrad daneben öffnet die Einstellungen: drei Farbschemata (hell/dunkel), drei Schriftgrößen, die Einstellungen je Gateway, Hilfe und Wege, das Projekt zu unterstützen.
+- **Einlernen, Discovery und ein Live-Telegramm-Monitor** im Seitenleisten-Panel **EnOcean**, dazu Mitschnitt und Diagnosedaten für Fehlerberichte. **Einlernen** zeigt nummerierte Schritte passend zu Sender und Geräteart. Die Lupe im Kopf des Panels (oder Strg+K / ⌘K) durchsucht Geräte, Seiten und Aktionen; das Zahnrad daneben öffnet die Einstellungen: drei Farbschemata (hell/dunkel), drei Schriftgrößen, die Einstellungen je Gateway, Hilfe und Wege, das Projekt zu unterstützen.
 - **[App Device Proxy](https://github.com/bertel2020/HA-Device-Proxy):** teilt ein Gateway zwischen Home Assistant und anderen Programmen, liefert die beim Neustart verpassten Telegramme nach und wird anhand ihrer Meldung eingerichtet.
 - **Übernahme** der Geräte der alten Integration `eltako`, ohne die Aktoren neu einzulernen.
 - **Installationsdokumentation** im Panel: Einbauorte, Stromkreise, Sicherungen, Sender-IDs und Verbindungen, dazu der **Eltako-Bus** nach seinem Master (FAM14) mit jedem Reiheneinbaugerät und seinen Kanälen, Schränken als maßstäbliche Hutschienen mit Etikettenstreifen zum Drucken, dem Adressplan 1–126, der Last der Netzteile und Prüfungen (doppelte und fehlende Adressen, Geräte, die nicht in Home Assistant sind); eine Schrankansicht mit den Busverbindern, wie sie gesteckt sind; das Lesen des Busses durch Mithören gleicht die antwortenden Adressen mit der Dokumentation ab, und mit einem FAM14 an USB werden dessen Basis-ID, Geräteliste, Rückmeldeliste und die in die Aktoren eingelernten Sender aus ihm gelesen.
+- **Taster & Sender:** jeder Sender aller Gateways und Busse in einer Liste, mit dem, was er schaltet, woher das bekannt ist, und einer eigenen Notiz, z. B. zum Einbauort.
 - **Einlernen über den Bus (experimentell):** neue Sender über das FAM14 in FSB14, FSR14-2x/-4x, FUD14 und FMS14 (nur Versionen mit bekanntem Speicheraufbau) schreiben. Ändert den Aktorspeicher dauerhaft und ist noch nicht an echter Hardware getestet, siehe [Benutzerhandbuch](docs/USER-GUIDE.de.md#einlernen-über-den-bus-experimentell).
 - **Sicherheit bleibt im Aktor:** Wind-, Regen-, Frost- und Aussperrschutz werden nie ersetzt.
 
@@ -60,9 +61,9 @@ Die Screenshots zeigen Beispieldaten aus dem Seitenleisten-Panel **EnOcean**.
 | --- |
 | ![Anlage Schränke](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/cabinets-desktop-light.png) |
 
-| Installation: Geräteliste | Installation: Verbindungen |
+| Anlage: Geräteliste | Anlage: Verbindungen |
 | --- | --- |
-| ![Installation Geräte](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-devices-desktop-light.png) | ![Installation Verbindungen](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-links-desktop-light.png) |
+| ![Anlage Geräteliste](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-devices-desktop-light.png) | ![Anlage Verbindungen](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-links-desktop-light.png) |
 
 | Gerätedetails | Installationsdokumentation (Druck) |
 | --- | --- |
