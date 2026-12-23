@@ -100,6 +100,9 @@
 
 ### Geändert
 
+- **Speichern der Gateway-Einstellungen**
+  - Der Speichern-Knopf erscheint nur bei Änderungen, in einer Leiste am unteren Rand, daneben „Verwerfen“
+  - Beim Verlassen mit ungespeicherten Änderungen fragt das Panel: Speichern, Verwerfen oder Weiter bearbeiten
 - **Aussehen des Panels, näher an Device Proxy**
   - Größere Gerätenamen und Nebenzeilen in der Geräteliste; größere Hinweistexte in den Einstellungen
   - Status-Chips in klaren Farben statt bräunlicher Mischtöne; weichere Schatten im hellen Modus

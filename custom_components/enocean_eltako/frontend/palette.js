@@ -259,6 +259,7 @@ export const paletteView = {
     const item = this._searchItem(at);
     if (!item) return;
     this._closeSearch(false);
+    if (!(await this._setGuard())) return;
     await item.run();
   },
 

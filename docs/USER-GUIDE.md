@@ -837,7 +837,9 @@ connection, rename entity IDs).
 - **Gateways:** the settings of one gateway (with several, choose it above): discover devices,
   forget unknown senders after so many days (0 = never; parked senders and labels stay), pause
   between telegrams, bus connection (bus gateways), replay over the Device Proxy (network
-  gateways), repeater (ESP3) and the gateway prefix in entity IDs. **Save** reconnects the gateway.
+  gateways), repeater (ESP3) and the gateway prefix in entity IDs. After a change a bar with **Save**
+  and **Discard** appears at the bottom; **Save** reconnects the gateway. Leaving with unsaved
+  changes asks first.
 - **Help and info:** the version, this guide, what's new, reporting a bug or an idea, the
   diagnostics of each gateway to attach to a report, and ways to support the project.
 

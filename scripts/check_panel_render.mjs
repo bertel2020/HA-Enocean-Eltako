@@ -1247,9 +1247,10 @@ for (const lang of ["en", "de"]) {
     expect("and those of the other", fields(), "discovery,forget_unknown_days,message_delay,repeater,mode,entity_prefix");
     text();
     const saved = () => fake.sent.filter((m) => m.type === "enocean_eltako/gateway_settings");
-    const grey = () => q('button[type="submit"]').getAttribute("aria-disabled");
-    expect("Save is grey before a change", grey(), "true");
-    await click('button[type="submit"]');
+    const barHidden = () => q(".savebar").hidden;
+    expect("no save bar before a change", barHidden(), true);
+    q("form").requestSubmit();
+    await settle();
     expect("nothing changed, nothing sent", saved().length, 0);
     q('[data-set="message_delay"]').value = "1001";
     await click('button[type="submit"]');
@@ -1257,12 +1258,46 @@ for (const lang of ["en", "de"]) {
     q('[data-set="message_delay"]').value = "25";
     await click('[data-set="discovery"]');
     await click('[data-set="repeater"] [data-value="2"]');
-    expect("and no longer after one", grey(), "false");
+    expect("the save bar after one", barHidden(), false);
     await panel._refreshStatus();
     expect("a status update keeps what is typed", q('[data-set="message_delay"]').value, "25");
     await click('button[type="submit"]');
     expect("Save sends the form of this gateway", JSON.stringify([saved()[0]?.entry_id, saved()[0]?.settings]), JSON.stringify(["gw2", { discovery: true, forget_unknown_days: 0, message_delay: 25, repeater: "2", mode: "on_demand", entity_prefix: true }]));
     expect("and says so", q("#setStatus").textContent.length > 0 && !q("#setStatus").classList.contains("bad"), true);
+    expect("the save bar goes with the save", barHidden(), true);
+    // unsaved changes: discarded by the bar, asked about when leaving
+    const delay = async (value) => {
+      q('[data-set="message_delay"]').value = value;
+      q('[data-set="message_delay"]').dispatchEvent(new Event("input", { bubbles: true }));
+      await settle();
+    };
+    await delay("40");
+    await click("[data-set-discard]");
+    expect("discard brings the stored value back", `${q('[data-set="message_delay"]').value} ${barHidden()}`, "25 true");
+    const answer = async (which) => {
+      root.querySelector(`.bv-ask [data-ask="${which}"]`).click();
+      await settle();
+    };
+    const before = saved().length;
+    await delay("40");
+    await view("devices");
+    expect("leaving with changes asks", !!root.querySelector(".bv-ask.three"), true);
+    await answer("no");
+    expect("keep editing stays with what is typed", `${at()} ${q('[data-set="message_delay"]').value}`, "settings/gateways 40");
+    await click('[data-set-tab="about"]');
+    await answer("no");
+    expect("another page asks as well", at(), "settings/gateways");
+    await click('[data-set-gw="gw1"]');
+    await answer("alt");
+    expect("discard goes on to the other gateway", `${q("form").dataset.setForm} ${saved().length - before}`, "gw1 0");
+    await delay("60");
+    history.replaceState(null, "", "/enocean-eltako?view=devices");
+    window.dispatchEvent(new Event("popstate"));
+    await settle();
+    await answer("yes");
+    expect("Back asks, saves and leaves", `${at()} ${saved().at(-1)?.entry_id} ${saved().at(-1)?.settings.message_delay}`, "devices/null gw1 60");
+    root.querySelector("#settingsBtn").click();
+    await settle();
     history.replaceState(null, "", "/enocean-eltako?view=settings&tab=general"); // what Back would restore
     window.dispatchEvent(new Event("popstate"));
     await settle();

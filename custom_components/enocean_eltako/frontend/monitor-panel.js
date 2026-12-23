@@ -1133,6 +1133,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     this._labels = KEPT.labels;
     this._multi = KEPT.multi;
     this._in.doc = KEPT.doc;
+    this._cfg.draft = KEPT.draft;
     this._initialised = true; // the rows are not new: no highlight for them
   }
 
@@ -1152,6 +1153,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       labels: this._labels,
       multi: this._multi,
       doc: this._in.doc,
+      draft: this._dirtyForm() ? { entry_id: this._dirtyForm().dataset.setForm, values: this._formValues(this._dirtyForm()) } : this._cfg.draft,
     });
   }
 
@@ -1210,6 +1212,13 @@ class EnOceanEltakoPanel extends HTMLElement {
     document.addEventListener("pointerdown", this._onPointer);
     window.addEventListener("location-changed", this._onLocation);
     window.addEventListener("popstate", this._onLocation);
+    // reload and closing the tab: the browser's own question is all there is
+    this._onUnload ??= (e) => {
+      if (!this._dirtyForm()) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", this._onUnload);
     // turning the phone or widening the window changes what the settings show
     this._onNarrow ??= () => this._view === "settings" && this._renderSettings();
     this._narrow ??= window.matchMedia?.(NARROW);
@@ -1228,6 +1237,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     document.removeEventListener("pointerdown", this._onPointer);
     window.removeEventListener("location-changed", this._onLocation);
     window.removeEventListener("popstate", this._onLocation);
+    window.removeEventListener("beforeunload", this._onUnload);
     this._narrow?.removeEventListener?.("change", this._onNarrow);
     this._keepForNext();
     clearInterval(this._timer);
@@ -1689,7 +1699,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     });
     $("export").addEventListener("click", () => this._export());
     $("more").addEventListener("click", () => this._toggleMenu());
-    $("settingsBtn").addEventListener("click", () => {
+    $("settingsBtn").addEventListener("click", async () => {
+      if (isNarrow() && !(await this._setGuard())) return;
       if (isNarrow()) this._cfg.tab = ""; // on a phone the gear leads to the list
       this._setView("settings");
       this._syncUrl();
@@ -2037,6 +2048,11 @@ class EnOceanEltakoPanel extends HTMLElement {
   }
 
   _setView(view) {
+    // unsaved gateway settings are asked about first
+    if (this._view === "settings" && view !== "settings" && this._dirtyForm()) {
+      this._setGuard().then((go) => go && this._setView(view));
+      return;
+    }
     if (view === "senders") {
       // the sender ID pools live in the Installation view, Senders > Gateway senders, above the table
       this._in.tab = "gwsenders";
@@ -2138,6 +2154,17 @@ class EnOceanEltakoPanel extends HTMLElement {
           else this._syncUrl();
         });
       }
+      return true;
+    }
+    const view0 = params.get("view");
+    if (this._view === "settings" && this._dirtyForm() && !(view0 === "settings" && tab === this._cfg.tab)) {
+      // Back would leave the unsaved settings behind: ask first, and restore the address to keep them
+      const address = location.href;
+      this._setGuard().then((go) => {
+        if (!go) return this._syncUrl();
+        if (location.href !== address) history.replaceState(history.state, "", address); // saving may have redrawn
+        this._applyUrl();
+      });
       return true;
     }
     this._replacing = true;
@@ -2602,6 +2629,10 @@ class EnOceanEltakoPanel extends HTMLElement {
   }
 
   _navigate(path) {
+    if (this._dirtyForm()) {
+      this._setGuard().then((go) => go && this._navigate(path));
+      return;
+    }
     // Home Assistant's own navigation: no page reload
     history.pushState(null, "", path);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));

@@ -380,6 +380,13 @@ export const BUS_STYLE = `
   .bv-ask .bv-askin { display: grid; gap: 4px; margin: 8px 0 12px; }
   .bv-ask .bv-askin input { font: inherit; padding: 8px 10px; border: 1px solid var(--input-line, var(--line)); border-radius: 8px; background: var(--surface); color: inherit; }
   .bv-ask .bar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; position: static; padding: 0; border: 0; background: none; }
+  .bv-ask.three [data-ask="no"] { margin-right: auto; }
+  @media (max-width: 760px) {
+    /* three answers: a sheet from below, one button per line, the main one first */
+    .bv-ask-scrim:has(.three) { place-items: end center; }
+    .bv-ask.three .bar { flex-direction: column-reverse; flex-wrap: nowrap; align-items: stretch; }
+    .bv-ask.three .bar button { justify-content: center; min-height: 44px; margin: 0; }
+  }
   .installation .bv-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 20; }
   /* the details of a device, channel, sender or bus: a dialog in the middle, on a phone the whole screen */
   .installation aside.bv-drawer { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100vw - 32px)); max-height: min(88vh, 900px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 48px var(--shadow-c); z-index: 21; display: flex; flex-direction: column; overflow: hidden; color: var(--text); animation: bv-pop .14s ease-out; }
@@ -2264,18 +2271,18 @@ export const busView = {
   },
 
   // a small dialog of the panel in place of the browser's confirm(); resolves true on the main button
-  _bvAsk({ title, text = "", list = [], ok, cancel, input = null }) {
+  _bvAsk({ title, text = "", list = [], ok, alt = "", cancel, input = null }) {
     const root = this.shadowRoot;
     const before = root.activeElement;
     const host = document.createElement("div");
     host.className = "installation";
-    host.innerHTML = `<div class="bv-ask-scrim"><div class="bv-ask" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}${list.length ? `<ul>${list.map((row) => `<li><b>${esc(row.title)}</b><span>${esc(row.detail)}</span></li>`).join("")}</ul>` : ""}${input ? `<label class="bv-askin"><span>${esc(input.label)}</span><input value="${esc(input.value)}" autocomplete="off"></label>` : ""}<div class="bar"><button class="chip" data-ask="no">${esc(cancel)}</button><button class="chip primary" data-ask="yes">${esc(ok)}</button></div></div></div>`;
+    host.innerHTML = `<div class="bv-ask-scrim"><div class="bv-ask${alt ? " three" : ""}" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}${list.length ? `<ul>${list.map((row) => `<li><b>${esc(row.title)}</b><span>${esc(row.detail)}</span></li>`).join("")}</ul>` : ""}${input ? `<label class="bv-askin"><span>${esc(input.label)}</span><input value="${esc(input.value)}" autocomplete="off"></label>` : ""}<div class="bar"><button class="chip" data-ask="no">${esc(cancel)}</button>${alt ? `<button class="chip" data-ask="alt">${esc(alt)}</button>` : ""}<button class="chip primary" data-ask="yes">${esc(ok)}</button></div></div></div>`;
     const app = [...root.children].filter((el) => el !== host);
     app.forEach((el) => el.setAttribute?.("inert", ""));
     root.appendChild(host);
-    const [no, yes] = host.querySelectorAll("button");
+    const [no, other, yes] = ["no", "alt", "yes"].map((k) => host.querySelector(`[data-ask="${k}"]`));
     const field = host.querySelector("input");
-    const stops = [field, no, yes].filter(Boolean);
+    const stops = [field, no, other, yes].filter(Boolean);
     if (field) {
       field.focus();
       field.select();
@@ -2289,7 +2296,7 @@ export const busView = {
       };
       host.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-ask]");
-        if (btn) done(btn.dataset.ask === "yes");
+        if (btn) done(btn.dataset.ask === "alt" ? "alt" : btn.dataset.ask === "yes");
         else if (e.target.classList.contains("bv-ask-scrim")) done(false);
       });
       host.addEventListener("keydown", (e) => {

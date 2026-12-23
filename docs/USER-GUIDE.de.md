@@ -883,7 +883,9 @@ hinzufügen, Verbindung ändern, Entitäts-IDs umbenennen).
   unbekannte Sender nach so vielen Tagen vergessen (0 = nie; geparkte Sender und Beschriftungen
   bleiben), Pause zwischen Telegrammen, Bus-Verbindung (Bus-Gateways), Nachlieferung über den
   Device Proxy (Netzwerk-Gateways), Repeater (ESP3) und das Gateway-Präfix in Entitäts-IDs.
-  **Speichern** verbindet das Gateway neu.
+  Nach einer Änderung erscheint unten eine Leiste mit **Speichern** und
+  **Verwerfen**; **Speichern** verbindet das Gateway neu. Beim Verlassen mit ungespeicherten
+  Änderungen wird nachgefragt.
 - **Hilfe und Info:** die Version, diese Anleitung, Was ist neu, Fehler oder Idee melden, das
   Diagnose-Paket je Gateway zum Anhängen an eine Meldung und Wege, das Projekt zu unterstützen.
 

@@ -121,9 +121,15 @@ export const SETTINGS_STYLE = `
   .supbtns { display: flex; flex-direction: column; align-self: flex-start; gap: 10px; padding-top: 12px; }
   .settings .supbtns .supbtn { justify-content: flex-start; min-width: 186px; padding: 4px 20px; gap: 8px; border: 1px solid var(--input-line); border-radius: var(--control-radius); font-weight: 500; white-space: nowrap; }
   .setfoot small { flex: 1 1 200px; }
-  .setsave .setrow { padding: 0; }
-  .settings .chip.primary[aria-disabled="true"], .settings .chip.primary[aria-disabled="true"]:hover { background: var(--neutral-soft); border-color: transparent; color: var(--muted); cursor: default; }
-  .setsave { padding-block: 12px; }
+  /* the save bar stays in sight at the bottom, only while the form differs from the gateway */
+  .savedock { position: sticky; bottom: 12px; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
+  .savebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 20px; background: var(--surface); border: 1px solid var(--accent); border-radius: 16px; box-shadow: 0 8px 28px var(--shadow-c); }
+  .savebar[hidden] { display: none; }
+  .savetext { flex: 1 1 220px; min-width: 0; }
+  .savetext b { display: block; font-weight: 500; }
+  .savetext small { display: block; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .saveacts { display: flex; gap: 8px; margin-left: auto; }
+  .savedock .setstatus:not(:empty) { padding: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
   .setstatus { display: block; font-size: calc(13px * var(--fs)); color: var(--ok); }
   .setstatus:not(:empty) { padding-block: 4px; }
   .setstatus.bad { color: var(--bad); }
@@ -154,6 +160,8 @@ export const SETTINGS_STYLE = `
     .setgo { display: flex; color: var(--muted); }
     .settings .intout { border-radius: 14px; }
     .settings .intout svg { color: var(--muted); }
+    /* above the view switch at the bottom */
+    .savedock { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
     /* ... or one page with the way back */
     .settings:not(.index) .setback { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; margin: -8px 0 -8px; padding: 0 4px; border: 0; background: none; font: inherit; font-weight: 500; color: var(--accent); }
     .phonehead { display: block; }
@@ -208,6 +216,7 @@ export const settingsView = {
     pane.setAttribute("aria-labelledby", `setTab-${shown}`);
     const html = { general: () => this._setGeneralHtml(), gateways: () => this._setGatewaysHtml(), about: () => this._setAboutHtml() }[shown]();
     this._replace(pane, html);
+    this._takeDraft();
     this._markDirty();
   },
 
@@ -300,11 +309,11 @@ export const settingsView = {
     ].join(" · ");
     // with several gateways the chosen chip names it
     const meta = this._gateways.length > 1 ? kind : `${gw.title} · ${kind}`;
-    const save = `<div class="setbox setsave"><div class="setrow"><small>${esc(t.reconnects)}</small><button type="submit" class="chip primary" aria-disabled="true">${esc(t.save)}</button></div><span class="setstatus" id="setStatus" role="status"></span></div>`;
+    const save = `<div class="savedock"><span class="setstatus" id="setStatus" role="status" tabindex="-1"></span><div class="savebar" hidden><div class="savetext"><b>${esc(t.unsaved)}</b><small>${esc(t.reconnects)}</small></div><div class="saveacts"><button type="button" class="chip" data-set-discard>${esc(t.discard)}</button><button type="submit" class="chip primary">${esc(t.save)}</button></div></div></div>`;
     return `${paneHead(t.tabs.gateways, meta)}${chips}<form data-set-form="${esc(gw.entry_id)}" novalidate>${boxes}${save}</form>`;
   },
 
-  // Save is grey while the form says what the gateway already has
+  // the save bar shows while the form says something else than the gateway has
   _markDirty() {
     const form = this.shadowRoot.querySelector("#setPane form[data-set-form]");
     const gw = form && this._gateways.find((g) => g.entry_id === form.dataset.setForm);
@@ -314,7 +323,69 @@ export const settingsView = {
       const key = control.dataset.set;
       return control.matches("input") ? control.value.trim() !== String(gw.settings[key]) : value !== gw.settings[key];
     });
-    form.querySelector('button[type="submit"]').setAttribute("aria-disabled", String(!changed));
+    form.querySelector(".savebar").hidden = !changed;
+  },
+
+  // the gateway form with changes that are not saved, or null
+  _dirtyForm() {
+    const form = this.shadowRoot?.querySelector("#setPane form[data-set-form]");
+    return form && !form.querySelector(".savebar").hidden ? form : null;
+  },
+
+  // what the form says, by setting
+  _formValues(form) {
+    return Object.fromEntries([...form.querySelectorAll("[data-set]")].map((control) => [control.dataset.set, formValue(control)]));
+  },
+
+  _fillForm(form, values) {
+    for (const control of form.querySelectorAll("[data-set]")) {
+      const value = values[control.dataset.set];
+      if (value === undefined) continue;
+      if (control.getAttribute("role") === "switch") control.setAttribute("aria-checked", String(!!value));
+      else if (control.getAttribute("role") === "radiogroup") {
+        for (const radio of control.children) {
+          radio.setAttribute("aria-checked", String(radio.dataset.value === value));
+          radio.tabIndex = radio.dataset.value === value ? 0 : -1;
+        }
+      } else {
+        control.value = String(value);
+        control.removeAttribute("aria-invalid");
+      }
+    }
+  },
+
+  _discardSettings() {
+    const form = this.shadowRoot.querySelector("#setPane form[data-set-form]");
+    const gw = form && this._gateways.find((g) => g.entry_id === form.dataset.setForm);
+    if (!gw) return;
+    this._fillForm(form, gw.settings);
+    this._markDirty();
+    this._setStatus("");
+  },
+
+  // changes the panel had when it was left through Home Assistant's own menu
+  _takeDraft() {
+    const draft = this._cfg.draft;
+    const form = draft && this.shadowRoot.querySelector("#setPane form[data-set-form]");
+    if (!form || form.dataset.setForm !== draft.entry_id) return;
+    this._cfg.draft = null;
+    this._fillForm(form, draft.values);
+  },
+
+  // before the form goes away: true to go on, false to stay with it
+  _setGuard() {
+    const form = this._dirtyForm();
+    if (!form) return Promise.resolve(true);
+    const t = this._t.settings;
+    this._setAsking ??= this._bvAsk({ title: t.askTitle, text: t.askText, ok: t.save, alt: t.discard, cancel: t.keepEditing }).then(async (answer) => {
+      this._setAsking = null;
+      if (answer === "alt") {
+        this._discardSettings();
+        return true;
+      }
+      return answer ? this._saveSettings(form) : false;
+    });
+    return this._setAsking;
   },
 
   _setStatus(text, bad = false, id = "setStatus") {
@@ -349,8 +420,9 @@ export const settingsView = {
     if (this._view === "settings") this._renderSettings();
   },
 
-  _openSettingsTab(tab) {
+  async _openSettingsTab(tab) {
     const from = this._cfg.tab;
+    if (tab !== from && !(await this._setGuard())) return;
     this._cfg.tab = tab;
     this._renderSettings();
     this._syncUrl();
@@ -373,9 +445,18 @@ export const settingsView = {
     }
     const chip = e.target.closest("[data-set-gw]");
     if (chip) {
-      this._cfg.gateway = chip.dataset.setGw;
-      this._renderSettings();
-      find(`[data-set-gw="${chip.dataset.setGw}"]`)?.focus({ preventScroll: true });
+      const id = chip.dataset.setGw;
+      const choose = () => {
+        this._cfg.gateway = id;
+        this._renderSettings();
+        find(`[data-set-gw="${id}"]`)?.focus({ preventScroll: true });
+      };
+      if (id !== this._cfg.gateway && this._dirtyForm()) this._setGuard().then((go) => go && choose());
+      else choose();
+      return;
+    }
+    if (e.target.closest("[data-set-discard]")) {
+      this._discardSettings();
       return;
     }
     const radio = e.target.closest('[role="radio"]');
@@ -429,7 +510,7 @@ export const settingsView = {
   async _saveSettings(form) {
     const t = this._t.settings;
     const gw = this._gateways.find((g) => g.entry_id === form.dataset.setForm);
-    if (!gw) return;
+    if (!gw) return false;
     const values = {};
     for (const control of form.querySelectorAll("[data-set]")) {
       const key = control.dataset.set;
@@ -444,25 +525,27 @@ export const settingsView = {
         if (!valid) {
           this._setStatus(t.invalid(min, max), true);
           control.focus();
-          return;
+          return false;
         }
         values[key] = value;
       }
     }
     if (Object.entries(values).every(([key, value]) => gw.settings[key] === value)) {
+      this._discardSettings(); // "050" for 50: nothing to save
       this._setStatus(t.unchanged);
-      return;
+      return true;
     }
     try {
       await this._hass.callWS({ type: "enocean_eltako/gateway_settings", entry_id: gw.entry_id, settings: values });
     } catch (err) {
       this._setStatus(t.failed, true);
-      return;
+      return false;
     }
     gw.settings = { ...gw.settings, ...values };
     this._renderSettings();
-    this.shadowRoot.querySelector('#setPane button[type="submit"]')?.focus({ preventScroll: true });
     this._setStatus(t.saved);
+    this.shadowRoot.getElementById("setStatus")?.focus({ preventScroll: true });
     setTimeout(() => this.isConnected && this._refreshStatus(), RELOAD_AFTER); // the gateway reloads
+    return true;
   },
 };

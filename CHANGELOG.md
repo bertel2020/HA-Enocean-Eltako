@@ -94,6 +94,9 @@
 
 ### Changed
 
+- **Saving the gateway settings**
+  - The Save button shows in a bar at the bottom only when something was changed, with a Discard button beside it
+  - Leaving with unsaved changes asks: Save, Discard or Keep editing
 - **Look of the panel, closer to Device Proxy**
   - Larger device names and second lines in the device list; larger hint texts in the settings
   - Status chips in clear colours instead of brownish mixed tones; lighter shadows in light mode
