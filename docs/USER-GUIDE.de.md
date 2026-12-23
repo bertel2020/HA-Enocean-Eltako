@@ -505,7 +505,9 @@ Die Definitionen stehen sofort unter **Gerät hinzufügen → Eigene Definition*
 Das Seitenleisten-Panel **EnOcean** (nur für Administratoren) hat die Ansichten **Telegramme**,
 **Geräte**, **Anlage** und, solange etwas zu übernehmen ist, **Übernahme** (Tabs; die
 Pfeiltasten wechseln zwischen ihnen; verbliebene Berichte öffnet das **⋮**-Menü der Geräte). Ohne Gateway zeigt das
-Panel eine Karte mit den ersten drei Schritten und **Gateway hinzufügen**. Über Telegramme und Geräte steht eine kompakte
+Panel eine Karte mit den ersten drei Schritten und **Gateway hinzufügen**. Unter dem Namen im Kopf steht,
+wie viele Gateways verbunden oder wie viele davon getrennt sind; ein ruhendes Bus-Gateway („Bei Bedarf“)
+ist keine Störung. Über Telegramme und Geräte steht eine kompakte
 Zusammenfassung je Gateway: Verbindung, Telegramme pro Minute, letztes Telegramm, Geräte
 und freie Sender-IDs. Bei mehreren Gateways filtert **Telegramme** auf das jeweilige Gateway. **Details** zeigt
 Anschluss, Sendewarteschlange und unbestätigte Befehle. Bei einem Gateway über den Device Proxy

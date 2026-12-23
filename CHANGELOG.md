@@ -37,10 +37,13 @@
   - With keyboard shortcuts switched off in the Home Assistant profile only the magnifier is offered
 - **Settings page in the panel**
   - A gear in the header replaces the palette and the arrow to the integration; a sidebar
-    leads to **General**, **Gateways**, **Help and info** and the integration
-  - **General**: appearance, and **Reset view** for the columns, grouping and filters the browser keeps
+    leads to **Gateways**, the integration and, in the group **Panel**, **Appearance** and
+    **Help and info**; on phones it is a list of the pages with what each is set to
+  - **Appearance**: colour scheme, light or dark and text size, and **Reset view** for the columns,
+    grouping and filters the browser keeps
   - **Gateways**: discovery, pause between telegrams, bus connection, Device Proxy replay, repeater
-    and entity ID prefix, as under **Configure**, grouped into reception, sending, bus and naming
+    and entity ID prefix, as under **Configure**, grouped into reception, sending, bus and naming;
+    **Save** and **Discard** appear only after a change, and leaving with unsaved changes asks
   - **Forget unknown senders after** moved there from the devices' ⋮ menu
   - **Help and info**: version, user guide, what's new, reporting a bug or idea, downloading the
     diagnostics and ways to support the project
@@ -98,16 +101,6 @@
 
 ### Changed
 
-- **Settings sidebar**
-  - A group "Panel" holds "Appearance" (was "General") and "Help and info"
-- **Appearance settings as in Device Proxy**
-  - Grey row labels, and the texts written out: "Colour scheme", "Light or dark", "As Home Assistant", "Text size"
-- **Colours as in the FRITZ!Box Cockpit**
-  - Cards cast a slightly stronger shadow in light mode
-  - The source code link on "Help and info" is in the accent colour
-- **Panel header and settings**
-  - The header and the pages below it have the same side spacing as in the FRITZ!Box Cockpit
-  - The settings no longer carry the "Settings" heading above them
 - **Links into Home Assistant** (device pages, the integration, automations from the takeover) open in a
   new tab; the panel stays as it is
 - **Teach-in buttons** of actuators are disabled by default for newly created entities (the panel
@@ -118,13 +111,11 @@
     stand out more
 - **Lock pushbuttons** is disabled by default for newly created entities; existing switches stay
   as they are
-- **Saving the gateway settings**
-  - The Save button shows in a bar at the bottom only when something was changed, with a Discard button beside it
-  - Leaving with unsaved changes asks: Save, Discard or Keep editing
 - **Look of the panel, closer to Device Proxy**
   - Larger device names and second lines in the device list; larger hint texts in the settings
-  - Status chips in clear colours instead of brownish mixed tones; lighter shadows in light mode
-  - The header shows the name in one line, with the connection state and the version below it
+  - Status chips in clear colours instead of brownish mixed tones
+  - The header shows the name in one line; below it how many gateways are connected (or how many of
+    them are disconnected) and the version
   - Secondary buttons with dark text, a step larger; table headings as written instead of in capitals
   - IDs and raw data in the same font list as Device Proxy (Roboto Mono where the device has it); a theme's code font no longer applies
 - **Header of the cabinet view**
@@ -133,13 +124,6 @@
   - "Print & export" replaces the three-dot menu of the installation and holds both printouts
 - **Menu of the installation view**: exports are grouped under one heading and named alike
 - **Cabinet view**: "Arrange" moved to the filter row, so the title no longer shifts between the views
-- **Settings page in the style of Device Proxy**
-  - Page title, sidebar with the chosen page filled and lines between its groups
-  - Cards one below the other with an icon head, choices as equal segments
-  - "Help and info" shows the icon of the integration
-  - On phones: a list of the pages with what each is set to, and each page with the way back
-  - On phones: number fields stand at the right, in line with the switches
-  - Support buttons of one width with their icons (on phones across the card); PayPal shows a payment card
 - **Panel width**: wide screens are used up to 1600 px instead of 1200 px
 - **Panel header:** the views have line icons beside their names; search and settings match them
 - **One layout for the six tabs of the Installation view**
@@ -202,7 +186,6 @@
   - Teaching in over the bus: labels above their fields, fields at full width
   - On phones: no empty cell in the choice of a bus connection, a sender's channels fully visible
     with "Save" above the other actions, and one width for the fields of "Send telegram"
-  - The settings pages have their gear in the search
 - **Look of the cabinets:** devices are drawn as device fronts in Eltako blue, states have a shape of
   their own, and the printout looks the same
 - **Wording:** terms are the same everywhere, the teach-in buttons are all named "Teach in …" (entity
@@ -210,9 +193,6 @@
 
 ### Fixed
 
-- **Status in the panel header with several gateways**
-  - A bus gateway resting "on demand" no longer makes the header read "On demand"
-  - The header now says how many gateways are connected, or how many of them are disconnected
 - **Narrow windows and confirmations**
   - The telegram table leaves room for the content, also with several gateways
   - **Remove bus** asks first
@@ -225,11 +205,9 @@
   - They are dropped when a module's bus or type changes, and an import drops readings of buses that are gone
 - **Panel: nothing typed is lost unasked**
   - The dialog of a sender asks before it discards, Enter in its note starts a new line, Save has a fixed place
-  - Changed gateway settings survive a redraw of the page
   - **Send telegram** brings its form into view
 - **Panel: phones and readability**
   - Filter rows wrap, larger tap targets, a stronger focus ring, device names on two lines
-  - Settings: "Help and info" is the last entry, a disconnected gateway shows in the list on a phone
 - **FSB14 V5.2**: settings of the shutter actuator were read as taught-in senders (00-00-17-3B
   and others); read the bus again, and document the senders again if you had done so
 - **Sender IDs on bus gateways**

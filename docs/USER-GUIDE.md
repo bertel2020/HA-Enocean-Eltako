@@ -483,7 +483,9 @@ skipped; imported ones are only replaced with `overwrite: true`.
 
 The **EnOcean** sidebar panel (admins only) has the views **Telegrams**, **Devices**, **Installation** and, while there is something to take over, **Takeover** (tabs; the arrow keys move
 between them; reports left over are opened from the **⋮** menu of Devices). Without a gateway the panel shows one card
-with the first three steps and **Add gateway**. Above Telegrams and Devices it shows a compact summary per gateway:
+with the first three steps and **Add gateway**. Under the name in the header the panel says how many
+gateways are connected, or how many of them are disconnected; a bus gateway resting "on demand" is
+no fault. Above Telegrams and Devices it shows a compact summary per gateway:
 connection status, telegrams per minute, last telegram, devices and free sender IDs.
 With several gateways, **Telegrams** on a gateway filters by it. **Details** expands the connection, send queue
 and unconfirmed commands. For a gateway through the Device Proxy it also shows the app and its version,

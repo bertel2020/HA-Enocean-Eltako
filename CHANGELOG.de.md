@@ -37,12 +37,14 @@
   - Sind die Tastenkürzel im Home-Assistant-Profil abgeschaltet, gibt es nur die Lupe
 - **Einstellungsseite im Panel**
   - Ein Zahnrad im Kopf ersetzt die Palette und den Pfeil zur Integration; eine Seitenleiste
-    führt zu **Allgemein**, **Gateways**, **Hilfe und Info** und zur Integration
-  - **Allgemein**: Darstellung und **Ansicht zurücksetzen** für Spalten, Gruppierung und Filter, die
-    sich der Browser merkt
+    führt zu **Gateways**, zur Integration und in der Gruppe **Panel** zu **Darstellung** und
+    **Hilfe und Info**; am Handy ist sie eine Liste der Seiten mit dem, was jeweils eingestellt ist
+  - **Darstellung**: Farbschema, hell oder dunkel und Schriftgröße, dazu **Ansicht zurücksetzen** für
+    Spalten, Gruppierung und Filter, die sich der Browser merkt
   - **Gateways**: Discovery, Pause zwischen Telegrammen, Bus-Verbindung, Nachlieferung über den
     Device Proxy, Repeater und Präfix der Entitäts-IDs, wie unter **Konfigurieren**, gruppiert nach
-    Empfang, Senden, Bus und Benennung
+    Empfang, Senden, Bus und Benennung; **Speichern** und **Verwerfen** erscheinen erst nach einer
+    Änderung, und beim Verlassen mit ungespeicherten Änderungen wird nachgefragt
   - **Unbekannte Sender vergessen nach** ist aus dem ⋮-Menü der Geräte dorthin gezogen
   - **Hilfe und Info**: Version, Anleitung, Was ist neu, Fehler oder Idee melden, Diagnose-Paket
     laden und Wege, das Projekt zu unterstützen
@@ -104,16 +106,6 @@
 
 ### Geändert
 
-- **Seitenleiste der Einstellungen**
-  - Eine Gruppe „Panel“ enthält „Darstellung“ (bisher „Allgemein“) und „Hilfe und Info“
-- **Darstellungs-Einstellungen wie im Device Proxy**
-  - Graue Zeilenbeschriftungen und ausgeschriebene Texte: „Farbschema“, „Hell oder dunkel“, „Wie Home Assistant“, „Schriftgröße“
-- **Farben wie im FRITZ!Box Cockpit**
-  - Karten werfen im hellen Modus einen etwas kräftigeren Schatten
-  - Der Quellcode-Link unter „Hilfe und Info“ ist in der Akzentfarbe
-- **Kopfleiste und Einstellungen**
-  - Kopfleiste und Seiten darunter haben seitlich die gleichen Abstände wie im FRITZ!Box Cockpit
-  - Die Überschrift „Einstellungen“ über den Einstellungen ist entfallen
 - **Links nach Home Assistant** (Geräteseiten, Integration, Automationen aus der Übernahme) öffnen in
   einem neuen Tab; das Panel bleibt, wie es ist
 - **Einlern-Buttons** der Aktoren sind bei neu angelegten Entitäten standardmäßig deaktiviert
@@ -124,13 +116,11 @@
     Warnungen deutlicher auffallen
 - **Taster sperren** ist bei neu angelegten Entitäten standardmäßig deaktiviert; vorhandene
   Schalter bleiben, wie sie sind
-- **Speichern der Gateway-Einstellungen**
-  - Der Speichern-Knopf erscheint nur bei Änderungen, in einer Leiste am unteren Rand, daneben „Verwerfen“
-  - Beim Verlassen mit ungespeicherten Änderungen fragt das Panel: Speichern, Verwerfen oder Weiter bearbeiten
 - **Aussehen des Panels, näher an Device Proxy**
   - Größere Gerätenamen und Nebenzeilen in der Geräteliste; größere Hinweistexte in den Einstellungen
-  - Status-Chips in klaren Farben statt bräunlicher Mischtöne; weichere Schatten im hellen Modus
-  - Der Kopf zeigt den Namen in einer Zeile, darunter Verbindungsstatus und Version
+  - Status-Chips in klaren Farben statt bräunlicher Mischtöne
+  - Der Kopf zeigt den Namen in einer Zeile, darunter wie viele Gateways verbunden (oder wie viele
+    davon getrennt) sind, und die Version
   - Sekundäre Knöpfe mit dunkler Schrift, etwas größer; Tabellenköpfe in normaler Schreibweise statt in Großbuchstaben
   - IDs und Rohdaten mit derselben Schriftliste wie Device Proxy (Roboto Mono, wo das Gerät sie hat); die Code-Schrift eines Themes gilt nicht mehr
 - **Kopf der Schrankansicht**
@@ -139,13 +129,6 @@
   - „Drucken & Export“ ersetzt das Drei-Punkte-Menü der Anlage und enthält beide Ausdrucke
 - **Menü der Anlagenansicht**: Exporte stehen unter einer Überschrift und heißen einheitlich
 - **Schrankansicht**: „Anordnen“ steht in der Filterzeile, die Kopfzeile verschiebt sich zwischen den Ansichten nicht mehr
-- **Einstellungsseite im Stil von Device Proxy**
-  - Seitentitel, Seitenleiste mit ausgefüllter Auswahl und Trennlinien zwischen den Gruppen
-  - Karten untereinander mit Icon-Kopf, Auswahlen als gleich breite Segmente
-  - „Hilfe und Info“ zeigt das Logo der Integration
-  - Am Handy: eine Liste der Seiten mit dem, was jeweils eingestellt ist, und jede Seite mit dem Weg zurück
-  - Am Handy: Zahlenfelder stehen rechts, in einer Flucht mit den Schaltern
-  - Knöpfe unter „Unterstützen“ gleich breit mit ihren Icons (am Handy über die ganze Karte); PayPal zeigt eine Zahlungskarte
 - **Panelbreite**: Breite Bildschirme werden bis 1600 px statt 1200 px genutzt
 - **Kopf des Panels:** Die Ansichten haben Linien-Symbole neben dem Namen; Suche und
   Einstellungen passen dazu
@@ -216,7 +199,6 @@
   - Am Handy: keine leere Zelle in der Auswahl der Busverbindung, die Kanäle eines Senders ganz
     sichtbar mit „Speichern“ über den anderen Aktionen, und eine Breite für die Felder von
     „Telegramm senden“
-  - Die Einstellungsseiten haben in der Suche ihr Zahnrad
 - **Aussehen der Schränke:** Geräte sind als Gerätefronten in Eltako-Blau gezeichnet, Zustände haben
   eine eigene Form, und der Ausdruck sieht genauso aus
 - **Begriffe:** überall einheitlich, die Einlern-Tasten heißen „… einlernen“ (Entity-IDs bleiben),
@@ -224,9 +206,6 @@
 
 ### Behoben
 
-- **Status im Panel-Kopf bei mehreren Gateways**
-  - Ein ruhendes Bus-Gateway („Bei Bedarf“) lässt den Kopf nicht mehr „Bei Bedarf“ anzeigen
-  - Der Kopf nennt jetzt, wie viele Gateways verbunden bzw. wie viele davon getrennt sind
 - **Schmale Fenster und Nachfragen**
   - Die Telegrammtabelle lässt auch bei mehreren Gateways Platz für den Inhalt
   - **Bus entfernen** fragt vorher nach
@@ -239,11 +218,9 @@
   - Sie entfallen, wenn sich Bus oder Typ eines Moduls ändern; ein Import entfernt Lesungen nicht mehr vorhandener Busse
 - **Panel: Eingaben gehen nicht mehr ungefragt verloren**
   - Der Dialog eines Senders fragt vor dem Verwerfen, Enter in der Notiz beginnt eine neue Zeile, Speichern hat einen festen Platz
-  - Geänderte Gateway-Einstellungen überstehen ein Neuzeichnen der Seite
   - **Telegramm senden** holt sein Formular ins Bild
 - **Panel: Handy und Lesbarkeit**
   - Filterzeilen brechen um, größere Tippflächen, kräftigerer Fokusrahmen, Gerätenamen auf zwei Zeilen
-  - Einstellungen: „Hilfe und Info“ ist der letzte Eintrag, ein getrenntes Gateway steht in der Handy-Liste
 - **FSB14 V5.2**: Einstellungen des Rollladenaktors wurden als eingelernte Sender gelesen
   (00-00-17-3B und weitere); lies den Bus neu und dokumentiere die Sender erneut, falls du das
   schon getan hattest
