@@ -98,6 +98,7 @@ export function fakeHass(params = new URLSearchParams()) {
   const write = params.has("write") && !empty;
   if (write) {
     bus.fam14 = famWrite();
+    gateway.radio_devices[0].on_bus = true; // FSR14 on the bus: its teach-in offers the bus write
     gateway.radio_devices[0].teach[1].bus = { bus_id: "b1", address: 1, channels: 1, function: "rocker", key: 6 };
   }
   const heard = write ? [{ id: "FE-DC-BA-98", last: new Date((now - 40) * 1000).toISOString(), dbm: -71 }, { id: "00-8B-4E-40", last: new Date((now - 400) * 1000).toISOString(), dbm: -64 }] : [];

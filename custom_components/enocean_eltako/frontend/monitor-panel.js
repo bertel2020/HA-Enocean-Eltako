@@ -1733,6 +1733,8 @@ class EnOceanEltakoPanel extends HTMLElement {
     });
     $("teachForm").addEventListener("click", (e) => {
       if (e.target.closest("[data-teach-cancel]")) this._openTeach(null);
+      const bus = e.target.closest("[data-teach-bus]");
+      if (bus) this._teachOverBus(bus);
     });
     $("teachForm").addEventListener("change", (e) => {
       if (e.target.name === "teachProfile") this._renderTeach();
@@ -4009,9 +4011,31 @@ class EnOceanEltakoPanel extends HTMLElement {
     form.innerHTML = `<h3>${esc(t.teachTitle(teaching.name))}${teaching.model ? ` <span class="sub">${esc(teaching.model)}</span>` : ""}</h3>${pick}
       <h4>${esc(t.teachAtActuator)}</h4><ol class="steps">${steps.map((s) => `<li>${s}</li>`).join("")}</ol>
       <p><a href="${guide}" target="_blank" rel="noopener">${esc(t.teachDocs)}</a></p>
+      ${this._teachBusOffer(teaching, sender)}
       <div class="buttons"><button class="chip" type="button" data-teach-cancel>${esc(t.sendCancel)}</button><button class="chip primary" type="submit" id="teachGo">${svg(ICON.teach)}${esc(t.teachSend)}</button></div>`;
     form.dataset.profile = sender.profile;
     if (focused) form.querySelector('input[name="teachProfile"]:checked')?.focus();
+  }
+
+  // a bus device: the sender can also be written into the actuator over the FAM14 (bus_write.js)
+  _teachBusOffer(teaching, sender) {
+    if (teaching.kind.startsWith("virtual_")) return "";
+    const W = this._t.inst.busv.write;
+    if (sender.bus) return `<div><button class="chip" type="button" data-teach-bus="${esc(sender.id)}">${esc(W.viaBus)} <span class="bw-tag">${esc(W.experimental)}</span></button></div>`;
+    return teaching.onBus ? `<p class="sub" data-teach-nobus>${esc(W.notViaBus)}</p>` : "";
+  }
+
+  async _teachOverBus(button) {
+    const teaching = this._teaching;
+    // the dialog works on the documentation, which the device list does not need
+    if (!this._in.doc) await this._loadInstallation();
+    // cancelled, or another sender chosen, while it was loading
+    if (this._teaching !== teaching || !button.isConnected) return;
+    if (!this._in.doc) {
+      this._notice(this._t.inst.busv.write.loadFailed);
+      return;
+    }
+    this._bwOpen(button.dataset.teachBus, button);
   }
 
   async _teachIn() {

@@ -2064,6 +2064,35 @@ for (const lang of ["en", "de"]) {
     fake.hass.callWS = load;
     panel._in.doc = doc;
   });
+  // the teach-in dialog of a bus device offers the bus write, per sender
+  await check(`lang=${lang}&fam14&write`, async ({ root, fake, view, expect, panel }) => {
+    const de = lang === "de";
+    const settled = async () => {
+      await settle();
+      await settle();
+    };
+    const form = () => root.getElementById("teachForm");
+    const viaBus = () => form().querySelector("[data-teach-bus]");
+    const choose = async (profile) => {
+      const radio = form().querySelector(`input[value="${profile}"]`);
+      radio.checked = true;
+      radio.dispatchEvent(new Event("change", { bubbles: true }));
+      await settled();
+    };
+    await view("devices");
+    panel._openTeach("sub1");
+    await settled();
+    expect("a sender without a place on the bus gets no button", viaBus(), null);
+    expect("and is told to use the rotary switch", form().textContent.includes(de ? "nur am Drehschalter" : "only at the rotary switch"), true);
+    await choose("rocker");
+    expect("a sender that can go over the bus is offered it, marked experimental", viaBus()?.textContent.includes(de ? "Über den Bus schreiben" : "Write over the bus") && viaBus().textContent.includes(de ? "Experimentell" : "Experimental"), true);
+    viaBus().click();
+    await settled();
+    const dialog = () => root.querySelector(".bw-host .bw-dialog");
+    expect("it opens the channels of this sender, ticked", [...(dialog()?.querySelectorAll("[data-bw-row]") ?? [])].map((x) => `${x.dataset.bwRow}:${x.checked}`).join(), "1:1:true");
+    expect("nothing is written by opening", fake.sent.some((m) => ["enocean_eltako/installation/write_senders", "enocean_eltako/teach_in"].includes(m.type)), false);
+    panel._bwClose();
+  });
   await check(`lang=${lang}`, async ({ root, view, expect }) => {
     await view("installation");
     root.querySelector('#installation [data-in-tab="senders"]').click();

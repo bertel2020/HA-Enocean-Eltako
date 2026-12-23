@@ -121,7 +121,7 @@ FGW14-USB. Actuators on the bus (FSR14, FUD14, ...) are devices of that gateway.
   and the upper rotary switch of the FAM14 is at position 2 while teaching in. Without it,
   commands are repeated and reported as unconfirmed.
 - **Reading from the FAM14:** see [Reading the bus through the FAM14](#reading-the-bus-through-the-fam14).
-  Writing to the bus memory is not built (see Known limitations).
+- **Writing to the bus (experimental):** see [Teaching in over the bus](#teaching-in-over-the-bus-experimental).
 
 #### Reading the bus through the FAM14
 
@@ -135,8 +135,8 @@ devices on the bus (address, number of channels, type, version).
    FAM14**.
 
 **Taught-in senders.** With the second box ticked, Home Assistant also reads which senders are
-taught into the actuators (FSR14, F4SR14-LED, FSB14, FUD14, FMZ14, FAE14SSR; layout from public
-sources, not checked with devices). While it reads, three steps and a bar show how far it is, with
+taught into the actuators (FSR14, F4SR14-LED, FSB14, FUD14, FMS14, FMZ14, FAE14SSR; layout from public
+sources, compared with PCT14 for some types only). While it reads, three steps and a bar show how far it is, with
 an estimate of the time left; each device in the list says "waiting", "being read" or its number of
 senders. Then the list **Devices on the bus** shows them as well:
 
@@ -180,7 +180,7 @@ for more than 30 seconds are not sent any more (with a warning in the log); youn
 the reading. Only the thermostat's commands are always delivered. The device list is kept also when
 you stop while the senders are read.
 
-While it reads, the bus is locked: no radio command is executed, and the gateways of this bus hold their commands back until the reading has ended: its bus group, the gateways documented as an access of the bus or having a device with an ID of this bus, and radio gateways entered at no bus. Gateways of other buses keep sending. Nothing is written to the bus. Stopping
+While it reads, the bus is locked: no radio command is executed, and the gateways of this bus hold their commands back until the reading has ended: its bus group, the gateways documented as an access of the bus or having a device with an ID of this bus, and radio gateways entered at no bus. Gateways of other buses keep sending. Reading writes nothing to the bus. Stopping
 the reading unlocks the bus. If the connection to the FAM14 is lost meanwhile, the unlock is sent
 again at the next connection; if the LEDs stay green, restart the FAM14. The result is kept across restarts;
 the base ID and missing devices go into the documentation only when you choose so. A device in Home
@@ -192,6 +192,68 @@ nothing is documented: give that bus the access through the FAM14 and read again
 
 Eltako does not publish this protocol; the facts used were observed in the source of
 [eltako14bus](https://github.com/grimmpp/eltako14bus), no code was taken over.
+
+#### Teaching in over the bus (experimental)
+
+Instead of using the rotary switches, Home Assistant can write a sender through the FAM14 straight
+into an actuator's memory (its ID table).
+
+> **Experimental.** Writing permanently changes the memory of your actuators and is **not yet tested
+> on real hardware**. Back up the actuators with PCT14 first, close PCT14 (and any other program
+> using the FAM14), and check the result with PCT14 afterwards.
+
+**Requirements:** the gateway **Eltako FAM14** on USB, the bus documented with this gateway as an
+access and [read through the FAM14](#reading-the-bus-through-the-fam14). Preferably with the
+taught-in senders, so that you see beforehand where the sender already is.
+
+**Devices and versions.** Only these are written to:
+
+| Device | Versions | Function (number as in PCT14) |
+|---|---|---|
+| FSB14 | 2.1, 3.2, 5.2 | Direction button (2), Central up/down (12, both channels together), Window handle / window contact FTKE (25), Drive command from Home Assistant (31) |
+| FSR14-2x | 1.1, 2.1, 3.3 | Direction button (2) |
+| FSR14-4x | 1.1, 6.1 | Direction button (2) |
+| FUD14 | 1.1 | Direction button (2), Dim value from Home Assistant (32) |
+| FMS14 | 1.1 | Direction button (2) |
+
+Other types (such as FSR14-1x, F4SR14-LED, FUD14/800W, FSR14SSR) and other versions are not
+offered. For "Direction button" you choose button 5 (left rocker) or button 6 (right rocker).
+
+**Where to find it** (marked **Experimental** everywhere):
+
+- **Installation → Buttons & senders:** **Teach in a new sender** (type the ID or pick one that was
+  heard); for a sender **Teach into more actuators**, also in its details on the bus page.
+- **Devices → Teach in** of a device on the bus: **Write over the bus**, depending on the chosen
+  sender. Where it says that this is not possible, teach in at the rotary switch.
+- The search: **Teach in a new sender**.
+
+**Steps:**
+
+1. **Choose channels**, and per actuator type the function and the button. At most 64 actuators at
+   once.
+2. **Check and write:** the page shows the eight bytes of every new entry per actuator. **Write**
+   is possible only with **I understand** ticked.
+3. For each actuator it is checked that the same device (type, version) is still at the address, its
+   table is read anew, a free row is written and read back. **Cancel** takes effect between two
+   actuators. After a failed write nothing more is written.
+4. The **result** says per channel "written", "already taught in", conflict, "memory full" or the
+   error. Check it with PCT14.
+
+The bus is locked meanwhile, as while reading (about 30 seconds per actuator): the actuators execute
+no radio commands.
+
+**Limits:**
+
+- Only **new entries in free rows** are written. Nothing is changed or deleted, and the FAM14 itself
+  is never written. Undoing is only possible with PCT14 or at the device.
+- When the same sender ID with the same button already has another function on the channel, nothing
+  is written there.
+- A sender of Home Assistant goes only into the actuator and channel of its own device, with a fixed
+  function: a rocker only with the standard buttons (a0/a1 or b0/b1), the central sender only for the
+  FUD14, the controller sender only for the FSB14.
+- **Virtual sensors** cannot be taught in this way.
+- Every row written is in the diagnostics of the FAM14 gateway (`bus_writes`, the last 100 per bus).
+  An entry marked `unconfirmed` means: it is not known whether the row was written.
 
 Commissioning, in this order:
 
@@ -955,7 +1017,8 @@ second Home Assistant (a test system, for example).
 ## Known limitations
 
 - **Bus memory:** only the base ID, the device list, the feedback list and, when asked, the taught-in senders are read from the FAM14.
-  Nothing is written (actuator configuration).
+  Only new sender entries are written ([experimental](#teaching-in-over-the-bus-experimental));
+  the other actuator configuration stays with PCT14.
 - **Network gateways serve one connection:** the PioTek MGW-ETH accepts further connections
   but does not answer them; a stuck connection stays until the gateway is restarted. HA then
   raises the repair "… does not answer". Use the Device Proxy app to share one gateway.

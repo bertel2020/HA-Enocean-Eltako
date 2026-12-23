@@ -129,7 +129,7 @@ FGW14-USB. Aktoren am Bus (FSR14, FUD14, ...) sind Geräte dieses Gateways.
   Geräteadresse hat und der obere Drehschalter des FAM14 beim Einlernen auf Position 2 steht.
   Sonst werden Befehle wiederholt und als unbestätigt gemeldet.
 - **Aus dem FAM14 lesen:** siehe [Den Bus über den FAM14 lesen](#den-bus-über-den-fam14-lesen).
-  Schreiben in den Bus-Speicher ist nicht gebaut (siehe Bekannte Einschränkungen).
+- **In den Bus schreiben (experimentell):** siehe [Einlernen über den Bus](#einlernen-über-den-bus-experimentell).
 
 #### Den Bus über den FAM14 lesen
 
@@ -143,8 +143,8 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
    wählen.
 
 **Eingelernte Sender.** Mit dem zweiten Häkchen liest Home Assistant auch, welche Sender in den
-Aktoren eingelernt sind (FSR14, F4SR14-LED, FSB14, FUD14, FMZ14, FAE14SSR; nach öffentlichen
-Quellen, nicht an Geräten geprüft). Während des Lesens zeigen drei Schritte und ein Balken, wie weit
+Aktoren eingelernt sind (FSR14, F4SR14-LED, FSB14, FUD14, FMS14, FMZ14, FAE14SSR; Aufbau nach
+öffentlichen Quellen, nur für einen Teil mit PCT14 verglichen). Während des Lesens zeigen drei Schritte und ein Balken, wie weit
 es ist, mit geschätzter Restzeit; in der Liste steht je Gerät „wartet“, „wird gelesen“ oder die Zahl
 der Sender. Danach zeigt die Liste **Geräte am Bus** sie mit an:
 
@@ -188,7 +188,7 @@ die länger als 30 Sekunden zurückgehalten wurden, werden nicht mehr gesendet (
 Protokoll); jüngere folgen nach dem Lesen. Nur die Befehle des Thermostaten werden immer nachgeholt.
 Die Geräteliste bleibt auch erhalten, wenn du beim Lesen der Sender abbrichst.
 
-Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück, bis das Lesen beendet ist: seine Bus-Gruppe, die Gateways, die als Zugang zum Bus dokumentiert sind oder ein Gerät mit einer ID dieses Busses haben, und Funk-Gateways, die bei keinem Bus eingetragen sind. Gateways anderer Busse senden weiter. Geschrieben wird nichts. Ein
+Während des Lesens ist der Bus gesperrt: Funkbefehle werden nicht ausgeführt, und die Gateways dieses Busses halten ihre Befehle zurück, bis das Lesen beendet ist: seine Bus-Gruppe, die Gateways, die als Zugang zum Bus dokumentiert sind oder ein Gerät mit einer ID dieses Busses haben, und Funk-Gateways, die bei keinem Bus eingetragen sind. Gateways anderer Busse senden weiter. Beim Lesen wird nichts geschrieben. Ein
 Abbruch gibt den Bus frei. Reißt die Verbindung zum FAM14 dabei ab, wird die Freigabe bei der
 nächsten Verbindung nachgeholt; bleiben die LEDs grün, starte den FAM14 neu. Das Ergebnis bleibt auch
 nach einem Neustart erhalten; Basis-ID und fehlende Geräte kommen nur auf deinen Klick in die
@@ -201,6 +201,68 @@ diesem Bus den Zugang über den FAM14 und lies erneut.
 
 Eltako veröffentlicht dieses Protokoll nicht; die verwendeten Fakten stammen aus dem Quellcode von
 [eltako14bus](https://github.com/grimmpp/eltako14bus), Code wurde nicht übernommen.
+
+#### Einlernen über den Bus (experimentell)
+
+Statt am Drehschalter kann Home Assistant einen Sender über das FAM14 direkt in den Speicher eines
+Aktors schreiben (ID-Tabelle).
+
+> **Experimentell.** Das Schreiben ändert dauerhaft den Speicher deiner Aktoren und ist **noch nicht
+> an echter Hardware getestet**. Sichere vorher die Aktoren mit PCT14, schließe PCT14 (und jedes
+> andere Programm am FAM14) und prüfe das Ergebnis danach mit PCT14.
+
+**Voraussetzungen:** das Gateway **Eltako FAM14** am USB, der Bus mit diesem Gateway als Zugang
+dokumentiert und [über das FAM14 gelesen](#den-bus-über-den-fam14-lesen). Am besten mit den
+eingelernten Sendern, dann siehst du vorab, wo der Sender schon steht.
+
+**Geräte und Versionen.** Nur diese werden beschrieben:
+
+| Gerät | Versionen | Funktion (Nummer wie im PCT14) |
+|---|---|---|
+| FSB14 | 2.1, 3.2, 5.2 | Richtungstaster (2), Zentral Auf/Ab (12, beide Kanäle gemeinsam), Fenstergriff / Fensterkontakt FTKE (25), Fahrkommando von Home Assistant (31) |
+| FSR14-2x | 1.1, 2.1, 3.3 | Richtungstaster (2) |
+| FSR14-4x | 1.1, 6.1 | Richtungstaster (2) |
+| FUD14 | 1.1 | Richtungstaster (2), Dimmwert von Home Assistant (32) |
+| FMS14 | 1.1 | Richtungstaster (2) |
+
+Andere Typen (etwa FSR14-1x, F4SR14-LED, FUD14/800W, FSR14SSR) und andere Versionen werden nicht
+angeboten. Bei „Richtungstaster“ wählst du Taste 5 (linke Wippe) oder Taste 6 (rechte Wippe).
+
+**Wo du es findest** (überall mit **Experimentell** markiert):
+
+- **Anlage → Taster & Sender:** **Neuen Sender einlernen** (ID eintippen oder aus den gehörten
+  wählen); bei einem Sender **In weitere Aktoren einlernen**, auch in seinen Details auf der
+  Bus-Seite.
+- **Geräte → Einlernen** bei einem Gerät am Bus: **Über den Bus schreiben**, je nach gewähltem
+  Sender. Steht dort, dass es nicht geht, lerne am Drehschalter ein.
+- Die Suche: **Neuen Sender einlernen**.
+
+**Ablauf:**
+
+1. **Kanäle wählen**, je Aktortyp die Funktion und die Taste. Höchstens 64 Aktoren auf einmal.
+2. **Prüfen und schreiben:** Die Seite zeigt je Aktor die acht Bytes jedes neuen Eintrags. Erst mit
+   dem Haken **Ich habe das verstanden** ist **Schreiben** möglich.
+3. Je Aktor wird geprüft, ob noch dasselbe Gerät (Typ, Version) an der Adresse sitzt, seine Tabelle
+   frisch gelesen, in eine freie Zeile geschrieben und zurückgelesen. **Abbrechen** wirkt zwischen
+   zwei Aktoren. Nach einem fehlgeschlagenen Schreiben wird nichts weiter geschrieben.
+4. Das **Ergebnis** nennt je Kanal „geschrieben“, „schon eingelernt“, Konflikt, „Tabelle voll“ oder
+   den Fehler. Prüfe es mit PCT14.
+
+Währenddessen ist der Bus gesperrt, wie beim Lesen (etwa 30 Sekunden je Aktor): Die Aktoren führen
+keine Funkbefehle aus.
+
+**Grenzen:**
+
+- Es werden nur **neue Einträge in freie Zeilen** geschrieben. Nichts wird geändert oder gelöscht,
+  in das FAM14 selbst wird nie geschrieben. Rückgängig geht nur mit PCT14 oder am Gerät.
+- Hat dieselbe Sender-ID mit derselben Taste auf dem Kanal schon eine andere Funktion, wird dort
+  nichts geschrieben.
+- Ein Sender von Home Assistant kommt nur in den Aktor und Kanal seines eigenen Geräts, mit fester
+  Funktion: ein Taster nur mit der Standardbelegung (a0/a1 oder b0/b1), der Zentral-Sender nur beim
+  FUD14, der Controller-Sender nur beim FSB14.
+- **Virtuelle Sensoren** lassen sich so nicht einlernen.
+- Jede geschriebene Zeile steht in der Diagnose des FAM14-Gateways (`bus_writes`, die letzten 100
+  je Bus). Ein Eintrag mit `unconfirmed` heißt: unbekannt, ob die Zeile geschrieben wurde.
 
 Inbetriebnahme, in dieser Reihenfolge:
 
@@ -1013,7 +1075,8 @@ Umstiegs oder ein zweites Home Assistant (zum Beispiel ein Testsystem).
 ## Bekannte Einschränkungen
 
 - **Bus-Speicher:** Aus dem FAM14 werden nur Basis-ID, Geräteliste, Rückmeldeliste und auf Wunsch die eingelernten Sender gelesen.
-  Geschrieben wird nichts (Aktor-Konfiguration).
+  Geschrieben werden nur neue Sender-Einträge ([experimentell](#einlernen-über-den-bus-experimentell));
+  die übrige Aktor-Konfiguration bleibt beim PCT14.
 - **Netzwerk-Gateways bedienen eine Verbindung:** Das PioTek MGW-ETH nimmt weitere
   Verbindungen an, antwortet ihnen aber nicht; eine hängende Verbindung bleibt, bis das Gateway
   neu gestartet wird. HA zeigt dann die Reparatur „… antwortet nicht“. Zum Teilen eines Gateways

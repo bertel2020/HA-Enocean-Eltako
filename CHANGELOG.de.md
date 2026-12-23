@@ -6,6 +6,17 @@
 
 ### Neu
 
+- **Einlernen über den Bus (experimentell)**
+  - Neue Sender-Einträge werden über das FAM14 in FSB14, FSR14, FUD14 und FMS14 geschrieben (nur
+    die Versionen, deren Speicheraufbau bekannt ist); noch nicht an echter Hardware getestet
+  - Ändert den Aktorspeicher dauerhaft: vorher mit PCT14 sichern, PCT14 schließen und das Ergebnis
+    mit PCT14 prüfen
+  - Nur neue Einträge in freie Zeilen, nichts wird geändert oder gelöscht; virtuelle Sensoren lassen
+    sich so nicht einlernen
+  - Im Reiter **Taster & Sender**, auf der Bus-Seite, in der Suche und im Dialog **Einlernen** eines
+    Geräts am Bus; geschrieben wird erst nach **Ich habe das verstanden**
+  - Jede geschriebene Zeile steht in der Diagnose; das Lesen zeigt jetzt auch die eingelernten
+    Sender des FMS14
 - **Rückmeldeliste des FAM14**
   - Bei jedem Lesen des Busses wird auch gelesen, für welche Adressen der FAM14 die Bestätigungen per
     Funk sendet; eine neue Karte unter den Geräten zeigt die Liste und die Adressen, die fehlen

@@ -32,7 +32,7 @@ const hex = (n) => n.toString(16).toUpperCase().padStart(2, "0");
 const numbers = (mask) => [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => mask & (1 << (n - 1)));
 
 export const BW_STYLE = `
-  .installation .bw-tag { font-size: calc(11px * var(--fs)); font-weight: 600; border-radius: 6px; padding: 1px 6px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+  .installation .bw-tag, #teachForm .bw-tag { font-size: calc(11px * var(--fs)); font-weight: 600; border-radius: 6px; padding: 1px 6px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
   .installation .bw-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .installation .bw-entry > .chip { display: inline-flex; align-items: center; gap: 8px; }
   .installation .bw-entry > .chip:disabled { opacity: .55; cursor: default; }

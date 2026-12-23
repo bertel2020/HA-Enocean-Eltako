@@ -182,6 +182,7 @@ export const TEXT = {
         },
         write: {
           experimental: "Experimental", open: "Teach into more actuators", openNew: "Teach in a new sender", close: "Close", back: "Back", next: "Next", done: "Done", write: "Write", stop: "Cancel",
+          viaBus: "Write over the bus", notViaBus: "This sender cannot be written over the bus, teach it in only at the rotary switch. Writing over the bus needs a reading of the bus through the FAM14 and a supported actuator and sender.", loadFailed: "The documentation could not be loaded. Try again.",
           titles: { id: "Teach in a new sender", targets: "Choose channels", confirm: "Check and write", running: "Writing", result: "Result", failed: "Not finished" },
           blocked: { no_gateway: "No FAM14 gateway reaches a bus.", no_reading: "The bus was not read through the FAM14 yet: read it first.", no_targets: "The reading has no actuator that can be written to (FSB14, FSR14, FUD14, FMS14 in tested versions).", ha_no_bus: "This sender of Home Assistant cannot be written over the bus (for example the central sender of an FSR14): teach it in at the rotary switch." },
           idHint: "The ID of a button or sensor, also one that no actuator knows yet.", idField: "Sender ID", heard: "Or one that was heard", choose: "– choose –",
@@ -878,6 +879,7 @@ export const TEXT = {
         },
         write: {
           experimental: "Experimentell", open: "In weitere Aktoren einlernen", openNew: "Neuen Sender einlernen", close: "Schließen", back: "Zurück", next: "Weiter", done: "Fertig", write: "Schreiben", stop: "Abbrechen",
+          viaBus: "Über den Bus schreiben", notViaBus: "Diesen Sender kann man nicht über den Bus schreiben, nur am Drehschalter einlernen. Über den Bus geht es nur, wenn der Bus über das FAM14 gelesen wurde und Aktor und Sender unterstützt werden.", loadFailed: "Die Dokumentation konnte nicht geladen werden. Noch einmal versuchen.",
           titles: { id: "Neuen Sender einlernen", targets: "Kanäle wählen", confirm: "Prüfen und schreiben", running: "Schreibt", result: "Ergebnis", failed: "Nicht abgeschlossen" },
           blocked: { no_gateway: "Kein FAM14-Gateway erreicht einen Bus.", no_reading: "Der Bus wurde noch nicht über das FAM14 gelesen: zuerst lesen.", no_targets: "Die Lesung enthält keinen Aktor, in den geschrieben werden kann (FSB14, FSR14, FUD14, FMS14 in geprüften Versionen).", ha_no_bus: "Dieser Sender von Home Assistant kann nicht über den Bus geschrieben werden (zum Beispiel der Zentral-Sender eines FSR14): am Drehschalter einlernen." },
           idHint: "Die ID eines Tasters oder Sensors, auch eines, den noch kein Aktor kennt.", idField: "Sender-ID", heard: "Oder einen gehörten", choose: "– wählen –",
