@@ -56,6 +56,14 @@ export const SENDLIST_STYLE = `
     .installation .sl-row > :nth-child(5) { display: none; }
     .installation .sl-row > :nth-child(6) { grid-area: chev; }
     .installation .sl-dl { grid-template-columns: 1fr; gap: 4px; }
+    /* each channel as a block of lines, at its full height; Save on its own, the rest as links */
+    .installation .sl-dialog .tablewrap { overflow: visible; }
+    .installation .sl-dialog .itable thead { display: none; }
+    .installation .sl-dialog .itable tr { display: block; padding: 8px 12px; }
+    .installation .sl-dialog .itable td, .installation .sl-dialog .itable td:first-child { display: block; width: auto; height: auto; padding: 0; border: 0; }
+    .installation .sl-dialog .sl-acts { justify-content: space-between; column-gap: 16px; }
+    .installation .sl-dialog .sl-acts > .chip:not(.primary) { border: 0; background: none; padding-inline: 0; color: var(--accent); }
+    .installation .sl-dialog .sl-acts > .primary { flex: 1 0 100%; justify-content: center; }
   }
 `;
 

@@ -42,6 +42,9 @@ export const BW_STYLE = `
   .installation .bw-group { border: 1px solid var(--line); border-radius: 10px; }
   .installation .bw-group > header { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; padding: 8px 12px; background: var(--soft); border-radius: 9px 9px 0 0; }
   .installation .bw-group > header b { flex: 1 1 120px; align-self: center; }
+  .installation .bw-dialog label.bw-pick { display: grid; gap: 2px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
+  .installation .bv-dbody > label.bw-pick > input, .installation .bv-dbody > label.bw-pick > select { width: 100%; }
+  @media (max-width: 600px) { .installation .bw-group > header label.bw-pick { flex: 1 1 100%; } .installation .bw-group > header select { width: 100%; } }
   .installation .bw-group label.bw-pick { display: grid; gap: 2px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; max-width: 100%; }
   .installation .bw-dialog select, .installation .bw-dialog input:not([type="checkbox"]) { font: inherit; font-size: calc(14px * var(--fs)); color: var(--text); background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; padding: 0 10px; min-height: 36px; max-width: 100%; box-sizing: border-box; }
   .installation label.bw-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer; min-height: 28px; }

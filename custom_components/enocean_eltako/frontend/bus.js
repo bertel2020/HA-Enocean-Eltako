@@ -547,6 +547,7 @@ ${SENDERS_STYLE}${BW_STYLE}  .installation details.bv-listen > summary { cursor:
     .installation .bve .bve-field, .installation .bve .seg { width: 100%; }
     .installation .bve .seg { display: grid; grid-template-columns: 1fr 1fr; }
     .installation .bve .seg button { border: 0; box-shadow: 1px 0 var(--line), 0 1px var(--line); }
+    .installation .bve .seg button:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
   .installation .bv-cabview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .installation .bv-cabview > * { min-width: 0; }

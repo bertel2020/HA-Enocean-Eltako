@@ -434,6 +434,7 @@ const STYLE = `
     padding: 0 10px; font: calc(13px * var(--fs)) "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: none; min-width: 0; }
   .sendform label.check { display: flex; align-items: center; gap: 8px; align-self: end; height: 38px; text-transform: none; letter-spacing: 0; font-size: calc(13px * var(--fs)); color: var(--text); }
   .sendform label.check[hidden] { display: none; }
+  @media (max-width: 600px) { .sendform .fields select, .sendform .fields .text { width: 100%; max-width: none; box-sizing: border-box; } }
   .sendform .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   .sendform .err { margin-top: 6px; font-size: calc(12px * var(--fs)); color: var(--bad); }
   .sendform .err[hidden] { display: none; }

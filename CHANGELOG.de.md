@@ -188,6 +188,11 @@
     und der Gerätename nimmt die ganze Breite
   - Name und Basis-ID eines Busses teilen sich die Breite; „1 Kanal“ statt „1 Kanäle“; „Gerät
     dokumentieren“ erklärt sich unter der Überschrift
+  - Einlernen über den Bus: Beschriftungen über den Feldern, Felder in voller Breite
+  - Am Handy: keine leere Zelle in der Auswahl der Busverbindung, die Kanäle eines Senders ganz
+    sichtbar mit „Speichern“ über den anderen Aktionen, und eine Breite für die Felder von
+    „Telegramm senden“
+  - Die Einstellungsseiten haben in der Suche ihr Zahnrad
 - **Aussehen der Schränke:** Geräte sind als Gerätefronten in Eltako-Blau gezeichnet, Zustände haben
   eine eigene Form, und der Ausdruck sieht genauso aus
 - **Begriffe:** überall einheitlich, die Einlern-Tasten heißen „… einlernen“ (Entity-IDs bleiben),

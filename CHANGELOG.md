@@ -175,6 +175,10 @@
     device's name takes the full width
   - Name and base ID of a bus share the width; "1 channel" instead of "1 channels"; "Document a
     device" explains itself below its title
+  - Teaching in over the bus: labels above their fields, fields at full width
+  - On phones: no empty cell in the choice of a bus connection, a sender's channels fully visible
+    with "Save" above the other actions, and one width for the fields of "Send telegram"
+  - The settings pages have their gear in the search
 - **Look of the cabinets:** devices are drawn as device fronts in Eltako blue, states have a shape of
   their own, and the printout looks the same
 - **Wording:** terms are the same everywhere, the teach-in buttons are all named "Teach in …" (entity
