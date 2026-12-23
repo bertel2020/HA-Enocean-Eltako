@@ -1,5 +1,7 @@
 """Shared fixtures for EnOcean Eltako tests."""
 
+from unittest.mock import PropertyMock, patch
+
 import pytest
 from homeassistant.data_entry_flow import FlowManager
 
@@ -31,3 +33,14 @@ def fold_fields_like_the_form(monkeypatch):
         return await original(self, flow_id, user_input)
 
     monkeypatch.setattr(FlowManager, "async_configure", configure)
+
+
+@pytest.fixture
+def enable_all_entities():
+    """Also set up the entities that are disabled by default."""
+    with patch(
+        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
+        new_callable=PropertyMock,
+        return_value=True,
+    ):
+        yield

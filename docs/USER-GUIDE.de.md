@@ -822,7 +822,7 @@ ein wie bei jedem Gerät.
 
 **Einlernen** (Doktorhut-Symbol, bei Geräten mit eigener Sender-ID) lernt das Gerät in seinen
 Aktor ein, ohne dafür die Geräteseite zu öffnen: den Sender wählen (bei mehreren Sender-IDs, etwa Zentralbefehl und Taster, steht jeder zur Wahl), den nummerierten Schritten **Am Aktor** für diese Geräteart und diesen Sender folgen (welcher Drehschalter wohin; **Ausführliche Anleitung** öffnet [teach_in.de.md](teach_in.de.md)), dann **Einlernen senden**. Gesendet wird dasselbe wie mit der
-Einlern-Schaltfläche des Geräts; bei einem VLD-Aktor (UTE) erst senden und den Aktor dann
+Einlern-Schaltfläche des Geräts (bei Aktoren standardmäßig deaktiviert); bei einem VLD-Aktor (UTE) erst senden und den Aktor dann
 innerhalb von 60 s in den Lernmodus bringen.
 
 Der Status-Tab **Schwaches Signal** (mit orangefarbenem Punkt) zeigt nur die Sender mit schwachem

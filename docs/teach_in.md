@@ -13,7 +13,8 @@ functions differently: check the manual of your device.
 1. FSR14-4x only: pick the channel (1 to 4, or 1..4) with the lower rotary switch.
 2. Turn the upper rotary switch to the learn function from the table.
 3. Turn the middle rotary switch to **LRN**; the LED flashes slowly.
-4. Press the teach-in button on the device page in Home Assistant. The LED goes off.
+4. Send the teach-in telegram from Home Assistant: **Teach in** on the device in the panel, or
+   the teach-in button on its device page (disabled by default). The LED goes off.
 5. For more senders, turn the middle switch briefly away from LRN and start again at 2.
    Afterwards set the rotary switches back to their operating positions (AUTO, times).
 
@@ -27,7 +28,7 @@ On the FUD61NPN the roles of the rotary switches are swapped:
 1. Turn the **lower** rotary switch to the learn function from the table. The LED flashes
    briefly whenever a new range is reached.
 2. Turn the **upper** rotary switch to **LRN**; the LED flashes slowly.
-3. Press the teach-in button on the device page in Home Assistant. The LED goes off.
+3. Send the teach-in telegram from Home Assistant (panel or button, as above). The LED goes off.
 4. For more senders, turn the upper switch briefly away from LRN and start again at 1.
    Afterwards set both switches back to their operating positions (upper: minimum brightness
    or dimming speed; lower: AUTO, EC1, EC2, LC1, LC2 or LC3).

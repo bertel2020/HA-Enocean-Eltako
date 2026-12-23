@@ -94,6 +94,8 @@
 
 ### Changed
 
+- **Teach-in buttons** of actuators are disabled by default for newly created entities (the panel
+  teaches in without them); existing buttons stay as they are
 - **Readability of the panel**
   - Grey secondary text is one step larger (13 px instead of 12)
   - Secondary links and selected filters are no longer blue, so actions, navigation and warnings

@@ -110,6 +110,7 @@ async def test_vld_switch_energy_and_power_per_channel(hass: HomeAssistant, esp3
 
 
 @pytest.mark.parametrize("esp3_gateway", [DEVICES], indirect=True)
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_ute_teach_in_is_answered_while_armed(hass: HomeAssistant, esp3_gateway) -> None:  # noqa: F811
     _entry, server = esp3_gateway
     query = encode_ute_request("D2-01-12", 0x046)

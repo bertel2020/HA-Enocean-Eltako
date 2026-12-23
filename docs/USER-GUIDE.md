@@ -780,7 +780,7 @@ date of installation, supply and function are filled in like for any device.
 
 **Teach in** (graduation cap icon, for devices with a sender ID of their own) teaches the device
 into its actuator without opening the device page: choose the sender (a device with several sender IDs, for example central command and rocker, offers each), follow the numbered steps **At the actuator** for that kind of device and sender (which rotary switch to what; **Full instructions** opens [teach_in.md](teach_in.md)), then **Send teach-in**. It sends the same as the device's
-teach-in button; for a VLD actuator (UTE) send first, then put the actuator into learn mode
+teach-in button, which is disabled by default for actuators; for a VLD actuator (UTE) send first, then put the actuator into learn mode
 within 60 s.
 
 The status tab **Weak signal** (with an amber dot) shows only the senders with a weak signal,

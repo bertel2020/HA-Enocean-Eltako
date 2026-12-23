@@ -1,7 +1,6 @@
 """Device subentries: flow, entities from telegrams, commands, sender IDs."""
 
 import asyncio
-from unittest.mock import PropertyMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
@@ -345,6 +344,7 @@ async def test_reconfigure_changes_the_device_type(hass: HomeAssistant, gateway)
     ],
     indirect=True,
 )
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_rocker_sender_buttons(hass: HomeAssistant, gateway) -> None:
     """The rocker sender presses the chosen buttons: left rocker, or up and down swapped."""
     _entry, server = gateway
@@ -608,6 +608,7 @@ async def test_cover(hass: HomeAssistant, gateway) -> None:
     ],
     indirect=True,
 )
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_dimmer_and_teach_in(hass: HomeAssistant, gateway) -> None:
     _entry, server = gateway
     entity_id = _entity(hass, "light", f"{BASE}_05-00-00-31_1_light")
@@ -740,17 +741,6 @@ async def test_lock_pushbuttons(hass: HomeAssistant, gateway) -> None:
     assert _sent(server, "0000000C", cover)
 
 
-@pytest.fixture
-def enable_all_entities():
-    """Also set up the entities that are disabled by default."""
-    with patch(
-        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
-        new_callable=PropertyMock,
-        return_value=True,
-    ):
-        yield
-
-
 @pytest.mark.parametrize(
     "gateway",
     [
@@ -800,6 +790,35 @@ async def test_lock_switch_is_disabled_by_default(hass: HomeAssistant, gateway) 
     disabled_by = er.async_get(hass).async_get(lock).disabled_by
     assert disabled_by is er.RegistryEntryDisabler.INTEGRATION
     assert hass.states.get(lock) is None
+
+
+@pytest.mark.parametrize(
+    "gateway",
+    [
+        [
+            _subentry(
+                "switch",
+                "05-00-00-34",
+                "Flur",
+                senders=[{"profile": "central", "sender_id": "FF-B7-44-85"}],
+            ),
+            _subentry(
+                "virtual_rocker",
+                "FF-B7-44-86",
+                "Szenentaster",
+                senders=[{"profile": "rocker", "sender_id": "FF-B7-44-86"}],
+            ),
+        ]
+    ],
+    indirect=True,
+)
+async def test_teach_in_button_is_disabled_by_default(hass: HomeAssistant, gateway) -> None:
+    """The panel teaches actuators in; a virtual device keeps its button."""
+    registry = er.async_get(hass)
+    actuator = registry.async_get(_entity(hass, "button", f"{BASE}_05-00-00-34_1_teach_in_central"))
+    assert actuator.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    virtual = registry.async_get(_entity(hass, "button", f"{BASE}_FF-B7-44-86_1_teach_in_rocker"))
+    assert virtual.disabled_by is None
 
 
 async def test_removed_device_blocks_its_sender(hass: HomeAssistant, gateway) -> None:
@@ -1435,6 +1454,7 @@ async def test_heating_actuator_controlled_by_ha(hass: HomeAssistant, room_senso
     ],
     indirect=True,
 )
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_heating_actuator_with_its_thermostat(hass: HomeAssistant, gateway) -> None:
     """Without a temperature entity: setpoint only, the room temperature from the actuator."""
     from custom_components.enocean_eltako.protocol.eep.eltako import heating

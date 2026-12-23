@@ -72,6 +72,8 @@ class TeachInButton(EnOceanEntity, ButtonEntity):
 
     def __init__(self, device: EnOceanDevice, profile: str) -> None:
         super().__init__(device, f"teach_in_{profile}")
+        # needed once: the panel teaches actuators in, a virtual device has only this button
+        self._attr_entity_registry_enabled_default = device.model.kind.startswith("virtual_")
         self._profile = profile
         self._attr_translation_key = f"teach_in_{profile}"
 

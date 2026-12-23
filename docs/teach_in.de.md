@@ -13,7 +13,8 @@ ihre Funktionen anders: im Zweifel die Anleitung des eigenen Geräts prüfen.
 1. Nur FSR14-4x: mit dem unteren Drehschalter den Kanal wählen (1 bis 4 oder 1..4).
 2. Den oberen Drehschalter auf die Einlernfunktion aus der Tabelle stellen.
 3. Den mittleren Drehschalter auf **LRN** stellen; die LED blinkt ruhig.
-4. Den Einlern-Button auf der Geräteseite in Home Assistant drücken. Die LED erlischt.
+4. Das Einlern-Telegramm aus Home Assistant senden: **Einlernen** beim Gerät im Panel oder
+   der Einlern-Button auf seiner Geräteseite (standardmäßig deaktiviert). Die LED erlischt.
 5. Für weitere Sender den mittleren Drehschalter kurz von LRN wegdrehen und bei 2.
    beginnen. Danach die Drehschalter wieder auf ihre Betriebsstellungen (AUTO, Zeiten)
    stellen.
@@ -28,7 +29,8 @@ Beim FUD61NPN sind die Rollen der Drehschalter vertauscht:
 1. Den **unteren** Drehschalter auf die Einlernfunktion aus der Tabelle stellen. Die LED
    blitzt kurz auf, sobald ein neuer Bereich erreicht ist.
 2. Den **oberen** Drehschalter auf **LRN** stellen; die LED blinkt ruhig.
-3. Den Einlern-Button auf der Geräteseite in Home Assistant drücken. Die LED erlischt.
+3. Das Einlern-Telegramm aus Home Assistant senden (Panel oder Button, wie oben). Die LED
+   erlischt.
 4. Für weitere Sender den oberen Drehschalter kurz von LRN wegdrehen und bei 1. beginnen.
    Danach beide Drehschalter wieder auf ihre Betriebsstellungen stellen (oben Mindesthelligkeit
    oder Dimmgeschwindigkeit, unten AUTO, EC1, EC2, LC1, LC2 oder LC3).

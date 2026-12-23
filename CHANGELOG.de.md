@@ -100,6 +100,8 @@
 
 ### Geändert
 
+- **Einlern-Buttons** der Aktoren sind bei neu angelegten Entitäten standardmäßig deaktiviert
+  (das Panel lernt auch ohne sie ein); vorhandene Buttons bleiben, wie sie sind
 - **Lesbarkeit im Panel**
   - Graue Nebenangaben sind eine Stufe größer (13 statt 12 px)
   - Nachrangige Links und gewählte Filter sind nicht mehr blau, damit Aktionen, Navigation und
