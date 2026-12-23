@@ -263,6 +263,8 @@ angeboten. Bei „Richtungstaster“ und „Zentral Auf/Ab“ wählst du Taste 5
   Bus-Seite.
 - **Geräte → Einlernen** bei einem Gerät am Bus: **Über den Bus schreiben**, je nach gewähltem
   Sender. Steht dort, dass es nicht geht, lerne am Drehschalter ein.
+- **Anlage → Verbindungen**, Matrix: ein **+**, dann **Einlernen …**; der Dialog öffnet sich mit diesem
+  Aktorkanal angehakt.
 - Die Suche: **Neuen Sender einlernen**.
 
 **Ablauf:**
@@ -737,12 +739,16 @@ Aktor eines anderen Systems; nur diese lassen sich hier entfernen). Jede Verbind
 ihre Lernposition. Ein Aktor ohne Verbindung ist markiert. Die Filterzeile zeigt die ohne Verbindung
 oder ohne Antwort und lässt Quelle, Testergebnis und Sortierung wählen. **Sender testen** startet
 den Sendertest von der Karte eines Aktors, **+ Verbindung** und **+ Aktor** notieren in einem Dialog
-eine Verbindung (ebenso ein **+** in der Matrix), und eine Wandtaster-ID ohne Gerät bekommt **Als
+eine Verbindung, und eine Wandtaster-ID ohne Gerät bekommt **Als
 Gerät notieren**. Was ein Aktor wirklich gelernt hat, steckt im Aktor; bekannt ist es nur, wo er
 über einen FAM14 gelesen wurde (**Bus lesen**). Eine nie getestete Verbindung heißt „nicht
 getestet“. **Protokoll** listet, was passiert ist: Geräte hinzugefügt oder entfernt, Sender vergeben
 oder entfernt, Einlernen, Sendertests und Importe, wählbar nach Zeitraum und Ereignis. Drucken, die
 Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **Drucken & Export**.
+
+Ein **+** in der Matrix fragt erst: **Notieren** hält die Verbindung mit ihrer Rolle fest, und
+**Einlernen …** (wo der Aktor über den Bus beschreibbar ist) schreibt den Sender hinein. Eine mit ✎
+markierte Zelle ist von Hand notiert; ein Klick ändert ihre Rolle oder entfernt sie.
 
 **Ausgaben:** Die Knöpfe des Reiters Anlage (und das ⋮-Menü der Geräteansicht) liefern:
 

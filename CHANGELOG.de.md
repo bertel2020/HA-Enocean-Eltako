@@ -14,6 +14,8 @@
     etwas geändert wird
   - Richtungstaster wahlweise mit oben oder unten als Ein (FSR14) bzw. Auf (FSB14); mehrere Aktoren
     eines Typs stehen nach Gerät getrennt
+  - Das **+** der Verbindungsmatrix fragt erst: Verbindung mit Rolle notieren oder den Sender über
+    den Bus einlernen; von Hand Notiertes wird in seiner Zelle geändert und entfernt
   - Nur neue Einträge in freie Zeilen, nichts wird geändert oder gelöscht; virtuelle Sensoren lassen
     sich so nicht einlernen
   - Im Reiter **Taster & Sender**, auf der Bus-Seite, in der Suche und im Dialog **Einlernen** eines

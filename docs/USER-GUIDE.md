@@ -251,6 +251,8 @@ offered. For "Direction button" and "Central up/down" you choose button 5 (left 
   heard); for a sender **Teach into more actuators**, also in its details on the bus page.
 - **Devices → Teach in** of a device on the bus: **Write over the bus**, depending on the chosen
   sender. Where it says that this is not possible, teach in at the rotary switch.
+- **Installation → Links**, matrix: a **+**, then **Teach in …**; the dialog opens with that actuator
+  channel ticked.
 - The search: **Teach in a new sender**.
 
 **Steps:**
@@ -703,12 +705,15 @@ the device's options) or **entered** (written down by you: a button taught in di
 of another system; only these can be removed here). Each link has a field for its learn position. An
 actuator without a link is marked. The filter row shows those without a link or without an answer
 and lets you choose source, test result and order. **Test senders** runs the sender test from an
-actuator's card, **+ Link** and **+ Actuator** write a link down in a dialog (so does a **+** in the
-matrix), and a wall switch ID without a device gets **Write down as device**. What an actuator has
-really learned is stored in the actuator; it is known only where it was read through a FAM14 (**Read
+actuator's card, **+ Link** and **+ Actuator** write a link down in a dialog, and a wall switch ID
+without a device gets **Write down as device**. What an actuator has really learned is stored in the actuator; it is known only where it was read through a FAM14 (**Read
 the bus**). A link that was never tested says "not tested". **Log** lists what happened: devices
 added or removed, senders assigned or removed, teach-ins, sender tests and imports, filtered by
 period and event. Print, the CSV and JSON exports and the notes import sit in the **Print & export** menu.
+
+A **+** in the matrix asks first: **Write down** notes the link with its role, and **Teach in …**
+(where the actuator can be written over the bus) writes the sender into it. A cell marked ✎ was
+written down by hand; a click changes its role or removes it.
 
 **Outputs:** the buttons of the Installation tab (and the ⋮ menu of the Devices view) give:
 

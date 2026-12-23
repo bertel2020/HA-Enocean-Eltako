@@ -14,6 +14,8 @@
     anything
   - Direction buttons with the top or the bottom switching on (FSR14) or moving up (FSB14); several
     actuators of a type are listed device by device
+  - The **+** of the link matrix asks first: write the link down with its role, or teach the sender in
+    over the bus; a link written down by hand is changed and removed in its cell
   - Only new entries in free rows, nothing is changed or deleted; virtual sensors cannot be taught in
     this way
   - In the tab **Buttons & senders**, on the bus page, in the search and in the **Teach in** dialog of

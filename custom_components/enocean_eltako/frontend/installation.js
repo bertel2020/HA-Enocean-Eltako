@@ -386,6 +386,20 @@ export const INSTALLATION_STYLE = `
   .installation .mcell.read { background: var(--neutral-soft); border-color: transparent; }
   .installation .mplus { cursor: pointer; color: var(--muted); background: none; border: 0; font: inherit; width: 26px; height: 26px; border-radius: 50%; }
   .installation .mplus:hover { background: var(--accent-soft); color: var(--accent); }
+  .installation button.mcell { font-family: inherit; color: var(--text); cursor: pointer; }
+  .installation .mxp-scrim { position: fixed; inset: 0; z-index: 40; }
+  .installation .mxp { position: fixed; z-index: 41; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); text-align: left; }
+  .installation .mxp > div { display: grid; gap: 8px; padding: 12px 14px; }
+  .installation .mxp > div + div { border-top: 1px solid var(--line); }
+  .installation .mxp p { margin: 0; }
+  .installation .mxp label { display: grid; gap: 2px; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .installation .mxp select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; min-height: 36px; padding: 0 8px; }
+  .installation .mxp .mxp-actions { display: flex; justify-content: space-between; gap: 8px; }
+  .installation .mxp .danger { color: var(--bad); }
+  @media (max-width: 600px) {
+    .installation .mxp-scrim { background: rgba(0, 0, 0, .35); }
+    .installation .mxp { left: 0 !important; top: auto !important; bottom: 0; width: 100%; max-width: none; border-radius: 18px 18px 0 0; }
+  }
   .installation .mwrap { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
   .installation table.matrix th:first-child, .installation table.matrix td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); padding-left: 16px; }
   .installation table.matrix th:first-child { background: var(--soft); }
@@ -1030,6 +1044,7 @@ export const installation = {
   },
 
   _instPlaceMenus() {
+    this._instPlaceMx();
     for (const menu of this.shadowRoot.querySelectorAll("#installation details.rowmenu[open], #installation details.kindmenu[open]")) this._instPlaceMenu(menu);
   },
 
@@ -1858,8 +1873,8 @@ export const installation = {
     // closed, the focus goes back to the button that opened it
     const state = this._in;
     // the entry is written from the add button of the title row, or from its menu
-    const opener = state.docForm ? ".ul-acts details.ul-add summary, .ul-acts button.ul-add" : `[data-in-linkadd="${CSS.escape(state.linkAdd)}"]`;
-    Object.assign(state, { docForm: false, docDraft: {}, linkAdd: "", linkDraft: {} });
+    const opener = state.mx ? `[data-in-mxkey="${CSS.escape(this._instMxKey())}"]` : state.docForm ? ".ul-acts details.ul-add summary, .ul-acts button.ul-add" : `[data-in-linkadd="${CSS.escape(state.linkAdd)}"]`;
+    Object.assign(state, { docForm: false, docDraft: {}, linkAdd: "", linkDraft: {}, mx: null });
     this._renderInstallation();
     this.shadowRoot.querySelector(`#installation ${opener}`)?.focus();
   },
@@ -1884,7 +1899,7 @@ export const installation = {
       this._instDialogDismiss();
     } else if (e.key === "Enter" && e.target.matches("input")) {
       e.preventDefault();
-      dialog.querySelector(".bv-dfoot .primary").click();
+      dialog.querySelector(".bv-dfoot .primary")?.click();
     } else if (e.key === "Tab") this._bvTrapTab(e, dialog);
     return true;
   },
@@ -1944,9 +1959,108 @@ export const installation = {
     const head = `<tr><th></th>${senders.map((x) => `<th>${esc(column(x))}</th>`).join("")}</tr>`;
     const rows = model.actuators.map((a) => `<tr><td>${a.device ? `<a data-in-goto="${esc(a.device.key)}">${esc(a.name)}</a>` : esc(a.name)}</td>${senders.map((x) => {
       const l = a.links.find((y) => (y.from_id ? model.plain(y.from_id) : `name|${y.from_name}`) === x.key);
-      return `<td>${l ? `<span class="mcell ${l.source}" title="${esc(L.source[l.source])}${l.in_actuator === false ? ` · ${esc(L.notInActuator)}` : ""}${l.learn ? ` · ${esc(l.learn)}` : ""}">${l.in_actuator === false ? `⚠ ${esc(L.notInActuator)}: ` : ""}${esc(plainText(this._instLinkRole(l, a.device?.model)))}</span>` : `<button class="mplus" data-in-mx data-in-gw="${esc(gw.entry_id)}" data-in-a="${esc(a.key)}" data-in-s="${esc(x.key)}" title="${esc(L.addLink)}">+</button>`}</td>`;
+      const key = `${gw.entry_id}|${a.key}|${x.key}`;
+      const at = `data-in-mxkey="${esc(key)}" data-in-gw="${esc(gw.entry_id)}" data-in-a="${esc(a.key)}" data-in-s="${esc(x.key)}"`;
+      if (!l) return `<td><button class="mplus" data-in-mx ${at} title="${esc(L.addLink)}">+</button></td>`;
+      const title = `${esc(L.source[l.source])}${l.in_actuator === false ? ` · ${esc(L.notInActuator)}` : ""}${l.learn ? ` · ${esc(l.learn)}` : ""}`;
+      const text = `${l.in_actuator === false ? `⚠ ${esc(L.notInActuator)}: ` : ""}${esc(plainText(this._instLinkRole(l, a.device?.model)))}`;
+      // only what was written down by hand is changed here
+      return `<td>${l.source === "entered" ? `<button class="mcell entered" data-in-mxedit="${esc(l.id)}" ${at} title="${title}">${text} ✎</button>` : `<span class="mcell ${l.source}" title="${title}">${text}</span>`}</td>`;
     }).join("")}</tr>`).join("");
-    return `<div class="tablewrap mwrap"><table class="itable matrix"><thead>${head}</thead><tbody>${rows}</tbody></table></div><p class="isub">${esc(L.matrixHint)}</p>`;
+    return `<div class="tablewrap mwrap"><table class="itable matrix"><thead>${head}</thead><tbody>${rows}</tbody></table></div><p class="isub">${esc(L.matrixHint)}</p>${this._instMxPopover(gw, model)}`;
+  },
+
+  _instMxParts(gw, model) {
+    // what the open choice of a matrix cell is about; null when it is gone or of another gateway
+    const mx = this._in.mx;
+    if (!mx || mx.gw !== gw.entry_id) return null;
+    const actuator = model.actuators.find((a) => a.key === mx.a);
+    const sender = model.senders.find((x) => x.key === mx.s);
+    const link = mx.id ? gw.links.find((l) => l.id === mx.id) : null;
+    return actuator && sender && (!mx.id || link) ? { mx, actuator, sender, link } : null;
+  },
+
+  _instMxTeach(gw, actuator, sender) {
+    // the channel of a read actuator this sender can be written into over the bus; null: not possible
+    if (!actuator.device || !/^[0-9a-f]{2}(-?[0-9a-f]{2}){3}$/i.test(sender.id ?? "") || this._bwBlock(sender.id)) return null;
+    const own = this._bwOwn(sender.id);
+    for (const busId of this._bwBuses()) {
+      for (const d of this._in.doc.installation_fam14[busId].devices) {
+        const match = d.write && d.matches?.find((m) => m.entry_id === gw.entry_id && m.device_key === actuator.key);
+        // a sender of Home Assistant only goes into its own actuator
+        if (match && (!own.length || own.some((x) => x.bus?.bus_id === busId && x.bus.address === d.address))) return { busId, row: `${d.address}:${1 << (match.n - 1)}` };
+      }
+    }
+    return null;
+  },
+
+  _instMxPopover(gw, model) {
+    const parts = this._instMxParts(gw, model);
+    if (!parts) return "";
+    const L = this._t.inst.links;
+    const M = L.mx;
+    const { mx, actuator, sender, link } = parts;
+    const from = sender.name || sender.id;
+    const title = `${actuator.name} ← ${from}`;
+    const roles = ["", ...L.roles, ...(mx.role && !L.roles.includes(mx.role) ? [mx.role] : [])];
+    const role = `<label><span>${esc(L.role)}</span><select data-in-mxrole>${roles.map((r) => `<option value="${esc(r)}"${r === mx.role ? " selected" : ""}>${esc(r || M.none)}</option>`).join("")}</select></label>`;
+    const head = `<div><p><b>${esc(actuator.name)}</b> ← ${esc(from)}</p>${link ? `<p class="isub">${esc(M.byHand)}</p>` : ""}</div>`;
+    const teach = !link && this._instMxTeach(gw, actuator, sender);
+    const body = link
+      ? `<div>${role}<div class="mxp-actions"><button class="chip danger" data-in-act="mx-remove">${esc(M.remove)}</button><button class="chip primary" data-in-act="mx-save">${esc(M.save)}</button></div><p class="isub">${esc(M.removeHint)}</p></div>`
+      : `<div><b>${esc(M.noteTitle)}</b><p class="isub">${esc(M.noteText)}</p>${role}<div><button class="chip primary" data-in-act="mx-note">${esc(M.note)}</button></div></div>${teach ? `<div><b>${esc(M.teachTitle)}</b><p class="isub">${esc(M.teachText)}</p><div><button class="chip" data-in-mxteach data-in-act="mx-teach">${esc(M.teach)}</button></div></div>` : `<div><p class="isub mxp-noteach">${esc(M.onDevice)}</p></div>`}`;
+    queueMicrotask(() => this._instPlaceMx());
+    return `<div class="mxp-scrim" data-in-act="dialog-dismiss"></div><aside class="mxp" data-in-dialog="mx" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1">${head}${body}</aside>`;
+  },
+
+  _instPlaceMx() {
+    // below its cell, or above it where there is no room; on phones the style makes it a sheet
+    const popover = this.shadowRoot.querySelector("#installation aside.mxp");
+    const cell = popover && this.shadowRoot.querySelector(`#installation [data-in-mxkey="${CSS.escape(this._instMxKey())}"]`);
+    if (!cell) return;
+    const at = cell.getBoundingClientRect();
+    popover.style.left = "0px";
+    popover.style.top = "0px";
+    const own = popover.getBoundingClientRect(); // where 0/0 is inside the panel
+    const left = Math.max(8, Math.min(at.left + at.width / 2 - own.width / 2, window.innerWidth - own.width - 8));
+    const below = at.bottom + 6;
+    const top = below + own.height > window.innerHeight - 8 ? Math.max(8, at.top - own.height - 6) : below;
+    popover.style.left = `${left - own.left}px`;
+    popover.style.top = `${top - own.top}px`;
+  },
+
+  _instMxKey() {
+    const mx = this._in.mx;
+    return mx ? `${mx.gw}|${mx.a}|${mx.s}` : "";
+  },
+
+  _instMxOpen(cell) {
+    const { inGw: gwId, inA: a, inS: s, inMxedit: id } = cell.dataset;
+    const link = id ? gateways(this._in.doc).find((g) => g.entry_id === gwId)?.links.find((l) => l.id === id) : null;
+    this._in.mx = { gw: gwId, a, s, id: id ?? "", role: link?.role ?? "" };
+    this._renderInstallation();
+    this.shadowRoot.querySelector("#installation [data-in-mxrole]")?.focus();
+  },
+
+  async _instMxAct(act) {
+    const gw = gateways(this._in.doc).find((g) => g.entry_id === this._in.mx?.gw);
+    if (!gw) return;
+    const parts = this._instMxParts(gw, this._instLinkModel(gw));
+    if (!parts) return;
+    const { mx, actuator, sender, link } = parts;
+    const teach = act === "mx-teach" ? this._instMxTeach(gw, actuator, sender) : null;
+    this._instDialogClose();
+    if (act === "mx-note") await this._instMatrixAdd(gw, actuator, sender, mx.role);
+    else if (act === "mx-save") await this._instLinkWrite(gw.entry_id, (entered) => entered.map((l) => (l.id === link.id ? { ...l, role: mx.role } : l)));
+    else if (act === "mx-remove") await this._instRemoveLink(gw.entry_id, link.id);
+    else if (teach) {
+      // the same dialog as from the sender, with this channel ticked
+      this._bwOpen(sender.id, this.shadowRoot.querySelector(`#installation [data-in-mxkey="${CSS.escape(`${mx.gw}|${mx.a}|${mx.s}`)}"]`));
+      if (!this._bw) return;
+      if (this._bw.busId !== teach.busId) this._bwChooseBus(teach.busId);
+      this._bw.on.add(teach.row);
+      this._bwRender();
+    }
   },
 
   _instLogRows() {
@@ -2327,7 +2441,7 @@ export const installation = {
       state.linkView = linkView.dataset.inLinkview;
       // the matrix has no choice for the test result: a filter from there would act unseen
       if (state.linkView === "matrix" && !["all", "none", "noanswer"].includes(state.linkFilter)) state.linkFilter = "all";
-      state.linkAdd = "";
+      Object.assign(state, { linkAdd: "", mx: null });
       this._renderInstallation();
       return;
     }
@@ -2378,9 +2492,9 @@ export const installation = {
       this._instDocumentId(wallDoc.dataset.inGw, wallDoc.dataset.inWalldoc);
       return;
     }
-    const matrixCell = e.target.closest("[data-in-mx]");
+    const matrixCell = e.target.closest("[data-in-mx], [data-in-mxedit]");
     if (matrixCell) {
-      this._instMatrixAdd(matrixCell.dataset.inGw, matrixCell.dataset.inA, matrixCell.dataset.inS);
+      this._instMxOpen(matrixCell);
       return;
     }
     const del = e.target.closest("[data-in-del]");
@@ -2473,6 +2587,7 @@ export const installation = {
     } else if (act === "doc-cancel") this._instDialogClose();
     else if (act === "doc-add") this._instDocAdd();
     else if (act === "dialog-dismiss") this._instDialogDismiss();
+    else if (act.startsWith("mx-")) this._instMxAct(act);
     else if (act === "next-open") {
       // the devices without a place, the cursor in the first one
       this._instList("all");
@@ -2491,6 +2606,10 @@ export const installation = {
   },
 
   _installationChange(e) {
+    if (e.target.matches("[data-in-mxrole]")) {
+      this._in.mx.role = e.target.value;
+      return;
+    }
     if (this._slChange(e)) return;
     if (this._busInput(e)) return;
     if (e.target.matches("select[data-in-doc-field]")) {
@@ -2946,15 +3065,8 @@ export const installation = {
     await this._instLinkWrite(gw.entry_id, (entered) => [...entered, link]);
   },
 
-  async _instMatrixAdd(entryId, actuatorKey, senderKey) {
-    // a + in the matrix: a link with no role yet, written down at once
-    const gw = gateways(this._in.doc).find((g) => g.entry_id === entryId);
-    if (!gw) return;
-    const model = this._instLinkModel(gw);
-    const actuator = model.actuators.find((a) => a.key === actuatorKey);
-    const sender = model.senders.find((x) => x.key === senderKey);
-    if (!actuator || !sender) return;
-    const link = { id: Math.random().toString(36).slice(2, 10), from_id: sender.id ?? "", from_name: sender.name ?? "", to_key: actuator.device ? actuator.key : "", to_name: actuator.device ? "" : actuator.name, role: "", learn: "" };
+  async _instMatrixAdd(gw, actuator, sender, role) {
+    const link = { id: Math.random().toString(36).slice(2, 10), from_id: sender.id ?? "", from_name: sender.name ?? "", to_key: actuator.device ? actuator.key : "", to_name: actuator.device ? "" : actuator.name, role, learn: "" };
     await this._instLinkWrite(gw.entry_id, (entered) => [...entered, link]);
   },
 
