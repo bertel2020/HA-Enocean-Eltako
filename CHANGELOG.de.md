@@ -99,6 +99,9 @@
 
 ### Geändert
 
+- **Einstellungsseite im Stil von Device Proxy**
+  - Seitentitel, Seitenleiste mit ausgefüllter Auswahl und Trennlinien zwischen den Gruppen
+  - Karten untereinander mit Icon-Kopf, Auswahlen als gleich breite Segmente
 - **Panelbreite**: Breite Bildschirme werden bis 1600 px statt 1200 px genutzt
 - **Kopf des Panels:** Die Ansichten haben Linien-Symbole neben dem Namen; Suche und
   Einstellungen passen dazu

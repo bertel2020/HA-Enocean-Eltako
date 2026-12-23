@@ -19,6 +19,12 @@ const SUPPORT = [
 
 // outline icons of the About page (24x24, stroked)
 const LINE = {
+  look: "M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h2.5c2 0 3.500-1 3.500-3.500C21 7 17 3 12 3zM7.5 11h.01M10 7.500h.01M14.500 7.500h.01",
+  view: "M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5",
+  reception: "M12 12v8M8.5 8.5a5 5 0 0 1 7 0M5.5 5.5a9 9 0 0 1 13 0M12 12h.01",
+  sending: "M21 3 3 10.500l7 3 3 7zM10 13.500 21 3",
+  bus: "M3 8h18M7 8v5M12 8v5M17 8v5M5 13h4v5H5zM10 13h4v5h-4zM15 13h4v5h-4z",
+  naming: "M4 4h7l9 9-7 7-9-9zM8 8h.01",
   mark: "M5 5v14M5 5h7M5 12h5M5 19h7M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11",
   download: "M12 4v11M7 11l5 5 5-5M5 20h14",
   guide: "M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13",
@@ -59,72 +65,77 @@ export const SETTINGS_STYLE = `
   .panel[data-view="settings"] > .bar { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .panel[data-view="settings"] > .bar #refresh { display: none; }
   .panel:not([data-view="settings"]) .settings { display: none; }
-  .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px 24px; align-items: start; padding: 12px 12px 0; }
   .panel:not([data-view="settings"]) .settings { display: none; }
+  .settitle { grid-column: 1 / -1; margin: 0; font-size: calc(24px * var(--fs)); font-weight: 500; }
   .settabs { display: flex; flex-direction: column; gap: 2px; }
-  .sethead { display: block; margin: 10px 8px 2px; font-size: calc(12px * var(--fs)); color: var(--muted); }
-  .setside > .settabs > .sethead:first-child { margin-top: 0; }
-  .settabs button, .settings .intout { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 16px; border-radius: 10px; text-align: left; font-size: calc(15px * var(--fs)); color: var(--muted); text-decoration: none; white-space: nowrap; }
-  .settabs button:hover, .intout:hover { color: var(--text); background: var(--accent-soft); }
-  .settabs button[aria-selected="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
+  .sethead { display: block; margin: 0; padding: 4px 12px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
+  .settabs > .sethead:not(:first-child), .setside > .sethead { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .settabs button, .settings .intout { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 12px; border-radius: 10px; text-align: left; font-size: calc(14px * var(--fs)); color: var(--text); text-decoration: none; white-space: nowrap; }
+  .settabs button:hover, .intout:hover { background: var(--line); }
+  .settabs button[aria-selected="true"] { color: var(--on-accent); background: var(--accent); font-weight: 500; }
   .intout svg { width: 16px; height: 16px; }
-  .setchips { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; margin-bottom: 8px; padding: 3px; border-radius: 10px; background: var(--neutral-soft); }
-  .setmeta { margin: 0 4px 8px; font-size: calc(13px * var(--fs)); color: var(--muted); }
-  .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 12px; align-items: start; margin-bottom: 12px; }
-  .setgrid .setbox { margin: 0; }
-  .setbox { margin-bottom: 12px; padding: 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
-  .setbox h3 { margin: 0; padding: 8px 16px 4px; font-size: calc(14px * var(--fs)); font-weight: 500; color: var(--muted); }
-  .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; padding: 8px 16px; }
+  #setPane { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  #setPane form { display: flex; flex-direction: column; gap: 20px; }
+  .panehead h3 { margin: 0; font-size: calc(20px * var(--fs)); font-weight: 500; }
+  .panehead p { margin: 4px 0 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .setchips { display: inline-flex; flex-wrap: wrap; align-self: flex-start; max-width: 100%; }
+  .setbox { display: flex; flex-direction: column; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .setbox h3 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 500; }
+  .setbox > h3 { padding-bottom: 8px; }
+  .chead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .chead > i { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
+  .lineico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; min-height: 44px; padding: 10px 0; }
   .setrow + .setrow { border-top: 1px solid var(--line-2); }
   .setname { flex: 1 1 220px; min-width: 0; }
   .setname b { display: block; font-weight: 500; }
   .setrow small, .setlink small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .setrow input[type="number"] { width: 90px; min-height: 36px; box-sizing: border-box; text-align: right; padding: 6px 8px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; }
   .setrow input[aria-invalid="true"] { border-color: var(--bad); }
-  .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--input-line); border-radius: 18px; overflow: hidden; }
-  .settings .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 0 auto; min-height: 36px; padding: 0 12px; font-size: calc(13px * var(--fs)); }
-  .settings .seg button[aria-checked="true"] { color: var(--accent-hover); background: var(--accent-soft); font-weight: 500; }
   .setnum { display: flex; align-items: center; gap: 8px; }
   .setunit { min-width: 40px; color: var(--muted); }
-  /* the choices of this page: a track with the chosen one raised */
-  .settings .seg { display: flex; flex: 0 1 300px; gap: 2px; padding: 3px; border: 0; border-radius: 10px; background: var(--neutral-soft); }
-  .settings .seg button, .settings .setchips button.chip { min-height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--muted); }
-  .settings .seg button { flex: 1 1 auto; }
-  .settings .seg button[aria-checked="true"], .settings .setchips button.chip[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow-c); font-weight: 500; }
-  :host([dark]) .settings .seg button[aria-checked="true"], :host([dark]) .settings .setchips button.chip[aria-pressed="true"] { background: var(--input-line); }
+  /* the choices of this page: equal segments, the chosen one filled with the accent */
+  .seg, .setchips { gap: 1px; background: var(--input-line); border: 1px solid var(--input-line); border-radius: var(--control-radius); overflow: hidden; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 0 1 calc(480px * var(--fs)); }
+  .settings .seg button, .settings .setchips button.chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 0; background: var(--surface); color: var(--text); font-size: calc(13px * var(--fs)); font-weight: 500; }
+  .settings .seg button[aria-checked="true"], .settings .setchips button.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .settings .seg button:focus-visible, .settings .setchips button.chip:focus-visible { outline-offset: -3px; }
+  .settings .seg button[aria-checked="true"]:focus-visible, .settings .setchips button.chip[aria-pressed="true"]:focus-visible { outline-color: var(--on-accent); }
   .seg .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .seg button[aria-checked="true"] .dot { box-shadow: 0 0 0 2px var(--on-accent); }
   .switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--input-line); }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 30%); transition: left .15s; }
   .switch[aria-checked="true"] { background: var(--accent); }
   .switch[aria-checked="true"]::after { left: 18px; }
-  .settings .setlink { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; margin: 0 16px; padding: 4px 0; text-align: left; color: inherit; text-decoration: none; }
-  .settings .setlink + .setlink:not(.supbtn) { border-top: 1px solid var(--line); }
-  .settings button.setlink { width: calc(100% - 32px); border-top: 1px solid var(--line); }
-  .helpnote { display: block; padding: 0 16px 6px; font-size: calc(13px * var(--fs)); color: var(--muted); }
-  .supbtns { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 8px; }
-  .settings .supbtns .supbtn { margin: 0; padding: 4px 16px; gap: 8px; border: 1px solid var(--input-line); border-radius: 10px; white-space: nowrap; }
-  .setlink:hover, .setlink:focus-visible { background: var(--accent-soft); }
-  .setlink .lineico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .setsave { padding: 0; }
-  .settings .chip.primary[aria-disabled="true"], .settings .chip.primary[aria-disabled="true"]:hover { background: var(--neutral-soft); border-color: transparent; color: var(--muted); cursor: default; }
+  .settings .setlink { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 44px; margin: 0; padding: 4px 0; text-align: left; color: inherit; text-decoration: none; }
+  .settings .setlink + .setlink:not(.supbtn) { border-top: 1px solid var(--line-2); }
+  .settings button.setlink { width: 100%; border-top: 1px solid var(--line-2); }
+  .settings .setlink:hover { color: var(--accent-hover); }
+  .helpnote { display: block; padding-top: 6px; font-size: calc(13px * var(--fs)); color: var(--muted); }
+  .supbtns { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 12px; }
+  .settings .supbtns .supbtn { justify-content: center; min-width: 176px; padding: 4px 16px; gap: 8px; border: 1px solid var(--input-line); border-radius: var(--control-radius); font-weight: 500; white-space: nowrap; }
   .setfoot small { flex: 1 1 200px; }
-  .setstatus { display: block; padding: 0 16px; font-size: calc(13px * var(--fs)); color: var(--ok); }
+  .setsave .setrow { padding: 0; }
+  .settings .chip.primary[aria-disabled="true"], .settings .chip.primary[aria-disabled="true"]:hover { background: var(--neutral-soft); border-color: transparent; color: var(--muted); cursor: default; }
+  .setsave { padding-block: 12px; }
+  .setstatus { display: block; font-size: calc(13px * var(--fs)); color: var(--ok); }
   .setstatus:not(:empty) { padding-block: 4px; }
   .setstatus.bad { color: var(--bad); }
-  .abouthead { display: flex; align-items: center; gap: 16px; padding: 16px; }
+  .abouthead { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
   .abouttile { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
   .abouttile svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .abouthead a { color: inherit; }
   .abouthead h2 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 500; }
   .abouthead p { margin: 4px 0 0; color: var(--muted); }
-  .aboutgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
-  .aboutgrid .setbox { margin: 0; }
-  .aboutgrid p { margin: 0; padding: 0 16px 6px; color: var(--muted); }
+  .aboutgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; }
+  .aboutgrid p { margin: 0; color: var(--muted); }
   @media (max-width: 760px) {
     .settings { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .setside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
     .settabs { display: contents; }
     .setside .sethead { display: none; }
+    .settings { padding: 8px 0 0; }
     .settabs button, .settings .intout { min-height: 44px; padding-inline: 12px; }
     .settings .intout { margin-left: auto; }
   }
@@ -134,7 +145,9 @@ export const SETTINGS_STYLE = `
 const row = (label, control) => `<div class="setrow"><span>${esc(label)}</span>${control}</div>`;
 const field = (id, name, hint, control) => `<div class="setrow"><span class="setname"><b id="${id}">${esc(name)}</b><small id="${id}Hint">${esc(hint)}</small></span>${control}</div>`;
 const described = (id) => `aria-labelledby="${id}" aria-describedby="${id}Hint"`;
-const box = (head, body) => `<div class="setbox"><h3>${esc(head)}</h3>${body}</div>`;
+// a card; with an icon its head is the one with the tile and the line below
+const box = (head, body, icon = "") => `<div class="setbox">${icon ? `<div class="chead"><i>${line(icon)}</i><h3>${esc(head)}</h3></div>` : `<h3>${esc(head)}</h3>`}${body}</div>`;
+const paneHead = (title, note) => `<div class="panehead"><h3>${esc(title)}</h3><p>${esc(note)}</p></div>`;
 // a segmented choice: one of the buttons is checked, the arrow keys move the choice
 const seg = (attrs, choices, chosen, data) => `<span class="seg" role="radiogroup" ${attrs}>${choices
   .map(([value, text, extra = ""]) => `<button type="button" role="radio" aria-checked="${chosen === value}" tabindex="${chosen === value ? 0 : -1}" ${data} data-value="${esc(value)}">${extra}${esc(text)}</button>`)
@@ -177,7 +190,7 @@ export const settingsView = {
       choice("size", Object.keys(SIZES).map((name) => [name, look.sizes[name]]));
     const view = field("setReset", t.reset, t.resetHint, `<button type="button" class="chip" data-set-reset aria-describedby="setResetHint">${esc(t.resetAction)}</button>`) +
       `<span class="setstatus" id="setResetStatus" role="status"></span>`;
-    return `<div class="setgrid">${box(look.title, appearance)}${box(t.view, view)}</div>`;
+    return `${paneHead(t.tabs.general, t.lookNote)}${box(look.title, appearance, "look")}${box(t.view, view, "view")}`;
   },
 
   _setAboutHtml() {
@@ -233,7 +246,7 @@ export const settingsView = {
     // which settings this gateway has is the server's to say: the same as in the options flow
     const boxes = sections.map(([name, shown]) => {
       const fields = shown.filter(([key]) => key in s).map(([, html]) => html()).join("");
-      return fields ? box(t.sections[name], fields) : "";
+      return fields ? box(t.sections[name], fields, name) : "";
     }).join("");
     const kind = [
       "mode" in s ? t.bus : t.radio,
@@ -243,7 +256,7 @@ export const settingsView = {
     // with several gateways the chosen chip names it
     const meta = this._gateways.length > 1 ? kind : `${gw.title} · ${kind}`;
     const save = `<div class="setbox setsave"><div class="setrow"><small>${esc(t.reconnects)}</small><button type="submit" class="chip primary" aria-disabled="true">${esc(t.save)}</button></div><span class="setstatus" id="setStatus" role="status"></span></div>`;
-    return `${chips}<p class="setmeta">${esc(meta)}</p><form data-set-form="${esc(gw.entry_id)}" novalidate><div class="setgrid">${boxes}</div>${save}</form>`;
+    return `${paneHead(t.tabs.gateways, meta)}${chips}<form data-set-form="${esc(gw.entry_id)}" novalidate>${boxes}${save}</form>`;
   },
 
   // Save is grey while the form says what the gateway already has

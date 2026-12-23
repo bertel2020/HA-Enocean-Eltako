@@ -93,6 +93,9 @@
 
 ### Changed
 
+- **Settings page in the style of Device Proxy**
+  - Page title, sidebar with the chosen page filled and lines between its groups
+  - Cards one below the other with an icon head, choices as equal segments
 - **Panel width**: wide screens are used up to 1600 px instead of 1200 px
 - **Panel header:** the views have line icons beside their names; search and settings match them
 - **One layout for the six tabs of the Installation view**
