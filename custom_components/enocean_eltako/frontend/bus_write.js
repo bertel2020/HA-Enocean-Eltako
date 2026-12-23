@@ -51,7 +51,7 @@ export const BW_STYLE = `
   .installation .bw-bytes { font-size: calc(12px * var(--fs)); overflow-wrap: anywhere; }
   .installation .bw-warn { border-radius: 10px; background: var(--warn-soft); padding: 10px 12px; margin: 0; padding-left: 28px; display: grid; gap: 4px; }
   .installation label.bw-ok { display: flex; gap: 10px; align-items: center; font-weight: 500; cursor: pointer; }
-  .installation .bw-error { border-radius: 10px; background: color-mix(in srgb, var(--bad) 12%, var(--surface)); padding: 10px 12px; }
+  .installation .bw-error { border-radius: 10px; background: var(--bad-soft); padding: 10px 12px; }
   .installation .bw-state { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; }
   .installation .bw-state .bad { color: var(--bad); font-weight: 600; }
   .installation .bw-state .warn { color: var(--warn); font-weight: 600; }

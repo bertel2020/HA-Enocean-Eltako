@@ -99,6 +99,10 @@
 
 ### Geändert
 
+- **Aussehen des Panels, näher an Device Proxy**
+  - Größere Gerätenamen und Nebenzeilen in der Geräteliste
+  - Status-Chips in klaren Farben statt bräunlicher Mischtöne; weichere Schatten im hellen Modus
+  - Der Kopf zeigt den Namen in einer Zeile, darunter Verbindungsstatus und Version
 - **Kopf der Schrankansicht**
   - Fünf Ansichten in einer Leiste: Einbau, Adressen, Netzteile, Prüfungen und Bus lesen; das Menü „Bus“ entfällt
   - Der erste Befund steht neben der Leiste, der Busname öffnet seine Daten

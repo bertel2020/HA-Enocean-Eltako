@@ -62,7 +62,7 @@ export const TAKEOVER_STYLE = `
   .takeover .search { flex: 1; min-width: 140px; height: 40px; border-radius: var(--control-radius); border: 1px solid var(--input-line); background: var(--surface);
     color: var(--text); font: inherit; font-size: calc(14px * var(--fs)); padding: 0 12px; }
   .takeover .banner { margin: 0 16px 10px; padding: 10px 14px; border-radius: 12px; font-size: calc(13px * var(--fs)); background: var(--warn-soft); border: 1px solid var(--warn-line); }
-  .takeover .banner.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); border-color: transparent; }
+  .takeover .banner.ok { background: var(--ok-soft); border-color: transparent; }
   .takeover .counts { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px 0; }
   .takeover .group { display: flex; gap: 10px; align-items: center; padding: 8px 16px; min-height: 40px; box-sizing: border-box; border-top: 1px solid var(--line); background: var(--soft); font-size: calc(12px * var(--fs)); }
   .takeover .group .sub { margin-left: auto; }
@@ -120,8 +120,8 @@ export const TAKEOVER_STYLE = `
   .takeover .olddl dd { margin: 0; overflow-wrap: anywhere; }
   .takeover .olddl .title { grid-column: 1 / -1; font-weight: 500; color: var(--text); }
   .takeover .chip-s { display: inline-block; font-size: calc(12px * var(--fs)); padding: 1px 7px; border-radius: 999px; margin: 0 4px 2px 0; background: var(--soft); color: var(--text); }
-  .takeover .chip-s.used { background: color-mix(in srgb, var(--warn) 25%, transparent); }
-  .takeover .chip-s.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); }
+  .takeover .chip-s.used { background: var(--warn-soft); color: var(--warn); }
+  .takeover .chip-s.ok { background: var(--ok-soft); color: var(--ok); }
   .takeover .chip-s.val { background: var(--accent-soft); color: var(--accent-hover); }
   .takeover .chip-s.off { background: none; color: var(--muted); border: 1px dashed var(--line); }
   .takeover .chip-s.avail { color: var(--muted); border: 1px dashed var(--line); background: none; }

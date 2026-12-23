@@ -525,7 +525,7 @@ ${SENDERS_STYLE}${BW_STYLE}  .installation details.bv-listen > summary { cursor:
   .installation .bv-line p { margin: 0; flex: 1 1 300px; min-width: 0; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .bv-line p > b { color: var(--text); font-weight: 500; font-size: calc(15px * var(--fs)); margin-right: 8px; }
   .installation .bv-hint { display: flex; align-items: center; gap: 8px; padding: 2px 6px 2px 12px; border-radius: 10px; background: var(--warn-soft); font-size: calc(13px * var(--fs)); }
-  .installation .bv-hint.error { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+  .installation .bv-hint.error { background: var(--bad-soft); }
   .installation .bv-hint i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--warn); }
   .installation .bv-hint.error i { background: var(--bad); }
   .installation .bv-hint p { margin: 0; flex: 1 1 auto; min-width: 0; color: var(--text); }

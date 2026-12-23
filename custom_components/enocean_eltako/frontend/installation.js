@@ -302,8 +302,8 @@ export const INSTALLATION_STYLE = `
   .installation .progress .barbg i { display: block; height: 100%; background: var(--ok); }
   .installation .cerr { font-size: calc(12px * var(--fs)); color: var(--warn); padding: 2px 8px; }
   .installation .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: calc(12px * var(--fs)); background: var(--soft); color: var(--muted); white-space: nowrap; }
-  .installation .tag.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: inherit; }
-  .installation .tag.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: inherit; }
+  .installation .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .installation .tag.ok { background: var(--ok-soft); color: var(--ok); }
   .installation .load { display: grid; grid-template-columns: minmax(120px, 220px) minmax(80px, 1fr) minmax(120px, 200px); gap: 10px; align-items: center; font-size: calc(13px * var(--fs)); }
   .installation .load .barbg { height: 8px; border-radius: 4px; background: var(--soft); border: 1px solid var(--line); overflow: hidden; }
   .installation .load .barbg i { display: block; height: 100%; background: var(--accent); }
@@ -516,7 +516,7 @@ export const INSTALLATION_STYLE = `
   .installation .stable tr.s-f > td { color: var(--muted); }
   .installation .stag { font-size: calc(12px * var(--fs)); padding: 2px 10px; border-radius: 12px; background: var(--soft); color: var(--muted); white-space: nowrap; }
   .installation .stag.u { background: var(--accent-soft); color: var(--accent); }
-  .installation .stag.w { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
+  .installation .stag.w { background: var(--warn-soft); color: var(--warn); }
   .installation .spager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .spager > div { display: flex; align-items: center; gap: 8px; }
   .installation .spager select { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; }
@@ -529,8 +529,8 @@ export const INSTALLATION_STYLE = `
   .installation .logdetail .mono { background: var(--soft); border-radius: 4px; padding: 0 5px; color: var(--text); }
   .installation table.log td.logwhen { width: 1%; min-width: 64px; white-space: nowrap; color: var(--muted); font-size: calc(12px * var(--fs)); padding-left: 14px; }
   .installation .lres { font-size: calc(12px * var(--fs)); padding: 1px 8px; border-radius: 12px; background: var(--soft); }
-  .installation .lres.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--text); }
-  .installation .lres.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
+  .installation .lres.ok { background: var(--ok-soft); color: var(--ok); }
+  .installation .lres.warn { background: var(--warn-soft); color: var(--warn); }
   .installation .lres.bad { background: color-mix(in srgb, var(--danger, #d33) 22%, transparent); color: var(--text); }
   .installation .logbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: calc(13px * var(--fs)); color: var(--muted); }
   .installation .logbar button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }

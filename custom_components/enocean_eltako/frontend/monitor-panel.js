@@ -110,8 +110,15 @@ const STYLE = `
   /* one line with Home Assistant's own top bar beside it, its bottom border included */
   .brand { display: flex; align-items: center; gap: 12px; min-height: calc(var(--header-height, 56px) - 1px); }
   .brand ha-menu-button { margin-left: -12px; color: var(--text); }
-  .brand b { display: block; font-size: calc(18px * var(--fs)); font-weight: 500; line-height: 1.2; }
-  .brand small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .brand b { display: block; font-size: calc(18px * var(--fs)); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .brand small { display: flex; align-items: center; gap: 6px; font-size: calc(13px * var(--fs)); color: var(--muted); white-space: nowrap; }
+  .brand small[hidden], .brand small span:empty { display: none; }
+  .brand small .state { display: inline-flex; align-items: center; gap: 6px; }
+  .brand small .state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .brand small .state.ok { color: var(--ok); }
+  .brand small .state.idle { color: var(--warn); }
+  .brand small .state.bad { color: var(--bad); }
+  .brand small .ver:not(:empty)::before { content: "· "; }
   .header .logo { width: 36px; height: 36px; border-radius: 10px; flex: none; }
   /* the view tabs: text with an accent line under the chosen one, as in the Fritzbox Network panel */
   #view { display: flex; gap: 4px; align-self: stretch; }
@@ -200,10 +207,10 @@ const STYLE = `
   .mini i.bad { background: var(--bad); }
   .mini i.idle { background: var(--warn); }
   .live { display: inline-flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fs)); font-weight: 500; min-height: 24px; padding: 0 10px;
-    border-radius: 12px; background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+    border-radius: 12px; background: var(--ok-soft); color: var(--ok); }
   .live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-  .live.paused, .live.connecting { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
-  .live.offline { color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, transparent); }
+  .live.paused, .live.connecting { color: var(--warn); background: var(--warn-soft); }
+  .live.offline { color: var(--bad); background: var(--bad-soft); }
   .spacer { flex: 1; }
   .icon-btn.spin svg { animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -302,9 +309,9 @@ const STYLE = `
   .filtermenu .field .select { max-width: none; width: 100%; text-transform: none; letter-spacing: 0; }
   .filtermenu .opt { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: calc(13px * var(--fs)); cursor: pointer; }
   .notice { margin: 8px 16px 0; padding: 12px 14px; border-radius: 12px; font-size: calc(13px * var(--fs));
-    background: color-mix(in srgb, var(--warn) 14%, transparent); display: flex; gap: 8px; align-items: center; }
+    background: var(--warn-soft); display: flex; gap: 8px; align-items: center; }
   .notice[hidden] { display: none; }
-  .notice.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .notice.ok { background: var(--ok-soft); }
   .notice span { flex: 1; }
 
   /* telegram table: sortable columns, one page at a time */
@@ -355,7 +362,7 @@ const STYLE = `
   .time small { color: var(--muted); }
   .dir { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); background: var(--soft); }
   .dir svg { width: 16px; height: 16px; }
-  .dir.rx { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+  .dir.rx { color: var(--ok); background: var(--ok-soft); }
   .dir.tx { color: var(--accent); background: var(--accent-soft); }
   .who .line1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .who .name { font-size: calc(14px * var(--fs)); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -365,8 +372,8 @@ const STYLE = `
   .tag { flex: none; font-size: calc(12px * var(--fs)); font-weight: 500; padding: 2px 10px; border-radius: 12px; background: var(--tag-bg); color: var(--tag-text); white-space: nowrap; }
   .tag.tx { background: var(--accent-soft); color: var(--accent); }
   .who .name .to { font-weight: 400; color: var(--muted); }
-  .tag.teach, .tag.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
-  .tag.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .tag.teach, .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
   .values { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
   .value { white-space: nowrap; }
   .value span { color: var(--muted); }
@@ -536,10 +543,10 @@ const STYLE = `
   /* the kind of device as a tile: the tooltip names it, the color only groups */
   .devices .tile { flex: none; width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--tag-bg); color: var(--tag-text); }
   .devices .tile svg { width: 20px; height: 20px; }
-  .devices .tile.lighting, .devices .tile.meters { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
+  .devices .tile.lighting, .devices .tile.meters { background: var(--warn-soft); color: var(--warn); }
   .devices .tile.covers { background: var(--accent-soft); color: var(--accent); }
-  .devices .tile.climate { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
-  .devices .tile.sensors { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .devices .tile.climate { background: var(--bad-soft); color: var(--bad); }
+  .devices .tile.sensors { background: var(--ok-soft); color: var(--ok); }
   .devices .tile.unknown { background: none; border: 1px dashed var(--line); color: var(--muted); }
   /* type over area in one cell: the area is the second line, not a column of its own */
   .devices .dev .c-area { display: grid; min-width: 0; font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
@@ -621,12 +628,14 @@ const STYLE = `
   .spark circle { fill: currentColor; }
   .spark polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .devices .dev .sub { color: var(--muted); font-size: calc(12px * var(--fs)); overflow-wrap: anywhere; }
+  /* the second lines of the row itself are a step larger; the details below it keep their size */
+  .devices .dev .ident .sub, .devices .dev .c-area .sub { font-size: calc(13px * var(--fs)); }
   .devices .dev .sub .mono { white-space: nowrap; }
   .devices .dev .stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: calc(12px * var(--fs)); color: var(--muted); white-space: nowrap; min-width: 0; }
   /* last heard in two lines: when, signal and dBm; then the telegrams with their trend */
   .devices .dev .stats .l1 { display: inline-flex; align-items: center; gap: 8px; font-size: calc(13px * var(--fs)); color: var(--text); }
   /* the name in one line; the whole name is its tooltip */
-  .devices .dev .line1 .name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .devices .dev .line1 .name { display: block; font-size: calc(16px * var(--fs)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* long hints ("could be A5-02-05, A5-10-06") wrap inside their column instead of running into the next */
   .values .maybe { flex: 1 0 100%; min-width: 0; }
   .values .tag { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; }
@@ -636,8 +645,8 @@ const STYLE = `
   .chip .n { margin-left: 6px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .devices .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fs)); font-weight: 500; padding: 2px 10px; border-radius: 12px; white-space: nowrap; background: var(--tag-bg); color: var(--tag-text); }
   .devices .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .devices .pill.active { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
-  .devices .pill.silent { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
+  .devices .pill.active { background: var(--ok-soft); color: var(--ok); }
+  .devices .pill.silent { background: var(--warn-soft); color: var(--warn); }
   .devices .pill.silent::before { background: var(--warn); }
   .devices .pill.unknown { background: var(--accent-soft); color: var(--accent); }
   /* the list follows the width of the panel, not of the window: Home Assistant's sidebar takes its part.
@@ -1240,7 +1249,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${STYLE}${TAKEOVER_STYLE}${INSTALLATION_STYLE}${SETTINGS_STYLE}${PALETTE_STYLE}</style>
       <header class="header">
-        <div class="brand"><ha-menu-button></ha-menu-button>${LOGO}<div><b>${esc(t.title).replace(" ", "<br>")}</b></div></div>
+        <div class="brand"><ha-menu-button></ha-menu-button>${LOGO}<div><b>${esc(t.title)}</b><small id="brandState" hidden><span class="state"></span><span class="ver"></span></small></div></div>
         <div class="header-end">
         <nav role="tablist" id="view" aria-label="${esc(t.title)}">
           <button role="tab" data-view="devices" aria-controls="panel" aria-selected="true">${headerIcon(TAB_ICONS.devices)}<span>${esc(t.viewDevices)}</span></button>
@@ -1913,6 +1922,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       return;
     }
     this._gateways = gateways;
+    this._renderBrandState();
     if (this._view === "installation" && this._in?.bus.live) this._bvDecorate(true);
     // the browser's clock may be off: times from the server are measured against the server's
     // the Takeover view comes and goes with the old configuration: checked about once a minute
@@ -3192,6 +3202,34 @@ class EnOceanEltakoPanel extends HTMLElement {
         </article>`;
       })
       .join(""));
+  }
+
+  /** Under the name, as in Device Proxy: the worst state of the loaded gateways, and the version. */
+  _renderBrandState() {
+    const line = this.shadowRoot.getElementById("brandState");
+    if (!line) return;
+    const t = this._t;
+    const loaded = this._gateways.filter((gw) => gw.loaded);
+    const [cls, label] = loaded.some((gw) => !gw.connected && !gw.on_demand) ? ["bad", t.disconnected]
+      : loaded.some((gw) => gw.proxy?.via_fallback) ? ["idle", t.viaFallback("")]
+      : loaded.some((gw) => !gw.connected) ? ["idle", t.onDemand] : ["ok", t.connected];
+    line.hidden = !loaded.length;
+    const state = line.querySelector(".state");
+    if (state.className !== `state ${cls}`) state.className = `state ${cls}`;
+    if (state.textContent !== label) state.textContent = label;
+    const version = this._version ? `v${this._version}` : "";
+    if (line.querySelector(".ver").textContent !== version) line.querySelector(".ver").textContent = version;
+    if (this._version === undefined) this._loadVersion();
+  }
+
+  async _loadVersion() {
+    this._version = ""; // asked once
+    try {
+      this._version = (await this._hass.callWS({ type: "enocean_eltako/about" })).version ?? "";
+    } catch (err) {
+      return; // the state stands without it
+    }
+    this._renderBrandState();
   }
 
   _renderMini() {

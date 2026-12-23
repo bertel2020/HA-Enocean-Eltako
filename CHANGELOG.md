@@ -93,6 +93,10 @@
 
 ### Changed
 
+- **Look of the panel, closer to Device Proxy**
+  - Larger device names and second lines in the device list
+  - Status chips in clear colours instead of brownish mixed tones; lighter shadows in light mode
+  - The header shows the name in one line, with the connection state and the version below it
 - **Header of the cabinet view**
   - Five views in one bar: Layout, Addresses, Supplies, Checks and Read the bus; the "Bus" menu is gone
   - The first finding stands beside the bar, the bus name opens its data
