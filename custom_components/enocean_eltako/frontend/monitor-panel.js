@@ -86,7 +86,7 @@ const STYLE = `
   :host {
     display: block; min-height: 100%; background: var(--bg); color: var(--text);
     font-family: Roboto, "Noto Sans", system-ui, -apple-system, sans-serif; font-size: calc(14px * var(--fs));
-    --radius: 16px; --gap: 12px; --control-radius: 10px;
+    --radius: 16px; --gap: 12px; --page-width: 1600px; --control-radius: 10px;
     --shadow: 0 1px 2px color-mix(in srgb, var(--shadow-c) 45%, transparent), 0 8px 24px -16px var(--shadow-c);
   }
   * { box-sizing: border-box; }
@@ -103,8 +103,8 @@ const STYLE = `
   /* sticky with a blur, as in the Fritzbox Network panel; --head-h (measured) keeps the bar and the table head below it */
   .header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 0 24px; border-bottom: 1px solid var(--line);
-    /* logo and tabs line up with the content (max 1200 px, centred), not with the window's edges */
-    padding: 0 max(12px, calc((100% - 1200px) / 2 + 12px)); }
+    /* logo and tabs line up with the content (max --page-width, centred), not with the window's edges */
+    padding: 0 max(12px, calc((100% - var(--page-width)) / 2 + 12px)); }
   /* the blur sits on a pseudo-element: backdrop-filter on the header itself would make it the containing block of the fixed bottom bar on a phone */
   .header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); }
   /* one line with Home Assistant's own top bar beside it, its bottom border included */
@@ -127,7 +127,7 @@ const STYLE = `
   /* palette and integration link as in the Fritzbox Network panel: round 24px icon buttons */
   .header-end .icon-btn svg { width: 24px; height: 24px; }
   #settingsBtn[aria-current="page"] { background: var(--accent-soft); color: var(--accent-hover); }
-  main { max-width: 1200px; margin: 0 auto; padding: 12px 12px 24px; display: grid;
+  main { max-width: var(--page-width); margin: 0 auto; padding: 12px 12px 24px; display: grid;
     grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
   main > section { min-width: 0; }
   h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 500; }

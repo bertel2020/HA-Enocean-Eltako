@@ -99,6 +99,7 @@
 
 ### Geändert
 
+- **Panelbreite**: Breite Bildschirme werden bis 1600 px statt 1200 px genutzt
 - **Kopf des Panels:** Die Ansichten haben Linien-Symbole neben dem Namen; Suche und
   Einstellungen passen dazu
 - **Einheitliches Layout für die sechs Reiter der Ansicht Anlage**
