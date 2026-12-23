@@ -101,7 +101,7 @@
 ### Geändert
 
 - **Aussehen des Panels, näher an Device Proxy**
-  - Größere Gerätenamen und Nebenzeilen in der Geräteliste
+  - Größere Gerätenamen und Nebenzeilen in der Geräteliste; größere Hinweistexte in den Einstellungen
   - Status-Chips in klaren Farben statt bräunlicher Mischtöne; weichere Schatten im hellen Modus
   - Der Kopf zeigt den Namen in einer Zeile, darunter Verbindungsstatus und Version
 - **Kopf der Schrankansicht**

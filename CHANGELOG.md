@@ -95,7 +95,7 @@
 ### Changed
 
 - **Look of the panel, closer to Device Proxy**
-  - Larger device names and second lines in the device list
+  - Larger device names and second lines in the device list; larger hint texts in the settings
   - Status chips in clear colours instead of brownish mixed tones; lighter shadows in light mode
   - The header shows the name in one line, with the connection state and the version below it
 - **Header of the cabinet view**

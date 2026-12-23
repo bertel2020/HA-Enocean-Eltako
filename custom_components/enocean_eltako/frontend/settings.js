@@ -95,7 +95,7 @@ export const SETTINGS_STYLE = `
   .setrow + .setrow { border-top: 1px solid var(--line-2); }
   .setrow > .setname { flex: 1 1 220px; min-width: 0; }
   .setname b { display: block; font-weight: 500; }
-  .setrow small, .setlink small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
+  .setrow small, .setlink small { display: block; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .setrow input[type="number"] { width: 90px; min-height: 36px; box-sizing: border-box; text-align: right; padding: 6px 8px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; }
   .setrow input[aria-invalid="true"] { border-color: var(--bad); }
   .setnum { display: flex; align-items: center; gap: 8px; }
