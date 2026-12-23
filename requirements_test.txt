@@ -3,6 +3,9 @@ pytest-homeassistant-custom-component==0.13.375
 # the requirements of Home Assistant's usb integration (same versions as its manifest)
 aiousbwatcher==1.1.2
 serialx==1.15.1
+# as pinned by Home Assistant's bluetooth integration; newer ones break the test harness
+habluetooth==7.1.2
+bluetooth-auto-recovery==1.6.4
 ruff==0.17.6
 mypy==2.4.1
 hypothesis==6.170.23
