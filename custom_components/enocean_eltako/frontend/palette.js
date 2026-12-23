@@ -333,6 +333,7 @@ export const paletteView = {
     this._setView("installation");
     if (!this._in.doc) return;
     await then(this._in);
+    if (this._bw) return; // a dialog was opened: the focus stays in it
     this._searchFocus('#installation [role="tab"][aria-selected="true"]');
   },
 
@@ -579,7 +580,10 @@ export const paletteView = {
         this._searchForm("sendForm");
       }, { shown: this._gateways.some((g) => g.loaded) }),
       action("read", "refresh", (T) => `${T.inst.busv.readBus} …`, `${t.viewInstallation} › ${t.inst.tabNames.cabinets}`, () => this._searchBusPage("read"), { shown: some && (!doc || Boolean(doc.installation?.buses.length)) }),
-      action("teachBus", "teach", (T) => `${T.inst.busv.write.openNew} (${T.inst.busv.write.experimental})`, `${t.viewInstallation} › ${t.inst.tabNames.senders}`, () => this._searchTab("senders").then(() => this._bwOpen()), { shown: some && (!doc || Boolean(doc.installation?.buses.length)), searchOnly: true }),
+      action("teachBus", "teach", (T) => `${T.inst.busv.write.openNew} (${T.inst.busv.write.experimental})`, `${t.viewInstallation} › ${t.inst.tabNames.senders}`, () => this._searchInstallation(async () => {
+        await this._instSetTab("senders");
+        this._bwOpen();
+      }), { shown: some && (!doc || Boolean(doc.installation?.buses.length)), searchOnly: true }),
       action("add", "plus", (T) => T.inst.addDevice, "Home Assistant ↗", () => this._navigate("/config/integrations/integration/enocean_eltako")),
       action("print", "print", (T) => T.inst.print, t.viewInstallation, () => this._documentation("print"), { shown: some }),
       action("printCabinets", "print", (T) => T.inst.busv.print, `${t.viewInstallation} › ${t.inst.tabNames.cabinets}`, () => this._bvPrint(), { shown: Boolean(doc?.installation?.buses.length && doc.installation.cabinets.length) }),

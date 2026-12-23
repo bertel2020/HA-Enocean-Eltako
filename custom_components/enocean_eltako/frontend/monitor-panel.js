@@ -1016,6 +1016,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     if (this._view === "installation" && this._in?.bus.live) this._bvDecorate(true);
     if (this.isConnected) this._watchConnection();
     if (this.isConnected && !this._unsub) this._subscribe();
+    if (this.isConnected) this._bwRestore?.(); // a bus write that was left (bus_write.js)
   }
 
   // the palette is set again only when the choice or Home Assistant's mode changed
@@ -1202,6 +1203,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     window.addEventListener("popstate", this._onLocation);
     if (this._hass) this._watchConnection();
     if (this._hass && !this._unsub) this._subscribe();
+    this._bwRestore?.();
   }
 
   disconnectedCallback() {

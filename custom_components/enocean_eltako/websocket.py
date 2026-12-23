@@ -1883,7 +1883,11 @@ async def _start_bus_action(
             _LOGGER.exception("%s failed", name)
             _send_event(connection, msg["id"], {"type": "failed", "code": "other"})
         else:
-            finish()
+            try:
+                finish()
+            except Exception:
+                _LOGGER.exception("The result of the %s could not be sent", name)
+                _send_event(connection, msg["id"], {"type": "failed", "code": "other"})
         finally:
             for queue in others:
                 queue.resume()
@@ -1900,8 +1904,12 @@ async def _start_bus_action(
     remove_stop = hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, shutting_down)
 
     @callback
-    def finished(_task: asyncio.Task[None]) -> None:
+    def finished(task: asyncio.Task[None]) -> None:
         # however the task ends, also when it is cancelled before it started
+        # an unload or a shutdown: a panel that still listens must not wait for ever (one that
+        # unsubscribed is gone from the subscriptions)
+        if task.cancelled() and msg["id"] in connection.subscriptions:
+            _send_event(connection, msg["id"], {"type": "failed", "code": "cancelled"})
         lock.release()
         hub.bus_write_stops.pop(msg["bus_id"], None)
         remove_stop()
@@ -1984,12 +1992,19 @@ async def ws_installation_read_fam14(
     )
 
 
+def _integer(value: Any) -> int:
+    """A number, not true or false (which Python counts as 1 and 0)."""
+    if type(value) is not int:
+        raise vol.Invalid("not an integer")
+    return value
+
+
 _WRITE_TARGET = vol.Schema(
     {
-        vol.Required("address"): int,  # the actuator's first address
-        vol.Required("channels"): int,  # bit mask, bit 0 = channel 1
+        vol.Required("address"): _integer,  # the actuator's first address
+        vol.Required("channels"): _integer,  # bit mask, bit 0 = channel 1
         vol.Required("function"): str,  # as the reading's "write" lists them
-        vol.Required("key"): int,
+        vol.Required("key"): _integer,
     }
 )
 
@@ -2035,7 +2050,7 @@ def _write_jobs(
         vol.Required("sender"): vol.Match(r"^[0-9A-Fa-f]{2}(-[0-9A-Fa-f]{2}){3}$"),
         vol.Required("targets"): vol.All([_WRITE_TARGET], vol.Length(min=1, max=64)),
         # it changes the actuators' memory: the panel asks for an explicit yes
-        vol.Required("confirmed"): True,
+        vol.Required("confirmed"): vol.All(bool, True),  # not 1
     }
 )
 @websocket_api.require_admin

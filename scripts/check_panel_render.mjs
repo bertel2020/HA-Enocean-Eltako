@@ -1920,6 +1920,150 @@ for (const lang of ["en", "de"]) {
     for (const bad of ["undefined", "NaN", "[object", "null"]) if (dialog().textContent.includes(bad)) fail(`${lang} write dialog shows "${bad}"`);
     panel._bwClose();
   });
+  // a write under way or just done: the panel may be left, the connection may be gone
+  await check(`lang=${lang}&fam14&write`, async ({ root, fake, view, expect, panel }) => {
+    const W = () => panel._t.inst.busv.write;
+    const writes = () => fake.sent.filter((m) => m.type === "enocean_eltako/installation/write_senders");
+    const dialogOf = (p) => p.shadowRoot.querySelector(".bw-host .bw-dialog");
+    const conn = fake.hass.connection;
+    const subscribe = conn.subscribeMessage;
+    let answer;
+    const hold = () => {
+      conn.subscribeMessage = (callback, msg, options) => {
+        // a panel opened anew subscribes to the telegrams too: only the write is held back
+        if (msg.type !== "enocean_eltako/installation/write_senders") return subscribe(callback, msg, options);
+        fake.sent.push({ ...msg, options });
+        answer = callback;
+        return Promise.resolve(() => {});
+      };
+    };
+    const click = async (p, selector) => {
+      p.shadowRoot.querySelector(`.bw-host ${selector}`).click();
+      await settle();
+    };
+    const tick = async (p, selector) => {
+      const box = p.shadowRoot.querySelector(`.bw-host ${selector}`);
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+      await settle();
+    };
+    const toConfirm = async () => {
+      panel._bwOpen("FE-DC-BA-98");
+      await settle();
+      await tick(panel, '[data-bw-row="40:1"]');
+      await click(panel, '[data-bw-do="confirm"]');
+      await tick(panel, "[data-bw-ok]");
+    };
+    const esc = async (p) => {
+      dialogOf(p).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await settle();
+    };
+    await view("installation");
+
+    // not connected: nothing is sent, and it is said so
+    await toConfirm();
+    expect("one bus: it is not named", dialogOf(panel).querySelector("[data-bw-busname]"), null);
+    conn.connected = false;
+    await click(panel, '[data-bw-do="write"]');
+    expect("without a connection nothing is sent", writes().length, 0);
+    expect("and it is said", dialogOf(panel).querySelector(".bw-error")?.textContent, W().errors.not_sent);
+    conn.connected = true;
+    // an error or a result goes only by its button
+    await esc(panel);
+    await click(panel, ".bv-scrim");
+    expect("Esc and a click beside it leave the error there", !!dialogOf(panel), true);
+    await click(panel, '[data-bw-do="close"].chip');
+    expect("its button closes it", !!dialogOf(panel), false);
+
+    // with two buses every page before and after the yes names the bus
+    panel._in.doc.installation.buses.push({ ...panel._in.doc.installation.buses[0], id: "b9", name: "Gartenhaus", access: [] });
+    const busName = panel._in.doc.installation.buses[0].name;
+    const named = (p) => dialogOf(p).querySelector("[data-bw-busname]")?.textContent.includes(busName);
+    hold();
+    await toConfirm();
+    expect("the confirmation names the bus", named(panel), true);
+    await click(panel, '[data-bw-do="write"]');
+    expect("the progress names the bus", named(panel), true);
+
+    // the panel is left and opened again: the same write is there, with its stop button
+    panel.remove();
+    await settle();
+    answer({ type: "progress", index: 1, total: 1, address: 40 });
+    expect("leaving does not stop it", fake.sent.some((m) => m.type === "enocean_eltako/installation/stop_write"), false);
+    const again = document.createElement("enocean-eltako-monitor");
+    document.body.append(again);
+    again.hass = fake.hass;
+    await settle();
+    expect("opened again, the progress is shown", dialogOf(again)?.querySelector("progress")?.getAttribute("max"), "1");
+    expect("with the stop button", !!dialogOf(again)?.querySelector('[data-bw-do="stop"]'), true);
+    expect("the panel behind it is out of reach", again.shadowRoot.querySelector("main").closest("[inert]") !== null, true);
+    again.shadowRoot.activeElement?.blur(); // happy-dom cannot ask for a focus that was removed
+    again.remove();
+    answer({ type: "done", results: [{ address: 40, status: "done", channels: { 1: "written" }, written: [] }], installation: again._in.doc.installation, checks: {}, fam14: again._in.doc.installation_fam14, fam14_gateways: { b1: "gw1" }, sender_names: {} });
+    await settle();
+    const third = document.createElement("enocean-eltako-monitor");
+    document.body.append(third);
+    third.hass = fake.hass;
+    await settle();
+    expect("the result that came meanwhile is shown", !!dialogOf(third)?.querySelector('[data-bw-result="40:1"]'), true);
+    expect("and names the bus", named(third), true);
+    await esc(third);
+    await click(third, ".bv-scrim");
+    expect("a result stays until its button", !!dialogOf(third), true);
+    await click(third, '[data-bw-do="close"].chip');
+    expect("then it is gone", !!dialogOf(third), false);
+    third.remove();
+    document.body.append(panel);
+    await settle();
+    expect("and does not come back", !!dialogOf(panel), false);
+
+    // the server has no write to stop and says nothing: the result is unknown
+    panel._bwGrace = 20;
+    await toConfirm();
+    await click(panel, '[data-bw-do="write"]');
+    const call = fake.hass.callWS;
+    fake.hass.callWS = (msg) => (msg.type === "enocean_eltako/installation/stop_write" ? Promise.resolve({ stopping: false }) : call(msg));
+    await click(panel, '[data-bw-do="stop"]');
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect("instead of writing for ever", dialogOf(panel).querySelector(".bw-error")?.textContent, W().errors.cancelled);
+    fake.hass.callWS = call;
+    await click(panel, '[data-bw-do="close"].chip');
+    conn.subscribeMessage = subscribe;
+    expect("a cancelled write has a text", W().errors.cancelled.includes("PCT14"), true);
+
+    // the same bus chosen again keeps the ticks; Home Assistant's sender is ticked again on a change
+    panel._in.doc.installation_fam14.b9 = panel._in.doc.installation_fam14.b1;
+    panel._in.doc.installation_fam14_gateways.b9 = "gw1";
+    panel._bwOpen("FE-DC-BA-98");
+    await settle();
+    await tick(panel, '[data-bw-row="40:1"]');
+    await click(panel, '[data-bw-bus="b1"]');
+    expect("the chosen bus chosen again keeps the ticks", panel.shadowRoot.querySelector('.bw-host [data-bw-row="40:1"]').checked, true);
+    panel._bwClose();
+    for (const gw of panel._gateways) for (const d of gw.radio_devices) d.teach?.push(...d.teach.filter((t) => t.bus).map((t) => ({ ...t, bus: { ...t.bus, bus_id: "b9" } })));
+    panel._bwOpen("FF-00-11-83");
+    await settle();
+    await click(panel, '[data-bw-bus="b9"]');
+    expect("on the other bus its channel is ticked", panel.shadowRoot.querySelector('.bw-host [data-bw-row="1:1"]')?.checked, true);
+    panel._bwClose();
+
+    // from the search: no dialog where the documentation cannot be shown
+    const doc = panel._in.doc;
+    const run = () => panel._searchEntries().find((e) => e.id === "action|teachBus").run();
+    await run();
+    await settle();
+    expect("the search opens the dialog", !!dialogOf(panel), true);
+    panel._bwClose();
+    const entry = panel._searchEntries().find((e) => e.id === "action|teachBus");
+    panel._in.doc = null;
+    const load = fake.hass.callWS;
+    fake.hass.callWS = (msg) => (msg.type === "enocean_eltako/documentation" ? Promise.reject(new Error("no")) : load(msg));
+    await entry.run();
+    await settle();
+    expect("without the documentation it opens none", !!dialogOf(panel), false);
+    fake.hass.callWS = load;
+    panel._in.doc = doc;
+  });
   await check(`lang=${lang}`, async ({ root, view, expect }) => {
     await view("installation");
     root.querySelector('#installation [data-in-tab="senders"]').click();

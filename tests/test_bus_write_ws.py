@@ -229,6 +229,11 @@ async def test_a_bus_without_gateway_or_reading_is_refused(hass: HomeAssistant, 
         {"targets": []},
         {"targets": [_target()] * 65},
         {"sender": "fedcba98"},
+        {"confirmed": 1},  # only the boolean
+        {"confirmed": "true"},
+        {"targets": [_target(address=True)]},
+        {"targets": [_target(channels=True)]},
+        {"targets": [_target(key=True)]},
     ],
 )
 async def test_the_message_is_checked(setup, fields) -> None:
@@ -368,6 +373,8 @@ async def test_an_unload_cancels_the_write_and_unlocks(
     await _accepted(setup)
     await sending.wait()
     assert await hass.config_entries.async_unload(setup.fam.entry_id)
+    # the panel must not wait for ever: it is told that the result is unknown
+    assert (await setup.events())[-1] == {"type": "failed", "code": "cancelled"}
     assert not setup.simulated.locked
     assert not async_get_hub(hass).bus_read_lock.locked()
     [entry] = setup.installation.bus_writes.entries(setup.bus_id)
@@ -388,6 +395,17 @@ async def test_progress_that_fails_does_not_end_the_write(setup, monkeypatch) ->
     await setup.send()
     await _accepted(setup)
     assert [e["type"] for e in await setup.events()] == ["done"]
+    assert len(setup.simulated.writes) == 1
+
+
+async def test_a_result_that_cannot_be_sent_fails(setup, monkeypatch) -> None:
+    def broken() -> dict:
+        raise RuntimeError("no payload")
+
+    monkeypatch.setattr(setup.installation, "payload", broken)
+    await setup.send()
+    await _accepted(setup)
+    assert (await setup.events())[-1] == {"type": "failed", "code": "other"}
     assert len(setup.simulated.writes) == 1
 
 

@@ -14,6 +14,12 @@ const { esc } = await import(`./shared.js${VERSION}`);
 const MAX_TARGETS = 64;
 const HEARD_SHOWN = 100;
 const FOR_HA = ["controller", "dim"]; // what only Home Assistant sends
+const STOP_GRACE = 3000; // ms the result may follow an answer "no write runs"
+const STAYS = ["running", "result", "failed"]; // these pages do not go by Esc or a click beside them
+
+// The write under way, or its result until it is closed: kept here, so that it is there again
+// when the panel is left and opened anew (the state is that of the dialog; `panel` shows it).
+let kept = null;
 
 const bare = (id) => String(id ?? "").replace(/[\s:-]/g, "").toUpperCase();
 /** "fedcba98" or "FE-DC-BA-98" as the command takes it; "" for what is no sender ID. */
@@ -88,10 +94,16 @@ export const writeView = {
   // ---- opening and closing --------------------------------------------------------------------
 
   _bwOpen(id = "", opener = null) {
+    this._bwRestore();
     if (this._bw) return;
     const sender = senderId(id);
-    this._bw = { step: sender ? "targets" : "id", typed: "", sender: "", busId: "", off: new Set(), on: new Set(), fn: {}, key: {}, understood: false, run: null, results: null, sent: [], error: "", opener };
+    this._bw = { step: sender ? "targets" : "id", typed: "", sender: "", busId: "", busName: "", on: new Set(), fn: {}, key: {}, understood: false, run: null, results: null, sent: [], error: "", opener };
     if (sender) this._bwSender(sender);
+    this._bwMount();
+  },
+
+  _bwMount() {
+    this._bw.panel = this;
     const host = document.createElement("div");
     host.className = "installation bw-host";
     const root = this.shadowRoot;
@@ -107,11 +119,29 @@ export const writeView = {
     this._bwRender();
   },
 
+  // called when the panel is shown: a write that was left is shown again
+  _bwRestore() {
+    const bw = kept;
+    if (!bw || !this._ready || !this._t || bw.panel === this) return;
+    if (bw.connection !== this._hass?.connection) {
+      kept = null; // another Home Assistant: nothing of it
+      return;
+    }
+    bw.host.remove();
+    bw.behind.forEach((el) => el.removeAttribute("inert"));
+    bw.panel._bw = null;
+    Object.assign(bw, { opener: null, drawn: "" });
+    this._bw = bw;
+    this._bwMount();
+    if (bw.step === "result") this._loadInstallation();
+  },
+
   _bwClose() {
     const bw = this._bw;
     // while it writes the dialog stays: the progress and the stop button must not get lost
     if (!bw || bw.step === "running") return;
     this._bw = null;
+    if (kept === bw) kept = null;
     bw.host.remove();
     bw.behind.forEach((el) => el.removeAttribute("inert"));
     bw.opener?.isConnected && bw.opener.focus();
@@ -121,9 +151,15 @@ export const writeView = {
     const bw = this._bw;
     const own = this._bwOwn(sender);
     const buses = own.length ? this._bwBuses().filter((id) => own.some((x) => x.bus?.bus_id === id)) : this._bwBuses().filter((id) => this._in.doc.installation_fam14[id].devices.some((d) => d.write));
-    Object.assign(bw, { sender, ha: own.length > 0, step: "targets", off: new Set(), on: new Set(), busId: buses.includes(this._in.bus.id) ? this._in.bus.id : buses[0] ?? "", buses });
-    // Home Assistant's own sender has one place: it is chosen already
-    if (bw.ha) for (const x of own) if (x.bus) bw.on.add(`${x.bus.address}:${x.bus.channels}`);
+    Object.assign(bw, { sender, ha: own.length > 0, step: "targets", buses });
+    this._bwChooseBus(buses.includes(this._in.bus.id) ? this._in.bus.id : buses[0] ?? "");
+  },
+
+  // the ticks belong to a bus; Home Assistant's own sender has one place there: ticked already
+  _bwChooseBus(busId) {
+    const bw = this._bw;
+    Object.assign(bw, { busId, on: new Set() });
+    for (const x of this._bwOwn(bw.sender)) if (x.bus?.bus_id === busId) bw.on.add(`${x.bus.address}:${x.bus.channels}`);
   },
 
   _bwName(id) {
@@ -213,7 +249,12 @@ export const writeView = {
     const bw = this._bw;
     if (!bw) return;
     const W = this._t.inst.busv.write;
-    const active = this.shadowRoot.activeElement;
+    let active = null;
+    try {
+      active = this.shadowRoot.activeElement;
+    } catch (err) {
+      // the panel is not in the page at the moment (happy-dom throws here)
+    }
     const focus = active && bw.host.contains(active) ? [...active.attributes].filter((a) => a.name.startsWith("data-bw")).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("") : "";
     const scroll = bw.host.querySelector(".bv-dbody")?.scrollTop ?? 0;
     const same = bw.drawn === bw.step;
@@ -221,11 +262,13 @@ export const writeView = {
     const page = this[{ id: "_bwIdStep", targets: "_bwTargetStep", confirm: "_bwConfirmStep", running: "_bwRunStep", result: "_bwResultStep", failed: "_bwFailStep" }[bw.step]]();
     const close = bw.step === "running" ? "" : `<button class="bv-ibtn" data-bw-do="close" title="${esc(W.close)}" aria-label="${esc(W.close)}">✕</button>`;
     const who = bw.sender ? `<div class="isub"><span class="mono">${esc(bw.sender)}</span>${this._bwName(bw.sender) ? ` · ${esc(this._bwName(bw.sender))}` : ""}</div>` : "";
+    // from the confirmation on: which bus, where there are several
+    const bus = bw.busName && !["id", "targets"].includes(bw.step) ? `<div class="isub" data-bw-busname>${esc(this._t.inst.busv.bus)}: <b>${esc(bw.busName)}</b></div>` : "";
     const title = W.titles[bw.step];
-    bw.host.innerHTML = `<div class="bv-scrim" data-bw-do="close"></div><aside class="bv-drawer bw-dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1"><div class="bv-dhead"><div class="bar"><h2 class="grow">${esc(title)} <span class="bw-tag">${esc(W.experimental)}</span></h2>${close}</div>${who}</div><div class="bv-dbody">${page.body}</div><div class="bv-dfoot">${page.foot}</div></aside>`;
+    bw.host.innerHTML = `<div class="bv-scrim" data-bw-do="dismiss"></div><aside class="bv-drawer bw-dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1"><div class="bv-dhead"><div class="bar"><h2 class="grow">${esc(title)} <span class="bw-tag">${esc(W.experimental)}</span></h2>${close}</div>${who}${bus}</div><div class="bv-dbody">${page.body}</div><div class="bv-dfoot">${page.foot}</div></aside>`;
     if (same) bw.host.querySelector(".bv-dbody").scrollTop = scroll;
     const again = same && focus ? bw.host.querySelector(focus) : null;
-    (again && !again.disabled ? again : bw.host.querySelector("aside")).focus();
+    if (bw.host.isConnected) (again && !again.disabled ? again : bw.host.querySelector("aside")).focus();
   },
 
   _bwBack(label = this._t.inst.busv.write.close, act = "close") {
@@ -339,29 +382,39 @@ export const writeView = {
   async _bwWrite() {
     const bw = this._bw;
     if (!bw || bw.step !== "confirm" || !bw.understood) return;
-    const run = { index: 0, total: bw.sent.length, address: null, stopping: false, busId: bw.busId };
-    Object.assign(bw, { step: "running", run, understood: false });
     const conn = this._hass.connection;
+    // without a connection the frontend would hold the command back and send it later
+    if (conn.connected === false) {
+      Object.assign(bw, { step: "failed", error: "not_sent", understood: false });
+      this._bwRender();
+      return;
+    }
+    const run = { index: 0, total: bw.sent.length, address: null, stopping: false, busId: bw.busId };
+    Object.assign(bw, { step: "running", run, understood: false, connection: conn });
+    kept = bw;
     let sub = null;
-    const current = () => this._bw === bw && bw.run === run && bw.step === "running";
+    // bw.panel, not this: the panel may have been opened anew meanwhile
+    const current = () => bw.panel._bw === bw && bw.run === run && bw.step === "running";
     const end = (changes) => {
       if (!current()) return;
+      clearTimeout(run.timer);
       conn.removeEventListener?.("disconnected", lost);
       Object.assign(bw, changes);
-      this._bwRender();
+      bw.panel._bwRender();
     };
+    run.end = end;
     // the command is not sent again after a reconnect, so no answer will come any more
     const lost = () => end({ step: "failed", error: "connection_lost" });
     const event = (e) => {
       if (!current()) return;
       if (e.type === "progress") {
         Object.assign(run, { index: e.index, total: e.total, address: e.address });
-        this._bwRender();
+        bw.panel._bwRender();
         return;
       }
       if (e.type === "done") {
-        this._bvTakeDoc(e);
-        this._loadInstallation(); // the links show what was written too
+        if (bw.panel._in.doc) bw.panel._bvTakeDoc(e);
+        bw.panel._loadInstallation(); // the links show what was written too
         end({ step: "result", results: e.results });
       } else end({ step: "failed", error: e.code in this._t.inst.busv.write.errors ? e.code : "other" });
       sub?.then((unsubscribe) => unsubscribe()).catch(() => {});
@@ -390,12 +443,16 @@ export const writeView = {
     if (!run || run.stopping) return;
     Object.assign(run, { stopping: true, stopError: false });
     this._bwRender();
+    let answer;
     try {
-      await this._hass.callWS({ type: "enocean_eltako/installation/stop_write", bus_id: run.busId });
+      answer = await this._hass.callWS({ type: "enocean_eltako/installation/stop_write", bus_id: run.busId });
     } catch (err) {
       Object.assign(run, { stopping: false, stopError: true });
       if (this._bw?.step === "running") this._bwRender();
+      return;
     }
+    // no write runs there any more: its result is on the way, or never comes
+    if (answer?.stopping === false) run.timer = setTimeout(() => run.end({ step: "failed", error: "cancelled" }), this._bwGrace ?? STOP_GRACE);
   },
 
   // ---- events ---------------------------------------------------------------------------------
@@ -404,7 +461,7 @@ export const writeView = {
     const bw = this._bw;
     const bus = e.target.closest("[data-bw-bus]");
     if (bus) {
-      Object.assign(bw, { busId: bus.dataset.bwBus, on: new Set() });
+      if (bus.dataset.bwBus !== bw.busId) this._bwChooseBus(bus.dataset.bwBus);
       this._bwRender();
       return;
     }
@@ -412,12 +469,17 @@ export const writeView = {
     if (!act || act.disabled) return;
     const what = act.dataset.bwDo;
     if (what === "close") this._bwClose();
+    else if (what === "dismiss") {
+      if (!STAYS.includes(bw.step)) this._bwClose();
+    }
     else if (what === "id") {
       this._bwSender(senderId(bw.typed));
       this._bwRender();
     } else if (what === "confirm") {
       // what is shown on the next page is what gets written, word for word
-      Object.assign(bw, { sent: this._bwTargets(this._bwGroups()), step: "confirm", understood: false });
+      const v = this._bv();
+      const found = v.buses.find((b) => b.id === bw.busId);
+      Object.assign(bw, { sent: this._bwTargets(this._bwGroups()), step: "confirm", understood: false, busName: v.buses.length > 1 && found ? this._bvBusName(v, found) : "" });
       this._bwRender();
     } else if (what === "back") {
       Object.assign(bw, { step: "targets", understood: false });
@@ -450,7 +512,7 @@ export const writeView = {
     e.stopPropagation();
     if (e.key === "Escape") {
       e.preventDefault();
-      this._bwClose();
+      if (!STAYS.includes(this._bw.step)) this._bwClose();
     } else if (e.key === "Enter" && "bwId" in e.target.dataset) {
       e.preventDefault();
       this._bw.host.querySelector('[data-bw-do="id"]').click();
