@@ -6,7 +6,25 @@
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
+// Node's own timer, taken before happy-dom replaces it: a check that waits for ever must not hang CI
+const nodeTimeout = setTimeout;
 GlobalRegistrator.register({ url: "http://localhost:8123/enocean-eltako", width: 1280, height: 900 });
+// Where the focus is not inside the shadow root asked, happy-dom's shadowRoot.activeElement throws
+// ("reading 'getRootNode'") where a browser says null: with the focus in another panel's shadow root
+// (a removed panel still draws from a timer), or still on a removed <select>. Whether that happens
+// depends on when a timer fires.
+const shadowFocus = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, "activeElement").get;
+Object.defineProperty(ShadowRoot.prototype, "activeElement", {
+  configurable: true,
+  get() {
+    try {
+      return shadowFocus.call(this);
+    } catch (err) {
+      if (err instanceof TypeError || err?.name === "TypeError") return null;
+      throw err;
+    }
+  },
+});
 // observers the panel uses for layout only
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 globalThis.IntersectionObserver ??= class { observe() {} disconnect() {} };
@@ -16,6 +34,10 @@ const fail = (text) => errors.push(text);
 window.addEventListener("error", (e) => fail(`error: ${e.message || e.error}`));
 process.on("unhandledRejection", (reason) => fail(`unhandled rejection: ${reason?.stack || reason}`));
 const consoleError = console.error;
+nodeTimeout(() => {
+  consoleError([...errors, "the check did not finish within 10 minutes"].join("\n"));
+  process.exit(1);
+}, 600_000).unref();
 console.error = (...args) => fail(`console.error: ${args.join(" ")}`);
 
 customElements.define("ha-menu-button", class extends HTMLElement {});
@@ -70,6 +92,28 @@ async function check(query, run) {
     fail(`${query}: ${err.stack || err}`);
   }
   panel.remove();
+}
+
+// the focus fix above: the focus elsewhere is no focus here and no error
+{
+  const roots = [0, 1].map(() => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = "<div><select></select></div>";
+    return root;
+  });
+  const none = (what, root) => {
+    try {
+      if (root.activeElement !== null) fail(`${what}: ${root.activeElement} has the focus`);
+    } catch (err) {
+      fail(`${what}: ${err.message}`);
+    }
+  };
+  roots[0].querySelector("select").focus();
+  none("the focus in another shadow root", roots[1]);
+  roots[0].querySelector("div").innerHTML = "";
+  none("a removed, focused select", roots[0]);
+  roots.forEach((root) => root.host.remove());
 }
 
 for (const lang of ["en", "de"]) {
@@ -1821,7 +1865,10 @@ for (const lang of ["en", "de"]) {
     expect("every actuator is listed before writing", dialog().querySelectorAll("[data-bw-target]").length, 2);
     expect("with the bytes of the entries", /00 8B 4E 40 05 02 02 00/.test(dialog().textContent) && /00 8B 4E 40 05 0C 03 00/.test(dialog().textContent), true);
     const warned = dialog().querySelector(".bw-warn").textContent;
-    expect("warns that nothing was tried on hardware and to close PCT14", (de ? ["noch nicht an echter Hardware getestet", "PCT14 schließen"] : ["Not yet tested on real hardware", "Close PCT14"]).every((x) => warned.includes(x)), true);
+    expect("warns that nothing was tried on hardware and to close PCT14", (de ? ["noch nicht an echter Hardware getestet", "PCT14 wirklich schließen"] : ["Not yet tested on real hardware", "Close PCT14 completely"]).every((x) => warned.includes(x)), true);
+    expect("also over a network proxy", warned.includes(de ? "Netzwerk-Proxy" : "network proxy"), true);
+    expect("warns to read the actuator anew in PCT14 before changing anything there", warned.includes(de ? "in PCT14 neu lesen" : "read that actuator again in PCT14"), true);
+    expect("names the radio sensors the locked bus does not hear", (de ? ["Funk-Wind-", "Regen-", "Fenstersensoren"] : ["radio wind", "rain", "window sensors"]).every((x) => warned.includes(x)), true);
     const write = () => inDialog('[data-bw-do="write"]');
     expect("write is off without the box", write().disabled, true);
     await click(write());
@@ -1999,7 +2046,6 @@ for (const lang of ["en", "de"]) {
     expect("opened again, the progress is shown", dialogOf(again)?.querySelector("progress")?.getAttribute("max"), "1");
     expect("with the stop button", !!dialogOf(again)?.querySelector('[data-bw-do="stop"]'), true);
     expect("the panel behind it is out of reach", again.shadowRoot.querySelector("main").closest("[inert]") !== null, true);
-    again.shadowRoot.activeElement?.blur(); // happy-dom cannot ask for a focus that was removed
     again.remove();
     answer({ type: "done", results: [{ address: 40, status: "done", channels: { 1: "written" }, written: [] }], installation: again._in.doc.installation, checks: {}, fam14: again._in.doc.installation_fam14, fam14_gateways: { b1: "gw1" }, sender_names: {} });
     await settle();
@@ -2065,6 +2111,93 @@ for (const lang of ["en", "de"]) {
     expect("without the documentation it opens none", !!dialogOf(panel), false);
     fake.hass.callWS = load;
     panel._in.doc = doc;
+  });
+  // a write that failed says where to look; a row that reads back is said to be there
+  await check(`lang=${lang}&fam14&write`, async ({ root, fake, view, expect, panel }) => {
+    const de = lang === "de";
+    const W = () => panel._t.inst.busv.write;
+    const inHost = (selector, p = panel) => p.shadowRoot.querySelector(`.bw-host ${selector}`);
+    const conn = fake.hass.connection;
+    const subscribe = conn.subscribeMessage;
+    let answer;
+    conn.subscribeMessage = (callback, msg, options) => {
+      if (msg.type !== "enocean_eltako/installation/write_senders") return subscribe(callback, msg, options);
+      answer = callback;
+      return Promise.resolve(() => {});
+    };
+    const click = async (selector, p = panel) => {
+      inHost(selector, p).click();
+      await settle();
+    };
+    const tick = async (selector) => {
+      const box = inHost(selector);
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+      await settle();
+    };
+    const write = async () => {
+      panel._bwOpen("FE-DC-BA-98");
+      await settle();
+      await tick('[data-bw-row="40:1"]');
+      await click('[data-bw-do="confirm"]');
+      await tick("[data-bw-ok]");
+      await click('[data-bw-do="write"]');
+    };
+    // the result of one actuator as shown: its channel and the whole box
+    const failed = async (channels, written) => {
+      await write();
+      answer({ type: "done", results: [{ address: 40, status: "write_failed", channels, written }], installation: panel._in.doc.installation, checks: {}, fam14: panel._in.doc.installation_fam14, fam14_gateways: { b1: "gw1" }, sender_names: {} });
+      await settle();
+      const shown = { channel: inHost('[data-bw-result="40:1"] span:last-child').textContent, box: inHost(".bw-what").textContent };
+      await click('[data-bw-do="close"].chip');
+      return shown;
+    };
+    await view("installation");
+
+    // not there: it may have gone into another actuator
+    for (const [what, channels, written] of [
+      ["no row", { 1: "write_failed" }, []],
+      ["only the row of another channel", { 1: "write_failed", 2: "written" }, [{ row: 13, bytes: "" }]],
+    ]) {
+      const { channel, box } = await failed(channels, written);
+      expect(`${what}: says another actuator may hold the entry, and the log`, (de ? ["anderen Aktor", "PCT14", "Protokoll von Home Assistant"] : ["a different actuator", "PCT14", "Home Assistant log"]).every((x) => box.includes(x)), true);
+      expect(`${what}: the channel failed`, channel, W().results.write_failed);
+    }
+    // not acknowledged, but it reads back
+    for (const [what, channels, written] of [
+      ["its row reads back", { 1: "write_failed" }, [{ row: 13, bytes: "" }]],
+      ["its row and another one read back", { 1: "write_failed", 2: "written" }, [{ row: 13, bytes: "" }, { row: 14, bytes: "" }]],
+    ]) {
+      const { channel, box } = await failed(channels, written);
+      const there = de ? "Zeile steht" : "row is there";
+      expect(`${what}: the channel says the row is there`, channel.includes(there) && channel.includes("PCT14"), true);
+      expect(`${what}: the actuator too`, box.split(there).length > 2 && !box.includes(W().status.write_failed), true);
+    }
+
+    // cancel fails after the panel was opened anew: the new one gets its stop button back
+    await write();
+    const call = fake.hass.callWS;
+    let refuse;
+    fake.hass.callWS = (msg) => (msg.type === "enocean_eltako/installation/stop_write" ? new Promise((resolve, reject) => (refuse = reject)) : call(msg));
+    await click('[data-bw-do="stop"]');
+    panel.remove();
+    await settle();
+    const again = document.createElement("enocean-eltako-monitor");
+    document.body.append(again);
+    again.hass = fake.hass;
+    await settle();
+    expect("opened again, cancel is under way", inHost('[data-bw-do="stop"]', again)?.disabled, true);
+    refuse(new Error("no"));
+    await settle();
+    expect("its failure frees the stop button there", inHost('[data-bw-do="stop"]', again)?.disabled, false);
+    expect("and is said there", inHost(".bw-error", again)?.textContent, W().stopFailed);
+    fake.hass.callWS = call;
+    answer({ type: "failed", code: "other" });
+    await settle();
+    await click('[data-bw-do="close"].chip', again);
+    again.remove();
+    document.body.append(panel);
+    conn.subscribeMessage = subscribe;
   });
   // the teach-in dialog of a bus device offers the bus write, per sender
   await check(`lang=${lang}&fam14&write`, async ({ root, fake, view, expect, panel }) => {

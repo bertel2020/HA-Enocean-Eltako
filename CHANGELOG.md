@@ -9,8 +9,9 @@
 - **Teaching in over the bus (experimental)**
   - New sender entries are written through the FAM14 into FSB14, FSR14-2x/-4x, FUD14 and FMS14 (only the
     versions whose memory layout is known); not yet tested on real hardware
-  - Permanently changes actuator memory: back up with PCT14 first, close PCT14 and check the result
-    with PCT14
+  - Permanently changes actuator memory: back up with PCT14 first, close PCT14 completely (also over
+    a network proxy), check the result with PCT14 and read the actuator anew there before changing
+    anything
   - Only new entries in free rows, nothing is changed or deleted; virtual sensors cannot be taught in
     this way
   - In the tab **Buttons & senders**, on the bus page, in the search and in the **Teach in** dialog of

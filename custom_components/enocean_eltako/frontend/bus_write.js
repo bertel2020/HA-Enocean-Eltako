@@ -360,11 +360,13 @@ export const writeView = {
     const tone = { written: "ok", present: "", conflict: "warn", full: "warn", write_failed: "bad", not_run: "warn" };
     const list = bw.results.map((result) => {
       const sent = bw.sent.find((x) => x.target.address === result.address);
+      // more rows read back than channels were written: the failed one's row is there after all
+      const there = result.status === "write_failed" && (result.written?.length ?? 0) > Object.values(result.channels).filter((state) => state === "written").length;
       const channels = Object.entries(result.channels).map(([mask, state]) => {
         const name = sent?.g.rows.find((r) => r.d.address === result.address && r.mask === Number(mask))?.name ?? numbers(Number(mask)).map((n) => this._t.inst.busv.fam.channelN(n)).join(" + ");
-        return `<div class="bw-state" data-bw-result="${result.address}:${esc(mask)}"><span>${esc(name)}</span><span class="${tone[state] ?? "warn"}">${esc(W.results[state] ?? state)}</span></div>`;
+        return `<div class="bw-state" data-bw-result="${result.address}:${esc(mask)}"><span>${esc(name)}</span><span class="${tone[state] ?? "warn"}">${esc((there && state === "write_failed" ? W.there.channel : W.results[state]) ?? state)}</span></div>`;
       }).join("");
-      const status = result.status === "done" ? "" : `<span class="${result.status === "write_failed" ? "bw-error" : "tag warn"}">${esc(W.status[result.status] ?? result.status)}</span>`;
+      const status = result.status === "done" ? "" : `<span class="${result.status === "write_failed" ? "bw-error" : "tag warn"}">${esc((there ? W.there.status : W.status[result.status]) ?? result.status)}</span>`;
       const rows = result.written?.length ? `<span class="isub">${esc(W.rows(result.written.map((x) => x.row).join(", ")))}</span>` : "";
       return `<div class="bw-what"><b>${esc(this._bwActuator(result.address))}</b>${status}${channels}${rows}</div>`;
     }).join("");
@@ -439,7 +441,8 @@ export const writeView = {
   },
 
   async _bwStop() {
-    const run = this._bw?.run;
+    const bw = this._bw;
+    const run = bw?.run;
     if (!run || run.stopping) return;
     Object.assign(run, { stopping: true, stopError: false });
     this._bwRender();
@@ -448,7 +451,8 @@ export const writeView = {
       answer = await this._hass.callWS({ type: "enocean_eltako/installation/stop_write", bus_id: run.busId });
     } catch (err) {
       Object.assign(run, { stopping: false, stopError: true });
-      if (this._bw?.step === "running") this._bwRender();
+      // bw.panel, not this: the panel may have been opened anew meanwhile
+      if (bw.panel._bw === bw && bw.run === run && bw.step === "running") bw.panel._bwRender();
       return;
     }
     // no write runs there any more: its result is on the way, or never comes

@@ -91,8 +91,9 @@ Supported gateways and how they connect are listed in [devices.md](devices.md).
   It needs no gateway entry for normal operation; you can add it on that port as the gateway
   **Eltako FAM14** (you enter the base ID by hand). Gateways on the same bus form a bus group
   with failover. Next to another bus gateway the FAM14 is connected only when needed and
-  released 5 minutes after the last send. Only one program can use the port at a time: disable
-  the entry before using the PCT14 while it is connected.
+  released 5 minutes after the last send. A USB port plugged into a computer serves one program;
+  through a network proxy (ser2net, Device Proxy app) several can be connected at once and are then
+  on the bus together. Disable the entry before using the PCT14, however the FAM14 is connected.
 - **Swapping a gateway:** the gateway's menu → **Reconfigure** first asks how the new gateway is
   connected: **through the Device Proxy app** (host and status port of the app, then the app's
   gateway by port) or **connected directly** (model, then USB port or network address).
@@ -129,7 +130,7 @@ Home Assistant asks the FAM14 for its base ID and the
 devices on the bus (address, number of channels, type, version).
 
 1. Connect the mini USB port of the FAM14 to Home Assistant and add the gateway **Eltako FAM14**.
-   Close the PCT14: only one program can use the port.
+   Close the PCT14 completely, also when it is connected through a network proxy.
 2. Document the bus with this gateway as one of its connections.
 3. Open **Installation → Cabinets → Bus → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
@@ -215,11 +216,17 @@ into an actuator's memory (its ID table).
 
 > **Experimental.** Writing permanently changes the memory of your actuators and is **not yet tested
 > on real hardware**. Back up the actuators with PCT14 first, close PCT14 (and any other program
-> using the FAM14), and check the result with PCT14 afterwards.
+> using the FAM14) completely, and check the result with PCT14 afterwards.
 
-**Backing up and checking with PCT14.** Only one program can use the FAM14's USB port: disable the
-gateway **Eltako FAM14** in Home Assistant, connect PCT14 to the FAM14, save or check the actuators,
-close PCT14 and enable the gateway again.
+**Backing up and checking with PCT14.** Do not let PCT14 and Home Assistant use the FAM14 at the
+same time: disable the gateway **Eltako FAM14** in Home Assistant, connect PCT14 to the FAM14, save
+or check the actuators, close PCT14 and enable the gateway again. This applies all the more through a
+network proxy (ser2net, Device Proxy app): there both can be on the bus at once, and the answers on
+the bus carry no device address, so one program can take an answer meant for the other.
+
+**Read anew before changing anything in PCT14.** After a write, read that actuator again in PCT14
+before you change or delete anything there. PCT14 can write the whole ID table: from an old project
+state it would overwrite the entries written by Home Assistant or bring back old ones.
 
 **Requirements:** the gateway **Eltako FAM14** on USB, the bus documented with this gateway as an
 access and [read through the FAM14](#reading-the-bus-through-the-fam14). Preferably with the
@@ -259,7 +266,14 @@ offered. For "Direction button" and "Central up/down" you choose button 5 (left 
    error. Check it with PCT14.
 
 The bus is locked meanwhile, as while reading (about 30 seconds per actuator): the actuators execute
-no radio commands.
+no radio commands, also not those of radio wind, rain and window sensors.
+
+**When writing failed:**
+
+- The row may be written or not. It may also have gone into a **different actuator**: check with
+  PCT14 and see the Home Assistant log.
+- "Not confirmed, but the row is there": the actuator did not confirm the write, but the row read
+  back correctly. Check with PCT14.
 
 **Limits:**
 

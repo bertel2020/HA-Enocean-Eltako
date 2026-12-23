@@ -9,8 +9,9 @@
 - **Einlernen über den Bus (experimentell)**
   - Neue Sender-Einträge werden über das FAM14 in FSB14, FSR14-2x/-4x, FUD14 und FMS14 geschrieben (nur
     die Versionen, deren Speicheraufbau bekannt ist); noch nicht an echter Hardware getestet
-  - Ändert den Aktorspeicher dauerhaft: vorher mit PCT14 sichern, PCT14 schließen und das Ergebnis
-    mit PCT14 prüfen
+  - Ändert den Aktorspeicher dauerhaft: vorher mit PCT14 sichern, PCT14 wirklich schließen (auch
+    über einen Netzwerk-Proxy), das Ergebnis mit PCT14 prüfen und den Aktor dort neu lesen, bevor
+    etwas geändert wird
   - Nur neue Einträge in freie Zeilen, nichts wird geändert oder gelöscht; virtuelle Sensoren lassen
     sich so nicht einlernen
   - Im Reiter **Taster & Sender**, auf der Bus-Seite, in der Suche und im Dialog **Einlernen** eines

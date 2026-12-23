@@ -97,9 +97,10 @@ Basis-ID. Welche Gateways unterstützt sind und wie sie angebunden werden, steht
   arbeitet. Für den Betrieb braucht er keinen Gateway-Eintrag; du kannst ihn an diesem Port aber
   als Gateway **Eltako FAM14** anlegen (die Basis-ID trägst du von Hand ein). Gateways am selben
   Bus bilden eine Bus-Gruppe mit Failover. Neben einem anderen Bus-Gateway wird der FAM14 nur bei
-  Bedarf verbunden und 5 Minuten nach dem letzten Senden wieder freigegeben. Den Port kann immer
-  nur ein Programm nutzen: Deaktiviere den Eintrag, bevor du das PCT14 benutzt und er verbunden
-  ist.
+  Bedarf verbunden und 5 Minuten nach dem letzten Senden wieder freigegeben. Ein am Rechner
+  eingesteckter USB-Port bedient ein Programm; über einen Netzwerk-Proxy (ser2net, App Device
+  Proxy) können mehrere gleichzeitig verbunden sein und sind dann zusammen am Bus. Deaktiviere den
+  Eintrag, bevor du das PCT14 benutzt, egal wie der FAM14 angeschlossen ist.
 - **Gateway tauschen:** Menü des Gateways → **Neu konfigurieren** fragt zuerst, wie das
   neue Gateway angeschlossen ist: **über die App Device Proxy** (Host und Status-Port der App,
   dann das Gateway der App nach Port) oder **direkt angeschlossen** (Modell, dann USB-Port oder
@@ -137,7 +138,7 @@ Home Assistant fragt den FAM14 nach seiner Basis-ID
 und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 
 1. Den Mini-USB-Port des FAM14 mit Home Assistant verbinden und das Gateway **Eltako FAM14**
-   anlegen. Das PCT14 schließen: Den Port kann nur ein Programm nutzen.
+   anlegen. Das PCT14 wirklich schließen, auch wenn es über einen Netzwerk-Proxy verbunden ist.
 2. Den Bus mit diesem Gateway als einer seiner Verbindungen dokumentieren.
 3. **Anlage → Schränke → Bus → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
    wählen.
@@ -224,11 +225,19 @@ Aktors schreiben (ID-Tabelle).
 
 > **Experimentell.** Das Schreiben ändert dauerhaft den Speicher deiner Aktoren und ist **noch nicht
 > an echter Hardware getestet**. Sichere vorher die Aktoren mit PCT14, schließe PCT14 (und jedes
-> andere Programm am FAM14) und prüfe das Ergebnis danach mit PCT14.
+> andere Programm am FAM14) wirklich und prüfe das Ergebnis danach mit PCT14.
 
-**Mit PCT14 sichern und prüfen.** Den USB-Port des FAM14 kann nur ein Programm nutzen: Deaktiviere
-in Home Assistant das Gateway **Eltako FAM14**, verbinde PCT14 mit dem FAM14, sichere bzw. prüfe die
-Aktoren, schließe PCT14 und aktiviere das Gateway wieder.
+**Mit PCT14 sichern und prüfen.** PCT14 und Home Assistant dürfen den FAM14 nicht gleichzeitig
+nutzen: Deaktiviere in Home Assistant das Gateway **Eltako FAM14**, verbinde PCT14 mit dem FAM14,
+sichere bzw. prüfe die Aktoren, schließe PCT14 und aktiviere das Gateway wieder. Das gilt erst recht
+über einen Netzwerk-Proxy (ser2net, App Device Proxy): Dort können beide gleichzeitig am Bus sein,
+und die Antworten am Bus tragen keine Geräteadresse, sodass ein Programm eine Antwort für das andere
+übernehmen kann.
+
+**Vor Änderungen in PCT14 neu lesen.** Lies nach einem Schreiben den Aktor erst in PCT14 neu, bevor
+du dort etwas änderst oder löschst. PCT14 kann die ganze ID-Tabelle schreiben: Aus einem alten
+Projektstand würde es die von Home Assistant geschriebenen Einträge überschreiben oder alte
+zurückholen.
 
 **Voraussetzungen:** das Gateway **Eltako FAM14** am USB, der Bus mit diesem Gateway als Zugang
 dokumentiert und [über das FAM14 gelesen](#den-bus-über-den-fam14-lesen). Am besten mit den
@@ -268,7 +277,14 @@ angeboten. Bei „Richtungstaster“ und „Zentral Auf/Ab“ wählst du Taste 5
    den Fehler. Prüfe es mit PCT14.
 
 Währenddessen ist der Bus gesperrt, wie beim Lesen (etwa 30 Sekunden je Aktor): Die Aktoren führen
-keine Funkbefehle aus.
+keine Funkbefehle aus, auch nicht die von Funk-Wind-, Regen- und Fenstersensoren.
+
+**Wenn das Schreiben fehlschlägt:**
+
+- Die Zeile kann geschrieben sein oder nicht. Sie kann auch in einem **anderen Aktor** gelandet
+  sein: mit PCT14 prüfen und ins Protokoll von Home Assistant schauen.
+- „Nicht bestätigt, aber die Zeile steht drin“: Der Aktor hat das Schreiben nicht bestätigt, die
+  Zeile stand beim Zurücklesen aber richtig da. Mit PCT14 prüfen.
 
 **Grenzen:**
 
