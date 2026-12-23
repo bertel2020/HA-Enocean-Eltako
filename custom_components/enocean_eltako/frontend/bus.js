@@ -252,8 +252,13 @@ export const RAIL_CSS = `
   button.bvr-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   .bvr-link.start { margin-left: 2px; }
   .bvr-link.end { margin-right: 2px; border-right: 1px solid var(--edge); }
-  .bvr-link.none { margin-inline: 7px; border: 1px dashed var(--input-line, var(--line)); background: transparent; color: var(--muted); }
-  .bvr-link.none.end { margin-right: 3px; }
+  /* a half with nothing to bridge to takes a cover cap: a plain piece in the same blue, without
+     notches. Two devices without a connection get one each */
+  .bvr-link.blind { margin-inline: 2px; border: 1px solid var(--edge); background: #2b7fb0; }
+  .bvr-link.none { border: 0; background: none; }
+  .bvr-link.none::before, .bvr-link.none::after { content: ""; position: absolute; top: 0; bottom: 0; width: calc(50% - 2px); box-sizing: border-box; border: 1px solid var(--edge); background: #2b7fb0; }
+  .bvr-link.none::before { left: 1px; }
+  .bvr-link.none::after { right: 1px; }
   /* the cable to the next row or cabinet, leaving its half bridge upwards */
   .bvr-cable { --wire: #3a5fbf; position: absolute; bottom: 100%; width: 12px; height: 7px; border-top: 3px solid var(--wire); pointer-events: none; }
   .bvr-cable.out { left: calc(100% - 5px); border-left: 3px solid var(--wire); }
@@ -292,7 +297,6 @@ export const RAIL_CSS = `
   .bvr-legend { display: grid; gap: 8px; font-size: 12px; color: var(--muted); }
   .bvr-legend > div { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; }
   .bvr-legend > div > span { display: inline-flex; align-items: center; gap: 6px; }
-  .bvr-link.blind { --edge: #4b5661; background: #b4bdc6; border: 1px solid var(--edge); }
   .bve-hint { flex-basis: 100%; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: calc(13px * var(--fs)); }
   .bve-hint.warn { background: var(--warn-soft); color: var(--warn); }
   .bvr-legend b { font-weight: 600; color: var(--text); }
@@ -1238,36 +1242,41 @@ export const busView = {
       const next = at[i + 1];
       const touching = next && (next.col === p.end || (next.m.spacer_before && next.col === p.end + 1));
       const last = p.mids.at(-1);
-      // nothing to bridge to on this side of a coupler: a cover cap of half a width sits there
-      if (isCoupler(p.m) && !next && !p.m.terminator && !row.next?.kind) return piece(last, p.end, " end blind", "", `${row.id}|${p.m.id}|end`, `${B.rowEnd}: ${B.blind}`);
       if (touching) {
         const kind = p.m.separator_after ? "tb" : p.m.open_after ? "none" : "bridge";
         const word = kind === "bridge" && next.m.spacer_before ? B.longBridge : B.joints[kind];
         piece(last, next.mids[0], ` ${kind}`, `${kind === "tb" ? "+12V" : ""}${mark(p.m)}`, `${row.id}|${p.m.id}|link`, B.jointOf(this._bvTitle(v, p.m), this._bvTitle(v, next.m), word));
       } else if (!next) {
-        const kind = p.m.terminator ? "term" : row.next?.kind || "none";
+        const kind = p.m.terminator ? "term" : row.next?.kind || "blind";
         const cable = !p.m.terminator && row.next?.kind ? this._bvCableMark("out", row.next) : "";
-        if (print && kind === "none") return;
-        piece(last, p.end, ` end ${kind}`, p.m.terminator ? "Ω" : cable, `${row.id}|${p.m.id}|end`, `${B.rowEnd}: ${p.m.terminator ? B.ends.term : row.next?.kind ? B.busOn(B.next[row.next.kind], row.next.length_m) : B.ends.nothing}`);
+        piece(last, p.end, ` end ${kind}`, p.m.terminator ? "Ω" : cable, `${row.id}|${p.m.id}|end`, `${B.rowEnd}: ${p.m.terminator ? B.ends.term : row.next?.kind ? B.busOn(B.next[row.next.kind], row.next.length_m) : B.blind}`);
       } else if (p.m.terminator) {
         // with nothing but a coupler further along, this is still the row end one can change
         const key = at.slice(i + 1).every((x) => isCoupler(x.m)) ? `${row.id}|${p.m.id}|end` : "";
         piece(last, p.end, " end term", "Ω", key, B.ends.term);
+      } else {
+        piece(last, p.end, " end blind", "", "", B.blind); // a gap to the next device
       }
     });
     // where the bus comes in from the row above, or from another cabinet
-    const first = at[0];
     const rows = v.rows.get(row.id)?.cab.rows ?? [];
     const from = (v.checks.links ?? []).find((l) => l.to_row === row.id && l.kind && !l.coupler);
     const coming = rows[rows.findIndex((r) => r.id === row.id) - 1]?.next ?? from;
     // the FAM14 carries the first of its two resistors itself: the bus begins there
-    const master = at.find((x, i) => this._bvRole(v, x.m) === "master" && !(i && at[i - 1].end >= x.col - (x.m.spacer_before ? 1 : 0)));
-    if (master) {
-      const open = Boolean(master.m.start_open);
-      if (!(open && print)) piece(master.col, master.mids[0], ` start ${open ? "none" : "term"}`, open ? "" : "Ω", `${row.id}|${master.m.id}|start`, open ? `${B.busStart}: ${B.ends.nothing}` : B.startResistor);
-    }
-    if (first && isCoupler(first.m) && !coming?.kind) piece(first.col, first.mids[0], " start blind", "", `${row.id}|${first.m.id}|start`, `${B.rowStart}: ${B.blind}`);
-    if (first && first !== master && coming?.kind) piece(first.col, first.mids[0], " start", this._bvCableMark("in", coming), "", B.busOn(B.next[coming.kind], coming.length_m));
+    at.forEach((p, i) => {
+      const prev = at[i - 1];
+      if (prev && prev.end >= p.col - (p.m.spacer_before ? 1 : 0)) return; // the bridge from the left covers it
+      const half = [p.col, p.mids[0]];
+      const key = `${row.id}|${p.m.id}|start`;
+      if (this._bvRole(v, p.m) === "master") {
+        const open = Boolean(p.m.start_open);
+        piece(...half, ` start ${open ? "blind" : "term"}`, open ? "" : "Ω", key, open ? `${B.busStart}: ${B.blind}` : B.startResistor);
+      } else if (!i && coming?.kind) {
+        piece(...half, " start", this._bvCableMark("in", coming), "", B.busOn(B.next[coming.kind], coming.length_m));
+      } else {
+        piece(...half, " start blind", "", i ? "" : key, i ? B.blind : `${B.rowStart}: ${B.blind}`);
+      }
+    });
     return out;
   },
 
@@ -1292,16 +1301,15 @@ export const busView = {
     if (where === "end") {
       const { kind, length_m } = row.next ?? {};
       chosen = m.terminator ? "term" : kind === "bbv14" ? (length_m === 1 ? "bbv100" : length_m === 0.45 ? "bbv45" : "") : kind === "cable" ? "cable" : kind ? "" : "nothing";
-      // on a coupler the free half is never bare: it takes the cover cap
-      choices = ["term", "bbv45", "bbv100", "cable", "nothing"].map((k) => [k, k === "nothing" && isCoupler(m) ? B.blind : B.ends[k]]);
-    } else if (where === "start" && isCoupler(m)) {
+      choices = ["term", "bbv45", "bbv100", "cable", "nothing"].map((k) => [k, k === "nothing" ? B.blind : B.ends[k]]);
+    } else if (where === "start" && this._bvRole(v, m) !== "master") {
       chosen = "cap";
       choices = [["cap", B.blind]];
     } else if (where === "start") {
       chosen = m.start_open ? "nothing" : "term";
-      choices = ["term", "nothing"].map((k) => [k, B.ends[k]]);
+      choices = [["term", B.ends.term], ["nothing", B.blind]];
     }
-    const title = where === "end" ? B.rowEnd : where === "start" ? (isCoupler(m) ? B.rowStart : B.busStart) : B.jointTitle;
+    const title = where === "end" ? B.rowEnd : where === "start" ? (this._bvRole(v, m) === "master" ? B.busStart : B.rowStart) : B.jointTitle;
     const buttons = choices.map(([k, text]) => `<button type="button" data-bv-set="${k}" aria-pressed="${k === chosen}">${esc(text)}</button>`).join("");
     const next = where !== "link" ? null : v.data.modules.filter((x) => x.row === row.id && x.slot > m.slot).sort((a, b) => a.slot - b.slot)[0];
     const full = `${title} · ${this._bvTitle(v, m)}${next ? ` → ${this._bvTitle(v, next)}` : ""}`;

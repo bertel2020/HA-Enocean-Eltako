@@ -52,7 +52,8 @@
   - Eine Busleitung ohne FBA14 nennt jetzt die Reihe, zu der sie führt
   - Wird eine Verbindung auf eine Reihe verschoben, die schon eine hat, warnt der Dialog, dass sie
     ersetzt wird
-  - Die Leitung geht an den FBA14 unten ab; auf jeder freien Hälfte sitzt eine Abdeckkappe
+  - Die Leitung geht an den FBA14 unten ab; auf jeder Hälfte ohne Brücke sitzt eine blaue Abdeckkappe, bei allen
+    Geräten am Bus
   - Die Leitung zwischen zwei Schränken läuft am linken Rand und kreuzt keine Überschriften,
     Knöpfe oder Geräte mehr
 - **Hinweise zum Netzteil**
