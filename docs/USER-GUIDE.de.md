@@ -1006,8 +1006,9 @@ einen eigenen Bericht. Die Berichte bleiben nach dem Löschen der alten Integrat
 **Berichte** neben den Schritten (oder **Übernahme-Berichte** im **⋮**-Menü der Ansicht Geräte) listet
 sie; ein Bericht öffnet sich mit Kopieren und CSV, und **Löschen** entfernt ihn nach einer
 Rückfrage: die Zuordnung seiner Geräte ist dann weg, und ihre alten IDs lassen sich nicht mehr
-zurückgeben. Der Tab bleibt, solange es einen Bericht gibt; die Schritte kommen zurück, wenn
-ein Gerät der alten Konfiguration noch nicht eingerichtet ist.
+zurückgeben. Ein Bericht allein hält den Tab nicht: er ist zu sehen, solange es noch etwas zu
+übernehmen gibt (`eltako:` in der `configuration.yaml`, Entitäten der alten Integration oder noch
+nicht zurückgegebene alte IDs) oder solange du die Berichte offen hast.
 
 - `left`/`right` eines Taster-Senders wird zu den Tasten, die er drückt, `invert_signal` von
   Schaltern und Fenstergriffen zu **Umkehren**, Fahrzeiten von Rollläden werden übernommen.

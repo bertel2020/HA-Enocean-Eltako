@@ -952,8 +952,9 @@ area, labels, sender IDs, the settings of its entities) and its old → new enti
 set up by hand that the old integration had get one report of their own. The reports stay
 readable after the old integration is deleted. **Reports** next to the steps (or **Takeover reports** in the **⋮** menu of the Devices view) lists them; a report opens with copy and CSV, and **Delete**
 removes it after a confirmation: the mapping of its devices is gone then, and their old IDs
-can no longer be given back. The tab stays as long as there is a report; the steps come back
-when a device of the old configuration is not set up yet.
+can no longer be given back. A report alone does not keep the tab: it shows while there is still
+something to take over (`eltako:` in `configuration.yaml`, entities of the old integration or old
+IDs not given back yet) or while you have the reports open.
 
 - A rocker sender's `left`/`right` becomes the rocker buttons it presses, `invert_signal` of
   switches and window handles becomes **Invert**, cover times are carried over. Covers get whole
