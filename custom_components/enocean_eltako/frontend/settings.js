@@ -95,6 +95,7 @@ export const SETTINGS_STYLE = `
   .setrow + .setrow { border-top: 1px solid var(--line-2); }
   .setrow > .setname { flex: 1 1 220px; min-width: 0; }
   .setname b { display: block; font-weight: 500; }
+  .setlbl { font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
   .setrow small, .setlink small { display: block; font-size: calc(13px * var(--fs)); color: var(--muted); }
   .setrow input[type="number"] { width: 90px; min-height: 36px; box-sizing: border-box; text-align: right; padding: 6px 8px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; }
   .setrow input[aria-invalid="true"] { border-color: var(--bad); }
@@ -136,7 +137,7 @@ export const SETTINGS_STYLE = `
   .abouthead { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
   .abouthead .logo { flex: none; width: 52px; height: 52px; border-radius: 14px; }
   .abouthead > div { flex: 1 1 0; min-width: 0; }
-  .abouthead a { color: inherit; }
+  .abouthead a, .abouthead a:visited { color: var(--accent-hover); }
   .abouthead .setsrc { display: inline-block; margin-top: 6px; }
   .abouthead h2 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 500; }
   .abouthead p { margin: 4px 0 0; color: var(--muted); }
@@ -175,7 +176,7 @@ export const SETTINGS_STYLE = `
   @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
 `;
 
-const row = (label, control) => `<div class="setrow"><span>${esc(label)}</span>${control}</div>`;
+const row = (label, control) => `<div class="setrow"><span class="setlbl">${esc(label)}</span>${control}</div>`;
 const field = (id, name, hint, control) => `<div class="setrow"><span class="setname"><b id="${id}">${esc(name)}</b><small id="${id}Hint">${esc(hint)}</small></span>${control}</div>`;
 const described = (id) => `aria-labelledby="${id}" aria-describedby="${id}Hint"`;
 // a card; with an icon its head is the one with the tile and the line below

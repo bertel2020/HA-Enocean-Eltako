@@ -98,6 +98,11 @@
 
 ### Changed
 
+- **Appearance settings as in Device Proxy**
+  - Grey row labels, and the texts written out: "Colour scheme", "Light or dark", "As Home Assistant", "Text size"
+- **Colours as in the FRITZ!Box Cockpit**
+  - Cards cast a slightly stronger shadow in light mode
+  - The source code link on "Help and info" is in the accent colour
 - **Panel header and settings**
   - The header and the pages below it have the same side spacing as in the FRITZ!Box Cockpit
   - The settings no longer carry the "Settings" heading above them

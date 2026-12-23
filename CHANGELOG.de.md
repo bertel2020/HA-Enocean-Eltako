@@ -104,6 +104,11 @@
 
 ### Geändert
 
+- **Darstellungs-Einstellungen wie im Device Proxy**
+  - Graue Zeilenbeschriftungen und ausgeschriebene Texte: „Farbschema“, „Hell oder dunkel“, „Wie Home Assistant“, „Schriftgröße“
+- **Farben wie im FRITZ!Box Cockpit**
+  - Karten werfen im hellen Modus einen etwas kräftigeren Schatten
+  - Der Quellcode-Link unter „Hilfe und Info“ ist in der Akzentfarbe
 - **Kopfleiste und Einstellungen**
   - Kopfleiste und Seiten darunter haben seitlich die gleichen Abstände wie im FRITZ!Box Cockpit
   - Die Überschrift „Einstellungen“ über den Einstellungen ist entfallen
