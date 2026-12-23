@@ -1264,7 +1264,7 @@ export const installation = {
     const gws = gateways(state.doc);
     const gateway = gws.length > 1 ? `<label><span>${esc(F.gateway)}</span><select data-in-doc-field="gateway">${gws.map((g) => `<option value="${esc(g.entry_id)}" ${draft.gateway === g.entry_id ? "selected" : ""}>${esc(g.title)}</option>`).join("")}</select></label>` : "";
     const fused = ["bus", "aktor"].includes(kind);
-    const body = `<div class="docform"><div class="dfgrid">
+    const body = `<p class="isub" style="margin:0">${esc(I.funk.documentedHint)}.</p><div class="docform"><div class="dfgrid">
       ${field("name", t.doc.manualName)}
       ${field("address", t.doc.manualAddress, `class="mono" maxlength="11" placeholder="${esc(F.idPlaceholder)}"`)}
       <label><span>${esc(I.art)}</span><select data-in-doc-field="kind">${kinds.map((k) => `<option value="${k}" ${kind === k ? "selected" : ""}>${esc(I.kinds[k])}</option>`).join("")}</select></label>
@@ -1276,7 +1276,7 @@ export const installation = {
       ${field("installed", label(t, "installed"), 'type="date"')}
       ${field("power", label(t, "power"))}
     </div>${state.docError ? `<div class="cerr" role="alert">${esc(state.docError)}</div>` : ""}</div>`;
-    return this._instDialog("doc", F.formTitle, `${I.funk.documentedHint}.`, body, ["doc-cancel", F.cancel], ["doc-add", F.add]);
+    return this._instDialog("doc", F.formTitle, "", body, ["doc-cancel", F.cancel], ["doc-add", F.add]);
   },
 
   _instNameDone(e) {

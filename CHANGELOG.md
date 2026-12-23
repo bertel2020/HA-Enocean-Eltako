@@ -166,6 +166,15 @@
   - One field **Connection to the right** replaces the check boxes; channels can be changed in their
     own dialog
   - The device form in Home Assistant is shorter: rarer settings are under **More settings**
+  - The channel dialog shows what can be changed on the left and how the channel is installed on
+    the right; the suggested feedback ID sits inside the field, and a channel without a device of
+    Home Assistant no longer names a way through Home Assistant
+  - "Take" fills the feedback ID into the field and no longer drops what else was typed; the device
+    dialog suggests the IDs of all its channels, with "Take all"
+  - On phones the buttons of a dialog share one line, side actions stand above as links, and the
+    device's name takes the full width
+  - Name and base ID of a bus share the width; "1 channel" instead of "1 channels"; "Document a
+    device" explains itself below its title
 - **Look of the cabinets:** devices are drawn as device fronts in Eltako blue, states have a shape of
   their own, and the printout looks the same
 - **Wording:** terms are the same everywhere, the teach-in buttons are all named "Teach in …" (entity

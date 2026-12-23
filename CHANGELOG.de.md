@@ -179,6 +179,15 @@
     ändern
   - Das Geräteformular in Home Assistant ist kürzer: seltenere Einstellungen stehen unter **Weitere
     Einstellungen**
+  - Der Kanal-Dialog zeigt links, was sich ändern lässt, und rechts, wie der Kanal eingebaut ist;
+    die vorgeschlagene Rückmelde-ID steht im Feld, und ein Kanal ohne Gerät in Home Assistant
+    nennt keinen Weg mehr über Home Assistant
+  - „Übernehmen“ trägt die Rückmelde-ID ins Feld ein und verwirft nichts Getipptes mehr; der
+    Geräte-Dialog schlägt die IDs aller Kanäle vor, mit „Alle übernehmen“
+  - Am Handy teilen sich die Knöpfe eines Dialogs eine Zeile, Nebenaktionen stehen als Link darüber,
+    und der Gerätename nimmt die ganze Breite
+  - Name und Basis-ID eines Busses teilen sich die Breite; „1 Kanal“ statt „1 Kanäle“; „Gerät
+    dokumentieren“ erklärt sich unter der Überschrift
 - **Aussehen der Schränke:** Geräte sind als Gerätefronten in Eltako-Blau gezeichnet, Zustände haben
   eine eigene Form, und der Ausdruck sieht genauso aus
 - **Begriffe:** überall einheitlich, die Einlern-Tasten heißen „… einlernen“ (Entity-IDs bleiben),

@@ -436,6 +436,7 @@ export const BUS_STYLE = `
   .installation .bv-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
   .installation .bv-form label { display: grid; gap: 3px; font-size: calc(12px * var(--fs)); color: var(--muted); min-width: 0; }
   .installation .bv-form label.wide { grid-column: 1 / -1; }
+  .installation .bv-form.half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .installation .bv-form label.check { display: flex; align-items: center; gap: 6px; color: var(--text); grid-column: 1 / -1; }
   /* a new entry: the dialog's title already names it, no second heading and no box in the box */
   .installation .bv-box.edit.solo { border: 0; padding: 0; background: none; }
@@ -515,8 +516,25 @@ ${SENDERS_STYLE}${BW_STYLE}  .installation details.bv-listen > summary { cursor:
   .installation .bv-chhead, .installation .bv-chedit { display: grid; grid-template-columns: 30px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; align-items: center; }
   .installation .bv-chhead { font-size: calc(12px * var(--fs)); color: var(--muted); }
   .installation .bv-chedit .cap { display: none; font-size: calc(12px * var(--fs)); color: var(--muted); }
-  .installation [data-bv-chform] .isub button { margin-left: 4px; }
+  /* the channel dialog: what can be changed on the left, how it is installed on the right */
+  .installation .bv-chcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .installation [data-bv-chform] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .installation .bv-fbfield { display: grid; gap: 3px; min-width: 0; }
+  .installation .bv-field { display: flex; align-items: center; gap: 4px; min-width: 0; border: 1px solid var(--input-line); border-radius: 8px; background: var(--surface); }
+  .installation .bv-field:focus-within { outline: 2px solid var(--focus); border-color: var(--accent); }
+  .installation [data-bv-chform] .bv-field input, .installation [data-bv-chform] .bv-field input:focus { border: 0; outline: 0; background: transparent; min-height: 36px; flex: 1; }
+  .installation .bv-field .chip { flex: none; margin-right: 5px; }
+  .installation .bv-inst { background: var(--soft); min-width: 0; }
+  @media (max-width: 600px) { .installation .bv-chcols { grid-template-columns: minmax(0, 1fr); } }
   .installation .bv-dfoot .danger { color: var(--bad); }
+  /* on phones the side action stands above as a link, the others share the line; "Close" repeats the X */
+  @media (max-width: 600px) {
+    .installation .bv-dfoot > .aside, .installation .bv-dfoot > .danger { order: -1; flex: 0 0 100%; justify-content: flex-start; text-align: left; border: 0; background: none; padding-left: 0; }
+    .installation .bv-dfoot > .aside { color: var(--accent); }
+    .installation .bv-dfoot > .grow, .installation .bv-dfoot > .dup { display: none; }
+    .installation .bv-dfoot > .chip:not(.aside) { flex: 1 1 0; justify-content: center; }
+    .installation [data-bv-form] .bv-form > label:has(> [data-bvf="name"]) { grid-column: 1 / -1; }
+  }
   @media (max-width: 560px) {
     .installation .bv-chhead { display: none; }
     .installation .bv-chedit { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); }
@@ -1611,7 +1629,7 @@ export const busView = {
       : `${checks}${chs ? `<div class="bv-box"><div class="bv-bar"><h3>${esc(B.channels)}</h3><span class="isub">${esc(B.channelsHint(m.channels.length))}</span></div><div class="bv-chlist">${chs}</div></div>` : ""}<h3 class="bv-subh">${esc(B.installSupply)}</h3>${kv}${this._bvTaughtBox(v, m)}`;
     const foot = editing
       ? `${remove}<span class="grow"></span><button class="chip" data-bv-act="${isNew ? "close" : "module-cancel"}">${esc(B.cancelEdit)}</button><button class="chip primary" data-bv-act="module-save"${this._bvCanSave(v, m) ? "" : " disabled"}>${esc(isNew ? B.create : B.save)}</button>`
-      : `${remove}<span class="grow"></span>${found ? `<button class="chip" data-bv-go="place|${esc(m.id)}">${esc(B.showInCabinet)}</button>` : ""}<button class="chip" data-bv-act="close">${esc(B.close)}</button><button class="chip primary" data-bv-act="module-edit">${esc(B.editAction)}</button>`;
+      : `${remove}<span class="grow"></span>${found ? `<button class="chip" data-bv-go="place|${esc(m.id)}">${esc(B.showInCabinet)}</button>` : ""}<button class="chip dup" data-bv-act="close">${esc(B.close)}</button><button class="chip primary" data-bv-act="module-edit">${esc(B.editAction)}</button>`;
     return this._bvDHead(crumbs, title, isNew ? "" : tags) + `<div class="bv-dbody">${body}</div><div class="bv-dfoot">${foot}</div>`;
   },
 
@@ -1750,13 +1768,15 @@ export const busView = {
   _bvFormChannels(v, m, kind, count) {
     const B = this._t.inst.busv;
     const inputs = ["input", "meter"].includes(kind);
+    const suggested = (n) => this._bvSuggestFeedback(v, m, { n }) ?? "";
     const rows = Array.from({ length: count }, (_, i) => {
       const n = i + 1;
       const c = m.channels.find((x) => x.n === n) ?? { n, device_key: null, manual_id: null, entry_id: null, name: "", function: "", feedback_id: "", unused: false };
       const word = inputs ? B.inputN(n) : B.channelN(n);
-      return `<div class="bv-chedit" data-bvch="${n}"><span class="no">${esc(inputs ? B.inputShort(n) : B.channelShort(n))}</span><select data-bvc-f="link" aria-label="${esc(word)}">${this._bvChannelOptions(v, m, c, kind)}</select><label><span class="cap">${esc(B.chName)}</span><input data-bvc-f="name" value="${esc(c.name)}" aria-label="${esc(`${word}: ${B.chName}`)}" autocomplete="off"></label><label><span class="cap">${esc(B.feedback)}</span><input data-bvc-f="feedback_id" class="mono" value="${esc(c.feedback_id)}" aria-label="${esc(`${word}: ${B.feedback}`)}" maxlength="16" autocomplete="off"></label></div>`;
+      return `<div class="bv-chedit" data-bvch="${n}"><span class="no">${esc(inputs ? B.inputShort(n) : B.channelShort(n))}</span><select data-bvc-f="link" aria-label="${esc(word)}">${this._bvChannelOptions(v, m, c, kind)}</select><label><span class="cap">${esc(B.chName)}</span><input data-bvc-f="name" value="${esc(c.name)}" aria-label="${esc(`${word}: ${B.chName}`)}" autocomplete="off"></label><label><span class="cap">${esc(B.feedback)}</span><input data-bvc-f="feedback_id" class="mono" value="${esc(c.feedback_id)}" placeholder="${esc(c.unused ? "" : suggested(n))}" aria-label="${esc(`${word}: ${B.feedback}`)}" maxlength="16" autocomplete="off"></label></div>`;
     }).join("");
-    return `<div class="bv-chhead" aria-hidden="true"><span></span><span>${esc(B.haDevice)}</span><span>${esc(B.chName)}</span><span>${esc(B.feedback)}</span></div><div class="bv-chlist">${rows}</div>${count > 1 ? `<p class="isub">${esc(B.addressRule)}</p>` : ""}`;
+    const takeAll = suggested(1) ? `<p class="isub">${esc(B.feedbackSource)} · <button type="button" class="bv-lnk" data-bv-act="feedback-all">${esc(B.takeAll)}</button></p>` : "";
+    return `<div class="bv-chhead" aria-hidden="true"><span></span><span>${esc(B.haDevice)}</span><span>${esc(B.chName)}</span><span>${esc(B.feedback)}</span></div><div class="bv-chlist">${rows}</div>${takeAll}${count > 1 ? `<p class="isub">${esc(B.addressRule)}</p>` : ""}`;
   },
 
   _bvChannelDrawer(v, id) {
@@ -1780,20 +1800,21 @@ export const busView = {
     const state = this._in.bus;
     const kind = this._bvRole(v, m);
     const tags = `${others.length ? `<span class="tag bad">${esc(B.twice)}</span>` : ""}${info.ha ? "" : `<span class="tag doc">${esc(info.missing ? B.haMissing : info.hand ? B.byHand : B.documented)}</span>`}`;
-    const path = B.path(gw?.title ?? "–", (v.bus?.access.find((x) => x.entry_id === gw?.entry_id)?.via ?? "radio") === "wired", a ?? "?", `${m.type} ${B.channelShort(c.n)}`);
-    const hint = this._bvFeedbackHint(v, m, c);
-    const form = `<div class="bv-form" data-bv-chform="${esc(id)}"><label class="wide"><span>${esc(B.haDevice)}</span><select data-bvc-f="link">${this._bvChannelOptions(v, m, c, kind)}</select></label><label><span>${esc(B.chNameHint)}</span><input data-bvc-f="name" value="${esc(c.name)}" autocomplete="off"></label><div><label><span>${esc(B.feedback)}</span><input data-bvc-f="feedback_id" class="mono" value="${esc(c.feedback_id)}" maxlength="16" autocomplete="off"></label>${hint}</div></div>${state.error ? `<div class="bv-err" role="alert">${esc(state.error)}</div>` : ""}`;
-    const foot = `<div class="bv-dfoot"><button class="chip" data-bv-act="channel-module">${esc(B.editModule)}</button><span class="grow"></span><button class="chip" data-bv-act="channel-cancel">${esc(B.cancelEdit)}</button><button class="chip primary" data-bv-act="channel-save">${esc(B.save)}</button></div>`;
-    return this._bvDHead(crumbs, esc(info.name), tags) + `<div class="bv-dbody">${form}<dl class="bv-kv">
+    // without a device of Home Assistant there is no gateway to start the way at
+    const end = `${m.type} ${B.channelShort(c.n)}`;
+    const path = gw ? B.path(gw.title, v.bus?.access.find((x) => x.entry_id === gw.entry_id)?.via === "wired", a ?? "?", end) : B.busPath(a ?? "?", end);
+    const form = `<div class="bv-form" data-bv-chform="${esc(id)}"><label><span>${esc(B.haDevice)}</span><select data-bvc-f="link">${this._bvChannelOptions(v, m, c, kind)}</select></label><label><span>${esc(B.chName)}</span><input data-bvc-f="name" value="${esc(c.name)}" placeholder="${esc(B.chNamePh)}" autocomplete="off"></label>${this._bvFeedbackField(v, m, c)}</div>`;
+    const foot = `<div class="bv-dfoot"><button class="chip aside" data-bv-act="channel-module">${esc(B.editModule)}</button><span class="grow"></span><button class="chip" data-bv-act="channel-cancel">${esc(B.cancelEdit)}</button><button class="chip primary" data-bv-act="channel-save">${esc(B.save)}</button></div>`;
+    return this._bvDHead(crumbs, esc(info.name), tags) + `<div class="bv-dbody"><div class="bv-chcols">${form}<div class="bv-box bv-inst"><h3>${esc(B.sectionPlace)}</h3><dl class="bv-kv">
       <dt>${esc(B.module)}</dt><dd>${this._bvL("module", m.id, esc(this._bvTitle(v, m)))} · ${esc(B.channelOf(c.n, this._bvCount(v, m)))}</dd>
       <dt>${esc(B.place)}</dt><dd>${m.row ? this._bvL("place", m.id, esc(this._bvPlace(v, m))) : `<span class="tag warn">${esc(B.noPlace)}</span>`}</dd>
       <dt>${esc(B.address)}</dt><dd class="mono">${a ?? esc(B.none)}${others.length ? ` · ${esc(B.alsoAt)} ${others.map(({ x, y }) => this._bvL("channel", `${x.id}:${y.n}`, esc(this._bvChannel(v, x, y).name))).join(", ")}` : ""}</dd>
-      <dt>${esc(B.inHa)}</dt><dd>${info.ha ? `${this._bvHaLink(v, info.ha)} <span class="isub">${esc(info.ha.d.area ?? "")}</span>` : `<span class="tag doc">${esc(B.notInHa)}</span>`}</dd>
+      ${info.ha ? `<dt>${esc(B.inHa)}</dt><dd>${this._bvHaLink(v, info.ha)} <span class="isub">${esc(info.ha.d.area ?? "")}</span></dd>` : ""}
       ${info.ha ? `<dt>${esc(B.radioId)}</dt><dd class="mono">${esc(info.ha.d.id)} <span class="isub">${esc(B.belongsTo(info.ha.gw.title))}</span></dd>` : ""}
       ${c.function ? `<dt>${esc(B.functionField)}</dt><dd>${esc(c.function)}</dd>` : ""}
       <dt>${esc(B.supply)}</dt><dd>${s ? this._bvL("supply", s.module ?? "", esc(this._bvSupplyName(v, s))) : "–"}</dd>
       <dt>${esc(B.way)}</dt><dd class="isub">${esc(path)}</dd>
-    </dl><div class="bv-box"><div class="bv-bar"><h3>${esc(B.senders)}</h3><span class="isub">${esc(B.sendersHint)}</span></div><div class="bv-chlist">${senders || `<p class="isub" style="margin:0">${esc(info.ha ? B.noSenders : B.sendersOnlyHa)}</p>`}</div></div></div>${foot}`;
+    </dl></div></div>${state.error ? `<div class="bv-err" role="alert">${esc(state.error)}</div>` : ""}<div class="bv-box"><div class="bv-bar"><h3>${esc(B.senders)}</h3><span class="isub">${esc(B.sendersHint)}</span></div><div class="bv-chlist">${senders || `<p class="isub" style="margin:0">${esc(info.ha ? B.noSenders : B.sendersOnlyHa)}</p>`}</div></div></div>${foot}`;
   },
 
   _bvSenderDrawer(v, id) {
@@ -1828,12 +1849,15 @@ export const busView = {
     return n.toString(16).toUpperCase().padStart(8, "0").replace(/(..)(?=.)/g, "$1-");
   },
 
-  _bvFeedbackHint(v, m, c) {
+  _bvFeedbackField(v, m, c) {
+    // the suggestion sits inside the empty field, "Take" beside it; with another ID entered the
+    // line below names it
     const B = this._t.inst.busv;
     const hint = this._bvSuggestFeedback(v, m, c);
-    if (!hint) return "";
-    const same = c.feedback_id && c.feedback_id.replace(/[-: ]/g, "").toUpperCase() === hint.replace(/-/g, "");
-    return same ? ` <span class="tag ok">${esc(B.feedbackMatches)}</span>` : `<div class="isub">${esc(B.feedbackSuggest(hint))} <button class="chip small" data-bv-feedback="${esc(m.id)}:${c.n}|${esc(hint)}">${esc(B.take)}</button></div>`;
+    const same = hint && c.feedback_id && c.feedback_id.replace(/[-: ]/g, "").toUpperCase() === hint.replace(/-/g, "");
+    const take = hint && !same ? `<button type="button" class="chip small" data-bv-feedback="${esc(m.id)}:${c.n}|${esc(hint)}">${esc(B.take)}</button>` : "";
+    const note = !hint ? "" : same ? `<span class="tag ok">${esc(B.feedbackMatches)}</span>` : esc(c.feedback_id ? B.feedbackSuggest(hint) : B.feedbackSource);
+    return `<div class="bv-fbfield"><label for="bvc-feedback">${esc(B.feedback)}</label><div class="bv-field"><input id="bvc-feedback" data-bvc-f="feedback_id" class="mono" value="${esc(c.feedback_id)}" placeholder="${esc(take ? hint : "")}" maxlength="16" autocomplete="off">${take}</div>${note ? `<div class="isub">${note}</div>` : ""}</div>`;
   },
 
   // ---- reading the bus through the FAM14: locks the bus, writes nothing to it --------
@@ -2188,7 +2212,7 @@ export const busView = {
       return `<label class="check"><input type="checkbox" data-bvb-access="${esc(gw.entry_id)}"${on ? " checked" : ""}>${esc(gw.title)}${gw.model_name && gw.model_name !== gw.title ? ` <span class="isub">${esc(gw.model_name)}</span>` : ""}</label>`;
     }).join("");
     const crumbs = this._bvCrumbs([[isNew ? B.newBus : this._bvBusName(v, bus)]]);
-    return this._bvDHead(crumbs, esc(isNew ? B.newBus : this._bvBusName(v, bus)), "") + `<div class="bv-dbody"><div class="bv-fwrap" data-bv-busform="${esc(bus.id)}"><div class="bv-form">
+    return this._bvDHead(crumbs, esc(isNew ? B.newBus : this._bvBusName(v, bus)), "") + `<div class="bv-dbody"><div class="bv-fwrap" data-bv-busform="${esc(bus.id)}"><div class="bv-form half">
       <label><span>${esc(B.name)}</span><input data-bvb="name" value="${esc(bus.name)}" placeholder="${esc(B.busNamePh)}" autocomplete="off"></label>
       <label><span>${esc(B.baseId)}</span><input data-bvb="base_id" class="mono" value="${esc(bus.base_id)}" placeholder="FF-9A-1C-80" maxlength="11" autocomplete="off"></label>
       <label class="wide"><span>${esc(B.note)}</span><input data-bvb="note" value="${esc(bus.note)}" autocomplete="off"></label>
@@ -2729,6 +2753,7 @@ export const busView = {
       });
     } else if (act === "module-save") this._bvSaveModule();
     else if (act === "channel-save") this._bvSaveChannel();
+    else if (act === "feedback-all") this._bvTakeAllFeedback();
     else if (act === "channel-cancel") {
       state.dirty = false;
       this._bvLeaveChannel();
@@ -2818,7 +2843,7 @@ export const busView = {
     const input = e.target.closest?.("[data-bv-form] [data-bvf], [data-bv-form] [data-bvc-f]");
     if (!input || e.type !== "change") return false;
     const name = input.dataset.bvf;
-    if (input.value === "more" || ["role", "type_pick", "type", "row", "te", "slot", "spacer_before"].includes(name)) this._bvFormChanged(name, input.value);
+    if (input.value === "more" || ["role", "type_pick", "type", "row", "te", "slot", "spacer_before", "first_address", "bus"].includes(name)) this._bvFormChanged(name, input.value);
     return true;
   },
 
@@ -3373,15 +3398,33 @@ export const busView = {
     }, 1600);
   },
 
-  async _bvTakeFeedback(ref) {
-    // the suggested feedback ID (FAM14 base ID + address) written into the channel
-    const [where, hint] = ref.split("|");
-    const [mid, n] = where.split(":");
-    const m = this._bv().byId.get(mid);
-    if (!m) return;
-    const channels = m.channels.map((c) => (String(c.n) === n ? { ...c, feedback_id: hint } : c));
-    const result = await this._bvCall({ type: "enocean_eltako/installation/set", kind: "module", item: { ...m, channels } });
-    if (result) await this._bvReload();
+  _bvTakeFeedback(ref) {
+    // the suggested feedback ID (FAM14 base ID + address) put into the field; Save writes it, so
+    // nothing else typed into the form is lost
+    const [, hint] = ref.split("|");
+    const field = this.shadowRoot.querySelector("#installation [data-bv-chform] .bv-fbfield");
+    if (!field) return;
+    field.querySelector("input").value = hint;
+    field.querySelector("[data-bv-feedback]").remove();
+    const note = field.querySelector(".isub");
+    note.innerHTML = `<span class="tag ok">${esc(this._t.inst.busv.feedbackMatches)}</span>`;
+    this._in.bus.dirty = true;
+    field.querySelector("input").focus();
+  },
+
+  _bvTakeAllFeedback() {
+    // every empty feedback ID of the device's channels, from the addresses as the form has them
+    const module = this._bvReadModule();
+    if (!module) return;
+    const v = this._bv();
+    for (const row of this.shadowRoot.querySelectorAll("#installation [data-bv-form] [data-bvch]")) {
+      const input = row.querySelector('[data-bvc-f="feedback_id"]');
+      if (input.value.trim() || row.querySelector('[data-bvc-f="link"]').value === "unused") continue;
+      const hint = this._bvSuggestFeedback(v, module, { n: Number(row.dataset.bvch) });
+      if (!hint) continue;
+      input.value = hint;
+      this._in.bus.dirty = true;
+    }
   },
 
   async _bvAssign(ref) {
