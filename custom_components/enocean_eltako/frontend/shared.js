@@ -539,7 +539,7 @@ export function documentationHtml(doc, t, profile, lang, shown = ["handover", "c
   return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>
 body{font:13px/1.45 system-ui,sans-serif;color:#1c1c1a;margin:24px}
 h1{font-size:20px;font-weight:500;margin:0}h2{font-size:17px;font-weight:500;margin:0 0 4px}h3{font-size:14px;font-weight:500;margin:14px 0 4px}h4{font-size:13px;font-weight:500;margin:12px 0 4px}
-.sub{color:#5f5e5a;font-size:12px}table.rnum th:last-child,table.rnum td:last-child{text-align:right;white-space:nowrap}.mono{font-family:ui-monospace,monospace;font-size:12px;white-space:nowrap}.gwnote{margin:0 0 4px;font-style:italic}
+.sub{color:#5f5e5a;font-size:12px}table.rnum th:last-child,table.rnum td:last-child{text-align:right;white-space:nowrap}.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;white-space:nowrap}.gwnote{margin:0 0 4px;font-style:italic}
 table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;color:#5f5e5a;font-size:12px;border-bottom:1px solid #888;padding:5px 8px 5px 0}
 td{border-bottom:1px solid #ddd;padding:5px 8px 5px 0;vertical-align:top}tr{break-inside:avoid}thead{display:table-header-group}h2,h3,h4{break-after:avoid}
 section.sec{margin-top:24px}.note{margin-top:24px;padding:10px 14px;background:#f1efe8;border-radius:6px}

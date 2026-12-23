@@ -158,7 +158,7 @@ export const INSTALLATION_STYLE = `
   .installation .tablewrap::-webkit-scrollbar { height: 8px; }
   .installation .tablewrap::-webkit-scrollbar-thumb { background: var(--input-line); border-radius: 4px; }
   .installation table.itable { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--fs)); }
-  .installation .itable th { text-align: left; font-weight: 500; font-size: calc(12px * var(--fs)); color: var(--muted); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .installation .itable th { text-align: left; font-weight: 500; font-size: calc(13px * var(--fs)); color: var(--muted); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
   .installation .itable td { padding: 8px 8px 8px 0; height: 48px; box-sizing: border-box; border-bottom: 1px solid var(--line); vertical-align: middle; }
   .installation .itable th:first-child, .installation .itable td:first-child { width: 36px; padding-left: 18px; padding-right: 10px; }
   .installation .tabwarn { color: var(--warn); font-weight: 500; }
@@ -219,7 +219,7 @@ export const INSTALLATION_STYLE = `
   .installation .itable input.cell[data-in-field="bus_address"] { min-width: 70px; }
   .installation .itable input.cell[data-in-field="feedback_id"] { min-width: 100px; }
   .installation .itable input.cell[data-in-field="bus_power"] { min-width: 72px; max-width: 96px; text-align: right; }
-  .installation .itable input.cell[data-in-field="bus_address"], .installation .itable input.cell[data-in-field="feedback_id"] { font-family: ui-monospace, monospace; font-size: calc(12px * var(--fs)); }
+  .installation .itable input.cell[data-in-field="bus_address"], .installation .itable input.cell[data-in-field="feedback_id"] { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(12px * var(--fs)); }
   .installation .itable input.cell::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
   .installation .itable input.cell:hover { border-color: var(--line); }
   .installation .itable input.cell:focus { border-color: var(--accent); outline: none; background: var(--surface); }
@@ -227,7 +227,7 @@ export const INSTALLATION_STYLE = `
   .installation input.isearch { width: 100%; max-width: 320px; box-sizing: border-box; font: inherit; font-size: calc(13px * var(--fs)); padding: 6px 10px; border: 1px solid var(--input-line); border-radius: var(--control-radius); background: transparent; color: inherit; }
   .installation .bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
   .installation .bulk input, .installation .bulk select { font: inherit; font-size: calc(13px * var(--fs)); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; }
-  .installation textarea.paste { width: 100%; min-height: 90px; box-sizing: border-box; font: calc(12px * var(--fs)) ui-monospace, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  .installation textarea.paste { width: 100%; min-height: 90px; box-sizing: border-box; font: calc(12px * var(--fs)) "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
   .installation .log td.kind { white-space: nowrap; }
   .installation .none { color: var(--muted); padding: 8px 0; }
   .installation .itop { padding-bottom: 0; align-items: flex-end; }
@@ -295,7 +295,7 @@ export const INSTALLATION_STYLE = `
   .installation .imenu .items hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
   .installation .itable td.num, .installation .itable th.num { text-align: right; white-space: nowrap; }
   .installation .itable tr.free td { color: var(--muted); background: var(--soft); font-size: calc(12px * var(--fs)); padding: 3px 8px 3px 0; }
-  .installation .itable td.mono, .installation .mono { font-family: ui-monospace, monospace; font-size: calc(12px * var(--fs)); white-space: nowrap; }
+  .installation .itable td.mono, .installation .mono { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(12px * var(--fs)); white-space: nowrap; }
   .installation .itable tr.outside td { font-weight: 500; color: var(--muted); border-top: 1px solid var(--line); }
   .installation .progress { display: flex; align-items: center; gap: 10px; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .installation .progress .barbg { flex: 1; max-width: 260px; height: 6px; border-radius: 3px; background: var(--soft); border: 1px solid var(--line); overflow: hidden; }
@@ -560,7 +560,7 @@ export const INSTALLATION_STYLE = `
   .installation .tile small { font-weight: 400; text-transform: none; letter-spacing: 0; }
   .installation .tile.ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 9%, var(--soft)); }
   .installation .tile.bad { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
-  .installation .itable th { border-bottom: 1px solid var(--line); background: var(--soft); font-size: calc(12px * var(--fs)); text-transform: uppercase; letter-spacing: .04em; padding-top: 10px; padding-bottom: 10px; }
+  .installation .itable th { border-bottom: 1px solid var(--line); background: var(--soft); font-size: calc(13px * var(--fs)); padding-top: 10px; padding-bottom: 10px; }
   .installation .itable tbody tr:not(.grp):not(.psu):not(.free):hover td { background: color-mix(in srgb, var(--soft) 60%, transparent); }
   .installation .itable tr.grp td { background: var(--soft); border-top: 1px solid var(--line); }
   .installation .itable tr.psu td { background: color-mix(in srgb, var(--k-psu) 14%, transparent); }
@@ -626,7 +626,7 @@ export const INSTALLATION_STYLE = `
   .installation .ul-section h3 { margin-bottom: 4px; }
   .installation .ul-section p { margin: 0 0 8px; }
   /* the uniform header band and group row */
-  .installation .ul-card .itable thead th, .installation .ul-card .lcols, .installation .ul-card .sl-cols { background: var(--soft); font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
+  .installation .ul-card .itable thead th, .installation .ul-card .lcols, .installation .ul-card .sl-cols { background: var(--soft); font-size: calc(13px * var(--fs)); color: var(--muted); font-weight: 500; }
   .installation .ul-card .itable tr.grp td, .installation .ul-card .itable tr.logday td, .installation .ul-card .sl-group, .installation .ul-group { height: auto; padding: 6px 14px; background: var(--soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
   .installation .ul-card .sl-group { border-bottom: 0; }
   .installation .ul-card .itable tr.gwrow td { cursor: default; }

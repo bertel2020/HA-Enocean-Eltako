@@ -337,13 +337,13 @@ export const BUS_STYLE = `
   .installation .itable tr.bv-unused td { color: var(--muted); font-style: italic; }
   .installation .itable tr.dup td { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
   .installation .tag.bad { background: var(--bad-soft); color: var(--bad); }
-  .installation .tag.ent { background: var(--accent-soft); color: var(--accent); font-family: ui-monospace, monospace; }
+  .installation .tag.ent { background: var(--accent-soft); color: var(--accent); font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
   .installation button.tag.ent:hover { text-decoration: underline; }
   .installation .bv-cell.off { opacity: .25; }
   .installation .ul-pad { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .installation .bv-addr { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; }
   .installation .bv-cell { min-height: 44px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); font-size: calc(12px * var(--fs)); display: grid; align-content: center; justify-items: center; padding: 2px; color: var(--muted); font-family: inherit; }
-  .installation .bv-cell b { font-family: ui-monospace, monospace; font-size: calc(12px * var(--fs)); color: var(--text); font-weight: 600; }
+  .installation .bv-cell b { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: calc(12px * var(--fs)); color: var(--text); font-weight: 600; }
   .installation button.bv-cell { cursor: pointer; background: color-mix(in srgb, var(--k) 18%, var(--surface)); border-color: color-mix(in srgb, var(--k) 45%, var(--line)); }
   .installation button.bv-cell.doc { border-style: dashed; }
   .installation button.bv-cell.dup { background: var(--bad-soft); border: 2px solid var(--bad); }
@@ -447,7 +447,7 @@ export const BUS_STYLE = `
   .installation .bv-list th:nth-child(2), .installation .bv-list td:nth-child(2) { min-width: 170px; }
   .installation .bv-chrow { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; text-align: left; color: var(--text); width: 100%; font: inherit; }
   .installation .bv-chrow:hover { border-color: var(--accent); }
-  .installation .bv-chrow .no { font-family: ui-monospace, monospace; font-weight: 600; font-size: calc(12px * var(--fs)); text-align: center; padding: 2px 0; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
+  .installation .bv-chrow .no { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; font-size: calc(12px * var(--fs)); text-align: center; padding: 2px 0; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
   .installation .bv-chrow .nm { font-weight: 500; }
   .installation .bv-note { font-size: calc(12px * var(--fs)); color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin: 0; }
   .installation .bv-cab { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
@@ -1464,7 +1464,7 @@ export const busView = {
     const tokens = "--bg:#fff;--surface:#fff;--soft:#f5f7f9;--line:#d5dbe2;--line-2:#eef0f3;--input-line:#c3cbd5;--text:#1b1f24;--muted:#5b6270;--accent:#0a6aa8;--on-accent:#fff;--ok:#1e6b34;--warn:#8a4b00;--warn-soft:#fff1de;--warn-line:#f3d19e;--bad:#a1261b;--focus:#7db8e0;--k-bus:#2f6fb5;--k-sensor:#139a87;--k-taster:#7b5cc9;--k-aktor:#d77f1f;--k-psu:#6b7b8d;--fs:1";
     return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(B.printTitle(this._bvBusName(v, bus)))}</title><style>
       :root { ${tokens}; } body { font: 12px/1.4 Roboto, system-ui, sans-serif; color: var(--text); background: #fff; margin: 0; padding: 12mm; }
-      h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 16px 0 6px; } .sub { color: var(--muted); } .mono { font-family: ui-monospace, monospace; }
+      h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 16px 0 6px; } .sub { color: var(--muted); } .mono { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
       table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } tr.mod td { background: var(--soft); border-top: 1px solid var(--line); }
       .cab h2 { break-after: avoid; } .bvr-row { margin-bottom: 8px; break-inside: avoid; } .bvr-wrap { overflow: visible; } .bvr-rail { min-width: 0; }
       .labels { break-before: page; } .strip { margin: 0 0 6mm; break-inside: avoid; } .cells { display: flex; flex-wrap: wrap; }

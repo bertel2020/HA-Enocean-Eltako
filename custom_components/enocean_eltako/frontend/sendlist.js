@@ -15,13 +15,13 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([di
 
 export const SENDLIST_STYLE = `
   .installation .sl-cols, .installation .sl-row { display: grid; grid-template-columns: 112px minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 2fr) 104px 16px; gap: 12px; align-items: center; padding: 9px 14px; }
-  .installation .sl-cols { background: var(--soft); font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
+  .installation .sl-cols { background: var(--soft); font-size: calc(13px * var(--fs)); color: var(--muted); font-weight: 500; }
   .installation .sl-group { padding: 6px 14px; background: var(--soft); border-top: 1px solid var(--line); font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); }
   .installation .sl-row { border-top: 1px solid var(--line); cursor: pointer; }
   .installation .sl-row:hover { background: var(--soft); }
   .installation .sl-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .installation .sl-row.attn { box-shadow: inset 4px 0 0 var(--warn); }
-  .installation .sl-id { font: 600 calc(13.5px * var(--fs)) / 1.25 ui-monospace, Menlo, monospace; letter-spacing: .02em; overflow-wrap: anywhere; }
+  .installation .sl-id { font: 600 calc(13.5px * var(--fs)) / 1.25 "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; overflow-wrap: anywhere; }
   .installation .sl-id.ha { color: var(--accent); }
   .installation .sl-sub { display: block; color: var(--muted); font-size: calc(12px * var(--fs)); overflow-wrap: anywhere; }
   .installation .sl-unnamed { color: var(--warn); font-style: italic; }

@@ -101,6 +101,8 @@
   - Larger device names and second lines in the device list; larger hint texts in the settings
   - Status chips in clear colours instead of brownish mixed tones; lighter shadows in light mode
   - The header shows the name in one line, with the connection state and the version below it
+  - Secondary buttons with dark text, a step larger; table headings as written instead of in capitals
+  - IDs and raw data in the same font list as Device Proxy (Roboto Mono where the device has it); a theme's code font no longer applies
 - **Header of the cabinet view**
   - Five views in one bar: Layout, Addresses, Supplies, Checks and Read the bus; the "Bus" menu is gone
   - The first finding stands beside the bar, the bus name opens its data

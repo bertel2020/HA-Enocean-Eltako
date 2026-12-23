@@ -107,6 +107,8 @@
   - Größere Gerätenamen und Nebenzeilen in der Geräteliste; größere Hinweistexte in den Einstellungen
   - Status-Chips in klaren Farben statt bräunlicher Mischtöne; weichere Schatten im hellen Modus
   - Der Kopf zeigt den Namen in einer Zeile, darunter Verbindungsstatus und Version
+  - Sekundäre Knöpfe mit dunkler Schrift, etwas größer; Tabellenköpfe in normaler Schreibweise statt in Großbuchstaben
+  - IDs und Rohdaten mit derselben Schriftliste wie Device Proxy (Roboto Mono, wo das Gerät sie hat); die Code-Schrift eines Themes gilt nicht mehr
 - **Kopf der Schrankansicht**
   - Fünf Ansichten in einer Leiste: Einbau, Adressen, Netzteile, Prüfungen und Bus lesen; das Menü „Bus“ entfällt
   - Der erste Befund steht neben der Leiste, der Busname öffnet seine Daten

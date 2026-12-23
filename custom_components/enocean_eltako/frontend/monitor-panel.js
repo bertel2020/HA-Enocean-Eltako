@@ -140,7 +140,7 @@ const STYLE = `
   h2 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 500; }
   .firststeps { text-align: left; max-width: 420px; margin: 4px auto 8px; padding-left: 22px; display: grid; gap: 10px; }
   .firststeps b { display: block; font-weight: 500; color: var(--text); }
-  .mono { font-family: var(--code-font-family, ui-monospace, monospace); }
+  .mono { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
 
   /* gateway summary: status first, technical information under Details */
   .cards { display: flex; flex-direction: column; gap: 8px; }
@@ -251,7 +251,7 @@ const STYLE = `
   .search input::placeholder { color: var(--muted); }
   .search input::-webkit-search-cancel-button, .search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
   .search .key { flex: none; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border: 1px solid var(--input-line); border-radius: 5px;
-    font: calc(12px * var(--fs))/calc(18px * var(--fs)) var(--code-font-family, ui-monospace, monospace); color: var(--muted); text-align: center; }
+    font: calc(12px * var(--fs))/calc(18px * var(--fs)) "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); text-align: center; }
   .search:focus-within .key, .search:has(input:not(:placeholder-shown)) .key { display: none; }
   @media (hover: none) { .search .key { display: none; } }
   .search .icon-btn { width: 30px; height: 30px; }
@@ -260,18 +260,20 @@ const STYLE = `
   .segmented button { min-height: 38px; padding: 0 14px; font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--text); background: var(--surface); white-space: nowrap; }
   .segmented button + button { border-left: 1px solid var(--input-line); }
   .segmented button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
-  .chip { min-height: 40px; padding: 0 16px; border-radius: var(--control-radius); border: 1px solid var(--input-line); font-size: calc(13px * var(--fs)); font-weight: 500;
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--accent); background: var(--surface); white-space: nowrap; }
+  .chip { min-height: 40px; padding: 0 18px; border-radius: var(--control-radius); border: 1px solid var(--input-line); font-size: calc(14px * var(--fs)); font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--text); background: var(--surface); white-space: nowrap; }
   .chip:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-hover); }
   .chip svg { width: 16px; height: 16px; }
   .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-hover); background: var(--accent-soft); }
   .chip.add { color: var(--accent); }
+  /* filter pills keep the smaller size of a pill */
+  .statusrow .chip, .filters > .statusrow .chip, .chip.set, .chips .chip, .chip.bv-cabchip { font-size: calc(13px * var(--fs)); }
   .chip.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .chip.primary:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
   .chip:disabled { opacity: .5; cursor: default; }
   .chip.only-icon { padding: 0; width: 40px; }
   /* three ranks of buttons: filled for the main action, outlined for others, text only for minor ones */
-  .chip.text { border-color: transparent; background: none; padding: 0 10px; }
+  .chip.text { border-color: transparent; background: none; padding: 0 10px; color: var(--accent); }
   .chip.text.warn { color: var(--warn); }
   .chip[hidden] { display: none; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; padding: 8px 16px; font-size: calc(12px * var(--fs)); color: var(--muted); }
@@ -339,7 +341,7 @@ const STYLE = `
   .telegrams th { position: sticky; top: calc(var(--head-h, 0px) + var(--bar-height, 0px)); z-index: 1; padding: 0; text-align: left;
     background: var(--soft); border-bottom: 1px solid var(--line); }
   .telegrams th > button, .telegrams th > span { display: flex; align-items: center; gap: 2px; width: 100%; height: 38px;
-    padding: 0 8px; font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); text-align: left; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
+    padding: 0 8px; font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); text-align: left; white-space: nowrap; }
   .telegrams th:first-child > * { padding-left: 16px; }
   .telegrams th > button:hover, .telegrams th[aria-sort] > button { color: var(--text); }
   .telegrams th .sort { width: 16px; height: 16px; opacity: 0; transition: transform .15s, opacity .15s; }
@@ -358,7 +360,7 @@ const STYLE = `
   tr.row.dup { opacity: .6; }
   tr.detail-row > td { border-top: 0; padding: 0 12px 12px 16px; cursor: default; }
   tr.empty-row > td { padding: 0; }
-  .time { font-family: var(--code-font-family, ui-monospace, monospace); white-space: nowrap; }
+  .time { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
   .time small { color: var(--muted); }
   .dir { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); background: var(--soft); }
   .dir svg { width: 16px; height: 16px; }
@@ -429,7 +431,7 @@ const STYLE = `
   .sendform .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 12px; }
   .sendform label { display: grid; gap: 4px; font-size: calc(12px * var(--fs)); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; min-width: 0; }
   .sendform .text { height: 38px; border-radius: 10px; border: 1px solid var(--input-line); background: var(--surface); color: var(--text);
-    padding: 0 10px; font: calc(13px * var(--fs)) ui-monospace, monospace; text-transform: none; min-width: 0; }
+    padding: 0 10px; font: calc(13px * var(--fs)) "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: none; min-width: 0; }
   .sendform label.check { display: flex; align-items: center; gap: 8px; align-self: end; height: 38px; text-transform: none; letter-spacing: 0; font-size: calc(13px * var(--fs)); color: var(--text); }
   .sendform label.check[hidden] { display: none; }
   .sendform .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -479,7 +481,7 @@ const STYLE = `
      ID's last byte; details in the tooltip */
   .senders .map { display: grid; grid-template-columns: 56px repeat(32, minmax(0, 1fr)); gap: 3px; align-items: center; padding: 16px 16px 8px; }
   .senders .map button { all: unset; box-sizing: border-box; height: 18px; border-radius: 3px; border: 1px solid var(--line); cursor: default; }
-  .senders .map .row-id { font: calc(12px * var(--fs))/1 var(--code-font-family, ui-monospace, monospace); color: var(--muted); }
+  .senders .map .row-id { font: calc(12px * var(--fs))/1 "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
   .senders .map .row-id.half { display: none; }
   .senders .map .row-id .lh { display: none; }
   .senders .map button.sel { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -508,7 +510,7 @@ const STYLE = `
   .devices { display: grid; grid-template-columns: 28px minmax(220px, 1.8fr) minmax(130px, 1fr) minmax(0, 1.5fr) minmax(150px, auto) minmax(96px, auto); column-gap: 16px; }
   .devices > .empty { grid-column: 1 / -1; }
   .devices .dev-head, .devices .dev { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: 4px 16px; align-items: center; padding: 12px 16px; }
-  .devices .dev-head { padding-top: 8px; padding-bottom: 8px; font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .04em;
+  .devices .dev-head { padding-top: 8px; padding-bottom: 8px; font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted);
     background: var(--soft); border-top: 1px solid var(--line); }
   .devices .dev-head button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border-radius: 4px; }
   .devices .dev-head button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -587,7 +589,7 @@ const STYLE = `
   .dev-detail .dgrid dt { font-size: calc(12px * var(--fs)); font-weight: 500; color: var(--muted); }
   .dev-detail .dgrid dd { margin: 0; overflow-wrap: anywhere; align-self: start; }
   .dev-detail .raw { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 2px; }
-  .dev-detail .tag.mono, .dev-detail .raw .tag { font-family: ui-monospace, monospace; white-space: nowrap; }
+  .dev-detail .tag.mono, .dev-detail .raw .tag { font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
   /* one row component for values, senders, settings and entities: inner space and fixed columns */
   .dev-detail .rows { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(140px, 1fr) auto; column-gap: 16px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
   .dev-detail .rows > * { grid-column: 1 / -1; }
