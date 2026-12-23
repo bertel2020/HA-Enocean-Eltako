@@ -837,7 +837,7 @@ The gear in the panel's header opens the settings; Back of the browser leads out
 sidebar, **Integration** leads to the integration's page in Home Assistant (add a gateway, change its
 connection, rename entity IDs).
 
-- **General:** colour scheme, light or dark and font size apply at once and follow your Home
+- **Appearance** (group **Panel**): colour scheme, light or dark and font size apply at once and follow your Home
   Assistant user. **Reset view** clears what this browser keeps of the lists (columns, grouping,
   filters, hidden cabinets); the appearance stays.
 - **Gateways:** the settings of one gateway (with several, choose it above): discover devices,

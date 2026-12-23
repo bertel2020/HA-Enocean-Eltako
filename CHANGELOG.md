@@ -98,6 +98,8 @@
 
 ### Changed
 
+- **Settings sidebar**
+  - A group "Panel" holds "Appearance" (was "General") and "Help and info"
 - **Appearance settings as in Device Proxy**
   - Grey row labels, and the texts written out: "Colour scheme", "Light or dark", "As Home Assistant", "Text size"
 - **Colours as in the FRITZ!Box Cockpit**

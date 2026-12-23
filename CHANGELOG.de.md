@@ -104,6 +104,8 @@
 
 ### Geändert
 
+- **Seitenleiste der Einstellungen**
+  - Eine Gruppe „Panel“ enthält „Darstellung“ (bisher „Allgemein“) und „Hilfe und Info“
 - **Darstellungs-Einstellungen wie im Device Proxy**
   - Graue Zeilenbeschriftungen und ausgeschriebene Texte: „Farbschema“, „Hell oder dunkel“, „Wie Home Assistant“, „Schriftgröße“
 - **Farben wie im FRITZ!Box Cockpit**

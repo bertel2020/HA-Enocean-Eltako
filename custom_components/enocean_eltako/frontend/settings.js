@@ -10,7 +10,7 @@ const { MODES, SCHEMES, SIZES, tokens } = await import(`./theme.js${VERSION}`);
 export const SETTINGS_TABS = ["general", "gateways", "about"];
 // the headings of the sidebar and the pages below each
 // "ha" holds the link to the integration; "Help and info" stays the last entry
-const SIDEBAR = [["settings", ["general", "gateways"]], ["ha", []], ["help", ["about"]]];
+const SIDEBAR = [["settings", ["gateways"]], ["ha", []], ["panel", ["general", "about"]]];
 
 const SUPPORT = [
   ["https://buymeacoffee.com/bertel2020", "Buy Me a Coffee", "coffee"],

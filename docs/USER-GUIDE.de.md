@@ -884,7 +884,7 @@ Das Zahnrad im Kopf des Panels öffnet die Einstellungen; Zurück im Browser fü
 In der Seitenleiste führt **Integration** zur Seite der Integration in Home Assistant (Gateway
 hinzufügen, Verbindung ändern, Entitäts-IDs umbenennen).
 
-- **Allgemein:** Farbschema, hell oder dunkel und Schriftgröße wirken sofort und gelten für deinen
+- **Darstellung** (Gruppe **Panel**): Farbschema, hell oder dunkel und Schriftgröße wirken sofort und gelten für deinen
   Home-Assistant-Benutzer. **Ansicht zurücksetzen** löscht, was sich dieser Browser zu den Listen
   merkt (Spalten, Gruppierung, Filter, ausgeblendete Schränke); die Darstellung bleibt.
 - **Gateways:** die Einstellungen eines Gateways (bei mehreren oben wählen): Geräte entdecken,
