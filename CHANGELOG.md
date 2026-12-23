@@ -12,6 +12,8 @@
   - Permanently changes actuator memory: back up with PCT14 first, close PCT14 completely (also over
     a network proxy), check the result with PCT14 and read the actuator anew there before changing
     anything
+  - Direction buttons with the top or the bottom switching on (FSR14) or moving up (FSB14); several
+    actuators of a type are listed device by device
   - Only new entries in free rows, nothing is changed or deleted; virtual sensors cannot be taught in
     this way
   - In the tab **Buttons & senders**, on the bus page, in the search and in the **Teach in** dialog of

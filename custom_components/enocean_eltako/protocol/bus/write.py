@@ -45,7 +45,7 @@ _EMPTY = bytes(ROW_SIZE)
 class Function:
     """What an actuator does with a sender."""
 
-    id: str  # "rocker" | "central" | "window" | "controller" | "dim"
+    id: str  # "rocker" | "rocker_bottom" | "central" | "window" | "controller" | "dim"
     number: int  # as PCT14 numbers it
     keys: tuple[int, ...]  # 5 left rocker, 6 right rocker; 0 = no button
     all_channels: bool = False  # one row for all channels of the device
@@ -70,24 +70,26 @@ class Plan:
     channels: Mapping[int, str]
 
 
-_ROCKER = Function("rocker", 2, (5, 6))
+_ROCKER = Function("rocker", 2, (5, 6))  # direction button, the top switches on / up
+_ROCKER_BOTTOM = Function("rocker_bottom", 3, (5, 6))  # the same, the bottom switches on / up
 _CENTRAL = Function("central", 12, (5, 6), all_channels=True)
 _WINDOW = Function("window", 25, (0,))
 _CONTROLLER = Function("controller", 31, (0,))
 _DIM = Function("dim", 32, (0,))
 
-_FSB = (_ROCKER, _CENTRAL, _WINDOW, _CONTROLLER)
+_FSR = (_ROCKER, _ROCKER_BOTTOM)
+_FSB = (_ROCKER, _ROCKER_BOTTOM, _CENTRAL, _WINDOW, _CONTROLLER)
 
 # (type code, version byte) -> layout; the channels are also the addresses the device takes
 _LAYOUTS: dict[tuple[int, int], Layout] = {
     (0x06, 0x21): Layout(8, 9, 127, 2, _FSB),  # FSB14 V2.1
     (0x06, 0x32): Layout(8, 9, 127, 2, _FSB),  # FSB14 V3.2
     (0x06, 0x52): Layout(16, 17, 135, 2, _FSB),  # FSB14 V5.2
-    (0x01, 0x11): Layout(8, 12, 127, 4, (_ROCKER,)),  # FSR14-4x
-    (0x01, 0x61): Layout(8, 12, 127, 4, (_ROCKER,)),
-    (0x02, 0x11): Layout(8, 12, 127, 2, (_ROCKER,)),  # FSR14-2x
-    (0x02, 0x21): Layout(8, 12, 127, 2, (_ROCKER,)),
-    (0x02, 0x33): Layout(8, 12, 127, 2, (_ROCKER,)),
+    (0x01, 0x11): Layout(8, 12, 127, 4, _FSR),  # FSR14-4x
+    (0x01, 0x61): Layout(8, 12, 127, 4, _FSR),
+    (0x02, 0x11): Layout(8, 12, 127, 2, _FSR),  # FSR14-2x
+    (0x02, 0x21): Layout(8, 12, 127, 2, _FSR),
+    (0x02, 0x33): Layout(8, 12, 127, 2, _FSR),
     (0x04, 0x11): Layout(12, 12, 127, 1, (_ROCKER, _DIM)),  # FUD14
     (0x03, 0x11): Layout(8, 12, 127, 2, (_ROCKER,)),  # FMS14
 }

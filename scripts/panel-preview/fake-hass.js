@@ -56,9 +56,9 @@ const writable = (channels, ...ids) => {
 const famWrite = () => {
   const read = famRead();
   const [fsr, fud] = read.b1.devices;
-  fsr.write = writable(4, "rocker");
+  fsr.write = writable(4, "rocker", "rocker_bottom");
   fud.write = writable(1, "rocker", "dim");
-  read.b1.devices.splice(1, 0, { address: 20, channels: 2, model: "FSB14", code: "04063200", version: "3.2", module: null, senders_readable: true, senders_complete: true, matches: [], senders: [], write: writable(2, "rocker", "central", "window", "controller") });
+  read.b1.devices.splice(1, 0, { address: 20, channels: 2, model: "FSB14", code: "04063200", version: "3.2", module: null, senders_readable: true, senders_complete: true, matches: [], senders: [], write: writable(2, "rocker", "rocker_bottom", "central", "window", "controller") });
   return read;
 };
 

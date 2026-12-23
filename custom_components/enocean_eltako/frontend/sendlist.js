@@ -243,7 +243,7 @@ export const sendlistView = {
         ? `<dt><label for="sl-name">${esc(S.name)}</label></dt><dd>${field("name", draft.name, `id="sl-name" placeholder="${esc(S.namePh)}"`)}</dd><dt><label for="sl-room">${esc(S.room)}</label></dt><dd>${field("room", draft.room, 'id="sl-room" list="sl-rooms"')}<datalist id="sl-rooms">${rooms.map((x) => `<option value="${esc(x)}">`).join("")}</datalist></dd>`
         : `<dt>${esc(S.name)}</dt><dd>${r.name ? esc(r.name) : `<span class="sl-unnamed">${esc(S.noName)}</span>`}${r.device ? `<span class="sl-sub">${esc(S.inHa)}</span>` : ""}</dd>${r.room ? `<dt>${esc(S.room)}</dt><dd>${esc(r.room)}</dd>` : ""}`;
     const note = noted
-      ? `<dt><label for="sl-note">${esc(S.note)}</label></dt><dd><textarea data-sl-field="note" id="sl-note" rows="2" maxlength="${r.device ? 500 : 200}" placeholder="${esc(S.notePh)}">${esc(draft.note ?? "")}</textarea></dd>`
+      ? `<dt><label for="sl-note">${esc(S.note)}</label></dt><dd><textarea data-sl-field="note" id="sl-note" rows="2" maxlength="${r.device ? 500 : 200}">${esc(draft.note ?? "")}</textarea></dd>`
       : "";
     const what = `<dt>${esc(S.cols.kind)}</dt><dd>${this._slWhat(r)}</dd><dt>${esc(S.lastHeard)}</dt><dd>${esc(heard)}</dd><dt>${esc(S.cols.src)}</dt><dd>${this._slSources(r)}</dd>`;
     const uses = r.uses.length

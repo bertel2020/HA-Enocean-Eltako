@@ -127,6 +127,15 @@ def test_one_row_per_channel_from_function_group_two() -> None:
     )
 
 
+def test_bottom_on_is_function_three_and_a_conflict_with_top_on() -> None:
+    plan = plan_rows(FSB, {}, 0xFEDCBA98, FN["rocker_bottom"], 5, 0b01)
+    assert plan.writes == ((9, bytes.fromhex("FEDCBA9805030100")),)
+    rows = {9: bytes.fromhex("FEDCBA9805020100")}
+    assert plan_rows(FSB, rows, 0xFEDCBA98, FN["rocker_bottom"], 5, 0b01).channels == {
+        0b01: "conflict"
+    }
+
+
 def test_central_takes_one_row_for_both_channels() -> None:
     plan = plan_rows(FSB, {}, 0xFEDCBA98, FN["central"], 6, 0b01)
     assert plan.writes == ((9, bytes.fromhex("FEDCBA98060C0300")),)
@@ -215,21 +224,24 @@ def test_what_cannot_be_written_is_refused(sender, function, key, channels) -> N
         (0x02, 0x21, 2, 127, 8, 12, "ROCKER"),
         (0x02, 0x33, 2, 127, 8, 12, "ROCKER"),
         (0x04, 0x11, 1, 127, 12, 12, "FUD"),
-        (0x03, 0x11, 2, 127, 8, 12, "ROCKER"),
+        (0x03, 0x11, 2, 127, 8, 12, "FMS"),
     ],
 )
 def test_the_supported_actuators(
     kind, version, addresses, memory_rows, scan_from, write_from, functions
 ) -> None:
     rocker = ("rocker", 2, (5, 6), False)
+    bottom = ("rocker_bottom", 3, (5, 6), False)  # the same button, the other end switches on
     expected = {
         "FSB": [
             rocker,
+            bottom,
             ("central", 12, (5, 6), True),
             ("window", 25, (0,), False),
             ("controller", 31, (0,), False),
         ],
-        "ROCKER": [rocker],
+        "ROCKER": [rocker, bottom],
+        "FMS": [rocker],
         "FUD": [rocker, ("dim", 32, (0,), False)],
     }[functions]
     layout = layout_for(bytes((0x04, kind, version, 0x00)), addresses)

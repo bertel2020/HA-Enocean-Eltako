@@ -1930,13 +1930,26 @@ for (const lang of ["en", "de"]) {
     await view("installation");
     await click(root.querySelector('#installation [data-in-tab="senders"]'));
     await click(root.querySelector('#installation [data-sl-row="008B4E40"]'));
+    expect("the note of a sender comes without an example", root.querySelector("#installation #sl-note").getAttribute("placeholder"), null);
     const open = () => root.querySelector('#installation .sl-dialog [data-bw-open="00-8B-4E-40"]');
     expect("the sender's details offer to teach it in, marked experimental", open()?.textContent.includes(de ? "Experimentell" : "Experimental") && !open().disabled, true);
     await click(open());
     const row = (key) => inDialog(`[data-bw-row="${key}"]`);
     expect("a channel that has it already is ticked and locked", row("1:1").checked && row("1:1").disabled, true);
     expect("other channels are free", row("1:2").disabled || row("1:2").checked, false);
-    expect("what only Home Assistant sends is not offered", [...dialog().querySelectorAll('[data-bw-fn="FSB14"] option')].map((o) => o.value).join(), "rocker,central,window");
+    expect("what only Home Assistant sends is not offered", [...dialog().querySelectorAll('[data-bw-fn="FSB14"] option')].map((o) => o.value).join(), "rocker,rocker_bottom,central,window");
+    const names = (type) => [...dialog().querySelectorAll(`[data-bw-fn="${type}"] option`)].map((o) => o.textContent).join(" | ");
+    expect("an actuator switches on with the top or the bottom", names("FSR14-4x"), de ? "Richtungstaster, oben ein | Richtungstaster, unten ein" : "Direction button, top on | Direction button, bottom on");
+    expect("a shutter goes up with the top or the bottom", names("FSB14").startsWith(de ? "Richtungstaster, oben auf | Richtungstaster, unten auf |" : "Direction button, top up | Direction button, bottom up |"), true);
+    const dividers = () => [...dialog().querySelectorAll('[data-bw-group="FSR14-4x"] .bw-dev')].map((x) => x.textContent);
+    expect("one actuator of a type needs no divider", dividers().length, 0);
+    const read = panel._in.doc.installation_fam14.b1.devices;
+    read.push({ ...read.find((d) => d.address === 1), address: 5, module: null, matches: [], senders: [] });
+    await change(inDialog('[data-bw-key="FSR14-4x"]'), "5");
+    expect("two actuators of a type are divided by device", dividers().join(" | "), de ? "FSR14-4x Adresse 1–4 | FSR14-4x Adresse 5–8" : "FSR14-4x address 1–4 | FSR14-4x address 5–8");
+    expect("and the header says how many", inDialog('[data-bw-group="FSR14-4x"] > header').textContent.includes(de ? "2 Geräte" : "2 devices"), true);
+    read.pop();
+    await change(inDialog('[data-bw-key="FSR14-4x"]'), "5");
     expect("nothing chosen, no next step", inDialog('[data-bw-do="confirm"]').disabled, true);
     // the other rocker: nothing is taught in there, the first channel is free
     await change(inDialog('[data-bw-key="FSR14-4x"]'), "6");

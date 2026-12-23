@@ -536,10 +536,14 @@ async def test_the_reading_says_what_can_be_written(setup) -> None:
     assert by_address[12] is None
     assert by_address[1] == {
         "channels": 4,
-        "functions": [{"id": "rocker", "number": 2, "keys": [5, 6], "all_channels": False}],
+        "functions": [
+            {"id": "rocker", "number": 2, "keys": [5, 6], "all_channels": False},
+            {"id": "rocker_bottom", "number": 3, "keys": [5, 6], "all_channels": False},
+        ],
     }
     assert [f["id"] for f in by_address[7]["functions"]] == [
         "rocker",
+        "rocker_bottom",
         "central",
         "window",
         "controller",

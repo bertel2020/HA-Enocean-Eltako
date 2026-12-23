@@ -247,9 +247,9 @@ eingelernten Sendern, dann siehst du vorab, wo der Sender schon steht.
 
 | Gerät | Versionen | Funktion (Nummer wie im PCT14) |
 |---|---|---|
-| FSB14 | 2.1, 3.2, 5.2 | Richtungstaster (2), Zentral Auf/Ab (12, beide Kanäle gemeinsam), Fenstergriff / Fensterkontakt FTKE (25), Fahrkommando von Home Assistant (31) |
-| FSR14-2x | 1.1, 2.1, 3.3 | Richtungstaster (2) |
-| FSR14-4x | 1.1, 6.1 | Richtungstaster (2) |
+| FSB14 | 2.1, 3.2, 5.2 | Richtungstaster oben ein/auf (2), unten ein/auf (3), Zentral Auf/Ab (12, beide Kanäle gemeinsam), Fenstergriff / Fensterkontakt FTKE (25), Fahrkommando von Home Assistant (31) |
+| FSR14-2x | 1.1, 2.1, 3.3 | Richtungstaster oben ein/auf (2), unten ein/auf (3) |
+| FSR14-4x | 1.1, 6.1 | Richtungstaster oben ein/auf (2), unten ein/auf (3) |
 | FUD14 | 1.1 | Richtungstaster (2), Dimmwert von Home Assistant (32) |
 | FMS14 | 1.1 | Richtungstaster (2) |
 

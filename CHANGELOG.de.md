@@ -12,6 +12,8 @@
   - Ändert den Aktorspeicher dauerhaft: vorher mit PCT14 sichern, PCT14 wirklich schließen (auch
     über einen Netzwerk-Proxy), das Ergebnis mit PCT14 prüfen und den Aktor dort neu lesen, bevor
     etwas geändert wird
+  - Richtungstaster wahlweise mit oben oder unten als Ein (FSR14) bzw. Auf (FSB14); mehrere Aktoren
+    eines Typs stehen nach Gerät getrennt
   - Nur neue Einträge in freie Zeilen, nichts wird geändert oder gelöscht; virtuelle Sensoren lassen
     sich so nicht einlernen
   - Im Reiter **Taster & Sender**, auf der Bus-Seite, in der Suche und im Dialog **Einlernen** eines

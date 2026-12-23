@@ -47,6 +47,7 @@ export const BW_STYLE = `
   @media (max-width: 600px) { .installation .bw-group > header label.bw-pick { flex: 1 1 100%; } .installation .bw-group > header select { width: 100%; } }
   .installation .bw-group label.bw-pick { display: grid; gap: 2px; font-size: calc(13px * var(--fs)); color: var(--muted); min-width: 0; max-width: 100%; }
   .installation .bw-dialog select, .installation .bw-dialog input:not([type="checkbox"]) { font: inherit; font-size: calc(14px * var(--fs)); color: var(--text); background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; padding: 0 10px; min-height: 36px; max-width: 100%; box-sizing: border-box; }
+  .installation .bw-dev { padding: 8px 12px; border-top: 1px solid var(--line); background: var(--soft); }
   .installation label.bw-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer; min-height: 28px; }
   .installation label.bw-row:has(input:disabled) { cursor: default; color: var(--muted); }
   .installation .bw-row input, .installation .bw-ok input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
@@ -238,7 +239,7 @@ export const writeView = {
   _bwFunction(type, id) {
     const W = this._t.inst.busv.write;
     // a shutter's direction buttons open and close instead of switching
-    return (id === "rocker" && String(type).startsWith("FSB") ? W.functions.rockerShutter : W.functions[id]) ?? id;
+    return (String(type).startsWith("FSB") ? W.functions[`${id}Shutter`] : null) ?? W.functions[id] ?? id;
   },
 
   _bwKeyName(key) {
@@ -319,8 +320,12 @@ export const writeView = {
       const fn = bw.ha
         ? `<span class="isub">${esc(this._bwFunction(g.type, g.fn.id))}${g.key ? ` · ${esc(this._bwKeyName(g.key))}` : ""}</span>`
         : `<label class="bw-pick">${esc(W.function)} <select data-bw-fn="${esc(g.id)}">${g.functions.map((f) => option(f.id, this._bwFunction(g.type, f.id), g.fn.id)).join("")}</select></label>${g.keys.length > 1 ? `<label class="bw-pick">${esc(W.key)} <select data-bw-key="${esc(g.id)}">${g.keys.map((k) => option(k, this._bwKeyName(k), g.key)).join("")}</select></label>` : ""}`;
-      const rows = g.rows.map((r) => `<label class="bw-row"><input type="checkbox" data-bw-row="${r.key}"${r.checked ? " checked" : ""}${r.state ? " disabled" : ""}><span><b>${esc(r.name)}</b> <span class="isub">${esc(W.at(r.address))}</span></span>${r.state ? `<span class="tag${r.state === "conflict" ? " warn" : ""}">${esc(W.listed[r.state])}</span>` : "<span></span>"}</label>`).join("");
-      return `<section class="bw-group" data-bw-group="${esc(g.id)}"><header><b>${esc(g.type)}${g.fn.all_channels ? ` <span class="isub">${esc(W.allChannels)}</span>` : ""}</b>${fn}</header>${rows}</section>`;
+      // several actuators of a type share the choice above; where one has several rows, each gets its own heading
+      const devices = [...new Set(g.rows.map((r) => r.d))];
+      const divided = devices.length > 1 && g.rows.length > devices.length;
+      const heading = (d) => `<div class="bw-dev"><b>${esc(g.type)}</b> <span class="isub">${esc(W.at(`${d.address}–${d.address + d.write.channels - 1}`))}</span></div>`;
+      const rows = g.rows.map((r, i) => `${divided && r.d !== g.rows[i - 1]?.d ? heading(r.d) : ""}<label class="bw-row"><input type="checkbox" data-bw-row="${r.key}"${r.checked ? " checked" : ""}${r.state ? " disabled" : ""}><span><b>${esc(r.name)}</b> <span class="isub">${esc(W.at(r.address))}</span></span>${r.state ? `<span class="tag${r.state === "conflict" ? " warn" : ""}">${esc(W.listed[r.state])}</span>` : "<span></span>"}</label>`).join("");
+      return `<section class="bw-group" data-bw-group="${esc(g.id)}"><header><b>${esc(g.type)}${g.fn.all_channels ? ` <span class="isub">${esc(W.allChannels)}</span>` : ""}${devices.length > 1 ? ` <span class="isub">${esc(W.devicesN(devices.length))}</span>` : ""}</b>${fn}</header>${rows}</section>`;
     }).join("");
     const body = `<p>${esc(bw.ha ? W.haHint : W.targetsHint)}</p>${buses}${unread ? `<p class="bv-note">${esc(W.unread)}</p>` : ""}${list || `<p class="isub">${esc(W.blocked.no_targets)}</p>`}${targets.length > MAX_TARGETS ? `<p class="bw-error" role="alert">${esc(W.tooMany(MAX_TARGETS))}</p>` : ""}`;
     const ok = targets.length && targets.length <= MAX_TARGETS;

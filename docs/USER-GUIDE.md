@@ -236,9 +236,9 @@ taught-in senders, so that you see beforehand where the sender already is.
 
 | Device | Versions | Function (number as in PCT14) |
 |---|---|---|
-| FSB14 | 2.1, 3.2, 5.2 | Direction button (2), Central up/down (12, both channels together), Window handle / window contact FTKE (25), Drive command from Home Assistant (31) |
-| FSR14-2x | 1.1, 2.1, 3.3 | Direction button (2) |
-| FSR14-4x | 1.1, 6.1 | Direction button (2) |
+| FSB14 | 2.1, 3.2, 5.2 | Direction button top on/up (2), bottom on/up (3), Central up/down (12, both channels together), Window handle / window contact FTKE (25), Drive command from Home Assistant (31) |
+| FSR14-2x | 1.1, 2.1, 3.3 | Direction button top on/up (2), bottom on/up (3) |
+| FSR14-4x | 1.1, 6.1 | Direction button top on/up (2), bottom on/up (3) |
 | FUD14 | 1.1 | Direction button (2), Dim value from Home Assistant (32) |
 | FMS14 | 1.1 | Direction button (2) |
 
