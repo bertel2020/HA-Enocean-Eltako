@@ -32,9 +32,14 @@ const LINE = {
   star: "m12 4 2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z",
   coffee: "M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 4v3M11 4v3M14 4v3",
   heart: "M12 19.5C7 16 4 13 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5c0 3.5-3 6.5-8 10z",
-  paypal: "M7 20 9.5 4H14a4.5 4.5 0 0 1 0 9h-4M9 17h2.5a4.5 4.5 0 0 0 4.5-4",
+  paypal: "M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 10h18",
+  chevron: "m9 5 7 7-7 7",
 };
 const line = (name) => `<svg class="lineico" viewBox="0 0 24 24" aria-hidden="true"><path d="${LINE[name]}"/></svg>`;
+
+// up to this width the settings are a list of pages, and a page with the way back
+export const NARROW = "(max-width: 760px)";
+export const isNarrow = () => !!globalThis.matchMedia?.(NARROW).matches;
 
 // everything the panel keeps in the browser is in one of these two lists (CI checks it):
 // what "Reset view" clears ...
@@ -67,9 +72,10 @@ export const SETTINGS_STYLE = `
   .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px 24px; align-items: start; padding: 12px 12px 0; }
   .panel:not([data-view="settings"]) .settings { display: none; }
   .settitle { grid-column: 1 / -1; margin: 0; font-size: calc(24px * var(--fs)); font-weight: 500; }
-  .settabs { display: flex; flex-direction: column; gap: 2px; }
+  .settabs, .setgrp { display: flex; flex-direction: column; gap: 2px; }
+  .setback, .setsum, .setgo, .phonehead { display: none; }
   .sethead { display: block; margin: 0; padding: 4px 12px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
-  .settabs > .sethead:not(:first-child), .setside > .sethead { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .setgrp + .setgrp > .sethead, .setside > .sethead { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
   .settabs button, .settings .intout { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 12px; border-radius: 10px; text-align: left; font-size: calc(14px * var(--fs)); color: var(--tag-text); text-decoration: none; white-space: nowrap; }
   .settabs button:hover, .intout:hover { background: var(--line); color: var(--text); }
   .settabs button[aria-selected="true"] { color: var(--on-accent); background: var(--accent); font-weight: 500; }
@@ -87,7 +93,7 @@ export const SETTINGS_STYLE = `
   .settings .lineico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; min-height: 44px; padding: 10px 0; }
   .setrow + .setrow { border-top: 1px solid var(--line-2); }
-  .setname { flex: 1 1 220px; min-width: 0; }
+  .setrow > .setname { flex: 1 1 220px; min-width: 0; }
   .setname b { display: block; font-weight: 500; }
   .setrow small, .setlink small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .setrow input[type="number"] { width: 90px; min-height: 36px; box-sizing: border-box; text-align: right; padding: 6px 8px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--input-line); border-radius: 8px; }
@@ -112,8 +118,8 @@ export const SETTINGS_STYLE = `
   .settings button.setlink { width: 100%; border-top: 1px solid var(--line-2); }
   .settings .setlink:hover { color: var(--accent-hover); }
   .helpnote { display: block; padding-top: 6px; font-size: calc(13px * var(--fs)); color: var(--muted); }
-  .supbtns { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 12px; }
-  .settings .supbtns .supbtn { justify-content: center; min-width: 176px; padding: 4px 16px; gap: 8px; border: 1px solid var(--input-line); border-radius: var(--control-radius); font-weight: 500; white-space: nowrap; }
+  .supbtns { display: flex; flex-direction: column; align-self: flex-start; gap: 10px; padding-top: 12px; }
+  .settings .supbtns .supbtn { justify-content: flex-start; min-width: 186px; padding: 4px 20px; gap: 8px; border: 1px solid var(--input-line); border-radius: var(--control-radius); font-weight: 500; white-space: nowrap; }
   .setfoot small { flex: 1 1 200px; }
   .setsave .setrow { padding: 0; }
   .settings .chip.primary[aria-disabled="true"], .settings .chip.primary[aria-disabled="true"]:hover { background: var(--neutral-soft); border-color: transparent; color: var(--muted); cursor: default; }
@@ -123,19 +129,41 @@ export const SETTINGS_STYLE = `
   .setstatus.bad { color: var(--bad); }
   .abouthead { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
   .abouthead .logo { flex: none; width: 52px; height: 52px; border-radius: 14px; }
+  .abouthead > div { flex: 1 1 0; min-width: 0; }
   .abouthead a { color: inherit; }
+  .abouthead .setsrc { display: inline-block; margin-top: 6px; }
   .abouthead h2 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 500; }
   .abouthead p { margin: 4px 0 0; color: var(--muted); }
   .aboutgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; }
   .aboutgrid p { margin: 0; color: var(--muted); }
-  @media (max-width: 760px) {
-    .settings { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .setside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-    .settabs { display: contents; }
-    .setside .sethead { display: none; }
-    .settings { padding: 8px 0 0; }
-    .settabs button, .settings .intout { min-height: 44px; padding-inline: 12px; }
-    .settings .intout { margin-left: auto; }
+  @media ${NARROW} {
+    .settings { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 0 0; }
+    /* the list of pages with what each is set to ... */
+    .settings.index #setPane, .settings:not(.index) .setside, .settings:not(.index) .settitle { display: none; }
+    .setside { display: flex; flex-direction: column; gap: 14px; }
+    .setside > .sethead { display: none; }
+    .settabs { gap: 14px; }
+    .setgrp, .setside .intout { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .setgrp + .setgrp > .sethead, .sethead { margin: 0; padding: 10px 14px 4px; border: 0; }
+    .settabs button, .settings .intout { gap: 12px; min-height: 56px; padding: 6px 14px; white-space: normal; color: var(--text); }
+    .settabs button { border-radius: 0; border-top: 1px solid var(--line-2); }
+    .settabs button[aria-selected="true"] { color: var(--text); background: none; font-weight: 400; }
+    .settabs button:focus-visible { outline-offset: -3px; }
+    .setname, .intout .t { flex: 1; min-width: 0; }
+    .setsum { display: block; font-size: calc(13px * var(--fs)); color: var(--muted); }
+    .setgo { display: flex; color: var(--muted); }
+    .settings .intout { border-radius: 14px; }
+    .settings .intout svg { color: var(--muted); }
+    /* ... or one page with the way back */
+    .settings:not(.index) .setback { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; margin: -8px 0 -8px; padding: 0 4px; border: 0; background: none; font: inherit; font-weight: 500; color: var(--accent); }
+    .phonehead { display: block; }
+    /* a number or a switch stays at the right of its name */
+    .setrow:has(.setnum, .switch) { flex-wrap: nowrap; gap: 12px; }
+    .setrow:has(.setnum, .switch) .setname { flex: 1 1 0; }
+    .setrow input[type="number"] { width: 76px; }
+    .setunit { min-width: 0; width: 3.4em; }
+    .supbtns { align-self: stretch; }
+    .settings .supbtns .supbtn { justify-content: center; }
   }
   @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
 `;
@@ -160,7 +188,7 @@ const formValue = (control) => {
   return control.value;
 };
 
-export const settingsState = () => ({ tab: "general", gateway: "", about: null });
+export const settingsState = () => ({ tab: "", gateway: "", about: null });
 
 export const settingsView = {
   _renderSettings() {
@@ -168,13 +196,32 @@ export const settingsView = {
     if (!tabs) return;
     const t = this._t.settings;
     const state = this._cfg;
-    const tab = (name) => `<button role="tab" id="setTab-${name}" data-set-tab="${name}" aria-controls="setPane" aria-selected="${state.tab === name}" tabindex="${state.tab === name ? 0 : -1}">${esc(t.tabs[name])}</button>`;
-    this._replace(tabs, SIDEBAR.map(([group, names]) => `<span class="sethead" role="presentation">${esc(t.groups[group])}</span>${names.map(tab).join("")}`).join(""));
+    const narrow = isNarrow();
+    if (!state.tab && !narrow) state.tab = SETTINGS_TABS[0];
+    const list = !state.tab; // only on a phone: no page is chosen
+    const shown = state.tab || SETTINGS_TABS[0];
+    this.shadowRoot.getElementById("settings").classList.toggle("index", list);
+    const sums = this._settingsSummaries();
+    const tab = (name) => `<button type="button" role="tab" id="setTab-${name}" data-set-tab="${name}" aria-controls="setPane" aria-selected="${state.tab === name}" tabindex="${list || state.tab === name ? 0 : -1}"><span class="setname">${esc(t.tabs[name])}<span class="setsum">${esc(sums[name])}</span></span><span class="setgo">${line("chevron")}</span></button>`;
+    this._replace(tabs, SIDEBAR.map(([group, names]) => `<div class="setgrp" role="presentation"><span class="sethead" role="presentation">${esc(t.groups[group])}</span>${names.map(tab).join("")}</div>`).join(""));
     const pane = this.shadowRoot.getElementById("setPane");
-    pane.setAttribute("aria-labelledby", `setTab-${state.tab}`);
-    const html = { general: () => this._setGeneralHtml(), gateways: () => this._setGatewaysHtml(), about: () => this._setAboutHtml() }[state.tab]();
+    pane.setAttribute("aria-labelledby", `setTab-${shown}`);
+    const html = { general: () => this._setGeneralHtml(), gateways: () => this._setGatewaysHtml(), about: () => this._setAboutHtml() }[shown]();
     this._replace(pane, html);
     this._markDirty();
+  },
+
+  // what each page is set to, for the list on a phone
+  _settingsSummaries() {
+    const t = this._t.settings;
+    const look = this._t.look;
+    const gws = this._gateways;
+    const one = gws.length === 1 && gws[0].settings && "discovery" in gws[0].settings;
+    return {
+      general: t.sumLook(look.schemes[this._look.scheme], look.modes[this._look.mode], look.sizes[this._look.size]),
+      gateways: [t.gatewayCount(gws.length), one ? t.sumDiscovery(gws[0].settings.discovery) : ""].filter(Boolean).join(" · "),
+      about: this._cfg.about?.version ? `${t.version} ${this._cfg.about.version}` : "",
+    };
   },
 
   _setGeneralHtml() {
@@ -202,7 +249,7 @@ export const settingsView = {
     ].filter(Boolean).join(" · ");
     // the repository and the issue tracker are the manifest's
     const repo = about?.documentation;
-    const source = repo ? ` · <a href="${esc(repo)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a>` : "";
+    const source = repo ? `<a class="setsrc" href="${esc(repo)}" target="_blank" rel="noopener noreferrer">${esc(t.source)}</a>` : "";
     // the diagnostics of each running gateway, as Home Assistant offers them on the integration's page
     const diagnostics = loaded
       .map((g) => `<button type="button" class="setlink" data-set-diag="${esc(g.entry_id)}">${line("download")}<span>${esc(loaded.length > 1 ? `${t.diagnostics} · ${g.title}` : t.diagnostics)}</span></button>`)
@@ -212,7 +259,7 @@ export const settingsView = {
       : "";
     const extra = diagnostics ? `${diagnostics}<small class="helpnote">${esc(t.diagnosticsHint)}</small><span class="setstatus" id="setDiagStatus" role="status"></span>` : "";
     const support = `<p>${esc(t.hobby)}</p><div class="supbtns">${repo ? external(repo, t.star, "star", "supbtn") : ""}${SUPPORT.map(([href, text, icon]) => external(href, text, icon, "supbtn")).join("")}</div>`;
-    return `<div class="setbox abouthead">${this._logo}<div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}${source}</p></div></div><div class="aboutgrid">${box(t.help, help + extra)}${box(t.support, support)}</div>`;
+    return `<div class="panehead phonehead"><h3>${esc(t.tabs.about)}</h3></div><div class="setbox abouthead">${this._logo}<div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}</p>${source}</div></div><div class="aboutgrid">${box(t.help, help + extra)}${box(t.support, support)}</div>`;
   },
 
   _setGatewaysHtml() {
@@ -303,13 +350,22 @@ export const settingsView = {
   },
 
   _openSettingsTab(tab) {
+    const from = this._cfg.tab;
     this._cfg.tab = tab;
     this._renderSettings();
     this._syncUrl();
+    if (!isNarrow()) return;
+    // the row that was tapped is gone, or the way back is: the focus goes on to what replaced it
+    this.shadowRoot.querySelector(tab ? "#settings [data-set-back]" : `#setTab-${from}`)?.focus({ preventScroll: true });
+    window.scrollTo?.(0, 0); // the page starts at its top, the way back in sight
   },
 
   _settingsClick(e) {
     const find = (selector) => this.shadowRoot.querySelector(selector);
+    if (e.target.closest("[data-set-back]")) {
+      this._openSettingsTab("");
+      return;
+    }
     const tab = e.target.closest("[data-set-tab]");
     if (tab) {
       this._openSettingsTab(tab.dataset.setTab);
@@ -363,10 +419,11 @@ export const settingsView = {
     const item = e.target.closest?.('[role="tab"], [role="radio"]');
     if (!step || !item) return;
     e.preventDefault();
-    const items = [...item.parentElement.querySelectorAll(`[role="${item.getAttribute("role")}"]`)]; // not the headings
+    const items = [...item.closest('[role="tablist"], [role="radiogroup"]').querySelectorAll(`[role="${item.getAttribute("role")}"]`)]; // not the headings
     const next = items[(items.indexOf(item) + step + items.length) % items.length];
     next.focus();
-    next.click();
+    // in the list on a phone a row is opened by choosing it, not by passing it
+    if (!(next.getAttribute("role") === "tab" && isNarrow())) next.click();
   },
 
   async _saveSettings(form) {

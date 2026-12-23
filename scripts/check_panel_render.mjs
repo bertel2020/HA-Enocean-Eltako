@@ -1690,6 +1690,43 @@ for (const lang of ["en", "de"]) {
     panel.remove();
     expect("leaving the panel closes it", root.getElementById("palscrim").hidden, true);
   });
+  // on a phone the settings are a list of pages, and a page with the way back (as in Device Proxy)
+  await check(`lang=${lang}`, async ({ root, expect }) => {
+    const before = [window.innerWidth, window.innerHeight];
+    window.happyDOM.setViewport({ width: 375, height: 812 });
+    try {
+      const q = (selector) => root.querySelector(`#settings${selector}`);
+      const tab = () => new URLSearchParams(location.search).get("tab");
+      const state = () => `${q("").classList.contains("index") ? "list" : "page"} ${tab()}`;
+      const items = () => [...root.querySelectorAll("#setTabs [role=tab]")];
+      const click = async (selector) => {
+        q(selector).click();
+        await settle();
+      };
+      root.querySelector("#settingsBtn").click();
+      await settle();
+      expect("phone: the gear opens the list", state(), "list null");
+      expect("phone: no page is chosen, every row is reachable", items().map((b) => `${b.getAttribute("aria-selected")}${b.tabIndex}`).join(), "false0,false0,false0");
+      expect("phone: a row says what is set", items().every((b) => b.querySelector(".setsum")?.textContent.length > 0), true);
+      expect("phone: the last row names the version", /1\.19\.0/.test(items()[2].textContent), true);
+      items()[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      await settle();
+      expect("phone: arrows move in the list without opening", state(), "list null");
+      await click(' [data-set-tab="gateways"]');
+      expect("phone: a row opens its page", state(), "page gateways");
+      await click(" [data-set-back]");
+      expect("phone: and back to the list", state(), "list null");
+      history.replaceState(null, "", "/enocean-eltako?view=settings&tab=about");
+      window.dispatchEvent(new Event("popstate"));
+      await settle();
+      expect("phone: a link to a page opens it", state(), "page about");
+      root.querySelector("#settingsBtn").click();
+      await settle();
+      expect("phone: the gear leads to the list again", state(), "list null");
+    } finally {
+      window.happyDOM.setViewport({ width: before[0], height: before[1] });
+    }
+  });
   await check(`lang=${lang}&empty`, async ({ root, view, expect }) => {
     await view("telegrams");
     expect("add-a-gateway action", !!root.querySelector("#cards [data-open-integration]"), true);

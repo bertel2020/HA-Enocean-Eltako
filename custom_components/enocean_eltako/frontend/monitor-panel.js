@@ -9,7 +9,7 @@
 // a failed import is remembered by the browser, so a top-level await here would leave the panel
 // blank until a hard reload (a part fetched while Home Assistant starts or a proxy hiccups).
 const VERSION = new URL(import.meta.url).search;
-let applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens, ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg, TEXT, TAKEOVER_STYLE, takeover, takeoverState, INSTALLATION_STYLE, installation, installationState, SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView, PALETTE_STYLE, paletteView;
+let NARROW, isNarrow, applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens, ICON, MAX_ROWS, anonymisedCapture, csv, documentationCsv, documentationHtml, esc, svg, TEXT, TAKEOVER_STYLE, takeover, takeoverState, INSTALLATION_STYLE, installation, installationState, SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView, PALETTE_STYLE, paletteView;
 const LOAD_TRIES = 4;
 
 async function loadParts() {
@@ -31,7 +31,7 @@ async function loadParts() {
       ({ TEXT } = texts);
       ({ applyAppearance, cleanPrefs, DEFAULTS, MODES, SCHEMES, SIZES, tokens } = theme);
       ({ TAKEOVER_STYLE, takeover, takeoverState } = tk);
-      ({ SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, settingsState, settingsView } = settings);
+      ({ SETTINGS_STYLE, SETTINGS_TABS, VIEW_KEYS, NARROW, isNarrow, settingsState, settingsView } = settings);
       ({ INSTALLATION_STYLE, installation, installationState } = inst);
       ({ PALETTE_STYLE, paletteView } = palette);
       return;
@@ -1201,6 +1201,10 @@ class EnOceanEltakoPanel extends HTMLElement {
     document.addEventListener("pointerdown", this._onPointer);
     window.addEventListener("location-changed", this._onLocation);
     window.addEventListener("popstate", this._onLocation);
+    // turning the phone or widening the window changes what the settings show
+    this._onNarrow ??= () => this._view === "settings" && this._renderSettings();
+    this._narrow ??= window.matchMedia?.(NARROW);
+    this._narrow?.addEventListener?.("change", this._onNarrow);
     if (this._hass) this._watchConnection();
     if (this._hass && !this._unsub) this._subscribe();
     this._bwRestore?.();
@@ -1215,6 +1219,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     document.removeEventListener("pointerdown", this._onPointer);
     window.removeEventListener("location-changed", this._onLocation);
     window.removeEventListener("popstate", this._onLocation);
+    this._narrow?.removeEventListener?.("change", this._onNarrow);
     this._keepForNext();
     clearInterval(this._timer);
     this._timer = null;
@@ -1340,7 +1345,7 @@ class EnOceanEltakoPanel extends HTMLElement {
           </details>
           <div id="instBody"></div></div>
           <div class="takeover" id="takeover"></div>
-          <div class="settings" id="settings"><h2 class="settitle">${esc(t.settings.title)}</h2><div class="setside"><div class="settabs" id="setTabs" role="tablist" aria-orientation="vertical" aria-label="${esc(t.settings.title)}"></div><span class="sethead">Home Assistant</span><a class="intout" href="/config/integrations/integration/enocean_eltako" data-open-integration title="${esc(t.openIntegration)}" aria-label="${esc(t.openIntegration)}"><span class="t">${esc(t.settings.integration)}</span>${svg(ICON.open)}</a></div><div id="setPane" role="tabpanel"></div></div>
+          <div class="settings" id="settings"><h2 class="settitle">${esc(t.settings.title)}</h2><div class="setside"><div class="settabs" id="setTabs" role="tablist" aria-orientation="vertical" aria-label="${esc(t.settings.title)}"></div><span class="sethead">Home Assistant</span><a class="intout" href="/config/integrations/integration/enocean_eltako" data-open-integration title="${esc(t.openIntegration)}" aria-label="${esc(t.openIntegration)}"><span class="t">${esc(t.settings.integration)}<span class="setsum">${esc(t.settings.haOpen)}</span></span>${svg(ICON.open)}</a></div><button type="button" class="setback" data-set-back>‹ ${esc(t.settings.title)}</button><div id="setPane" role="tabpanel"></div></div>
           <table class="telegrams tg-only" id="table"><colgroup id="cols"></colgroup><thead id="thead"></thead><tbody id="list"></tbody></table>
           <div class="pager list-only" id="pager">
             <button class="chip newer" id="newer" hidden></button>
@@ -1675,7 +1680,11 @@ class EnOceanEltakoPanel extends HTMLElement {
     });
     $("export").addEventListener("click", () => this._export());
     $("more").addEventListener("click", () => this._toggleMenu());
-    $("settingsBtn").addEventListener("click", () => this._setView("settings"));
+    $("settingsBtn").addEventListener("click", () => {
+      if (isNarrow()) this._cfg.tab = ""; // on a phone the gear leads to the list
+      this._setView("settings");
+      this._syncUrl();
+    });
     this._searchBind();
     this._searchLabel();
     $("settings").addEventListener("click", (e) => this._settingsClick(e));
@@ -2128,7 +2137,7 @@ class EnOceanEltakoPanel extends HTMLElement {
     let view = params.get("view");
     if (!VIEWS.includes(view) || (view === "takeover" && !this._tk.available && !this._tk.reports)) view = params.has("sender") ? "telegrams" : this._view;
     if (view === "installation" && this._in && ["cabinets", "devices", "senders", "links", "gwsenders", "log"].includes(tab) && (tab !== this._instCurrentTab() || !this._in.view)) this._instSetTab(tab);
-    if (view === "settings") this._cfg.tab = SETTINGS_TABS.includes(tab) ? tab : SETTINGS_TABS[0];
+    if (view === "settings") this._cfg.tab = SETTINGS_TABS.includes(tab) ? tab : ""; // none: the list on a phone
     this._setView(view);
     this._replacing = false;
     this._syncUrl();
@@ -2144,15 +2153,17 @@ class EnOceanEltakoPanel extends HTMLElement {
     const view = this._view;
     // the Installation knows its tab once it has been looked at
     const tabbed = view === "installation" || view === "settings";
-    const tab = view === "settings" ? this._cfg.tab : view === "installation" && this._in && (this._in.view || this._in.tab !== "devices") ? this._instCurrentTab() : null;
-    if (had.view === view && (tabbed ? !tab || had.tab === tab : !had.tab) && !had.extra) return;
+    const tab = view === "settings" ? this._cfg.tab || null : view === "installation" && this._in && (this._in.view || this._in.tab !== "devices") ? this._instCurrentTab() : null;
+    // the list of the settings on a phone is the address without a tab
+    const same = view === "settings" ? had.tab === tab : tabbed ? !tab || had.tab === tab : !had.tab;
+    if (had.view === view && same && !had.extra) return;
     if (this._replacing && had.extra) return; // the link is still being applied
     params.delete("sender");
     params.delete("gateway");
     params.set("view", view);
     if (tab) params.set("tab", tab);
     else params.delete("tab");
-    const step = !this._replacing && had.view && (had.view !== view || (had.tab && tab && had.tab !== tab));
+    const step = !this._replacing && had.view && (had.view !== view || (had.tab && tab && had.tab !== tab) || (view === "settings" && had.tab !== tab));
     history[step ? "pushState" : "replaceState"](step ? null : history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }
 

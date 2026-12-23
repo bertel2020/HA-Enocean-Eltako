@@ -393,7 +393,7 @@ export const paletteView = {
   _searchSettings(tab) {
     this._cfg.tab = tab;
     this._searchView("settings");
-    this._searchFocus(`#setTab-${tab}`);
+    this._searchFocus(this._narrow?.matches ? "#settings [data-set-back]" : `#setTab-${tab}`);
   },
 
   // ---- what there is to find ------------------------------------------------------------------

@@ -103,6 +103,9 @@
   - Page title, sidebar with the chosen page filled and lines between its groups
   - Cards one below the other with an icon head, choices as equal segments
   - "Help and info" shows the icon of the integration
+  - On phones: a list of the pages with what each is set to, and each page with the way back
+  - On phones: number fields stand at the right, in line with the switches
+  - Support buttons of one width with their icons (on phones across the card); PayPal shows a payment card
 - **Panel width**: wide screens are used up to 1600 px instead of 1200 px
 - **Panel header:** the views have line icons beside their names; search and settings match them
 - **One layout for the six tabs of the Installation view**

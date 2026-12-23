@@ -109,6 +109,9 @@
   - Seitentitel, Seitenleiste mit ausgefüllter Auswahl und Trennlinien zwischen den Gruppen
   - Karten untereinander mit Icon-Kopf, Auswahlen als gleich breite Segmente
   - „Hilfe und Info“ zeigt das Logo der Integration
+  - Am Handy: eine Liste der Seiten mit dem, was jeweils eingestellt ist, und jede Seite mit dem Weg zurück
+  - Am Handy: Zahlenfelder stehen rechts, in einer Flucht mit den Schaltern
+  - Knöpfe unter „Unterstützen“ gleich breit mit ihren Icons (am Handy über die ganze Karte); PayPal zeigt eine Zahlungskarte
 - **Panelbreite**: Breite Bildschirme werden bis 1600 px statt 1200 px genutzt
 - **Kopf des Panels:** Die Ansichten haben Linien-Symbole neben dem Namen; Suche und
   Einstellungen passen dazu
