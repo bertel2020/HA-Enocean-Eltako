@@ -49,7 +49,7 @@
     the length; reached from the cable, the row end and the dialog of the last device
   - A bus cable without FBA14 now names the row it leads to
   - Moving a connection to a row that has one already warns that it will be replaced
-  - The cable leaves the FBA14 downwards; a half-width blind connector sits on its free side
+  - The cable leaves the FBA14 downwards; a cover cap sits on every free half
   - The cable between two cabinets runs along the left edge and no longer crosses headings, buttons
     or devices
 - **Power supply notes**
