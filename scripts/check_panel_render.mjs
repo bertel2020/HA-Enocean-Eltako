@@ -162,11 +162,12 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#view [data-view="installation"]').click();
     await settle();
     expect("with a bus and cabinets the documentation opens with them", root.querySelector('#installation [data-in-main="cabinets"]')?.getAttribute("aria-pressed") === "true" && root.querySelectorAll("#installation .bv-cab").length === 2, true);
-    expect("one switch for the looks at the cabinets in the title row and the first finding under it", root.querySelectorAll("#installation .ul-title .bv-viewseg button").length === 3 && !!root.querySelector("#installation .ul-top .bv-hint.error [data-bv-go]") && !root.querySelector("#installation .fbar"), true);
+    expect("five views in one bar under the title, the first finding beside it", root.querySelectorAll("#installation .ul-bar .bv-viewseg button").length === 5 && !!root.querySelector("#installation .ul-bar .bv-hint.error [data-bv-go]") && !root.querySelector("#installation .fbar"), true);
     expect("one title row with one primary action", root.querySelectorAll("#installation .ul-title").length === 1 && root.querySelectorAll("#installation .ul-title .chip.primary").length === 1, true);
-    expect("adding and working on the bus sit in two menus", [...root.querySelectorAll("#installation .bv-addmenu [data-bv-act]")].map((b) => b.dataset.bvAct).join() === "module-new,cabinet-new" && ["bus-edit", "print"].every((a) => root.querySelector(`#installation .bv-busmenu [data-bv-act="${a}"]`)) && !!root.querySelector('#installation .bv-busmenu [data-in-main="read"]') && !!root.querySelector('#installation .bv-busmenu [data-bv-sub="checks"]'), true);
+    expect("adding sits in a menu, the bus name opens its data, no menu of the bus", [...root.querySelectorAll("#installation .bv-addmenu [data-bv-act]")].map((b) => b.dataset.bvAct).join() === "module-new,cabinet-new" && !!root.querySelector('#installation .bv-line [data-bv-act="bus-edit"]') && !root.querySelector("#installation .bv-busmenu"), true);
+    expect("both printouts sit together beside the tabs", `${!!root.querySelector('#instHead .ul-more [data-in-act="print"]')} ${!!root.querySelector('#instHead .ul-more [data-bv-act="print"]')}`, "true true");
     expect("six tabs, the cabinets first", [...root.querySelectorAll("#installation .groups .itab")].map((b) => b.dataset.inTab).join(), "cabinets,devices,senders,links,gwsenders,log");
-    expect("the reload moved into the menu beside the tabs", !!root.querySelector('#instHead [data-in-act="refresh"]'), true);
+    expect("the reload stands beside the tabs", !!root.querySelector('#instHead .ul-reload[data-in-act="refresh"]'), true);
     // the cabinets are chips of the filter row: each shows or hides one, "All" brings them back
     const cabChip = (id) => root.querySelector(`#installation .ul-filter [data-bv-cabshow="${id}"]`);
     cabChip("c2").click();
@@ -177,7 +178,8 @@ for (const lang of ["en", "de"]) {
     expect("All shows every cabinet again", cabChip("*").getAttribute("aria-pressed") === "true" && root.querySelectorAll("#installation .bv-cab").length === 2, true);
     expect("search and state switch stand in the filter row", !!root.querySelector("#installation .ul-filter [data-bv-find]") && !!root.querySelector('#installation .ul-filter [data-bv-act="live"]'), true);
     // on phones the secondary actions sit in the menu beside the tabs
-    expect("the menu of phones holds arranging and the bus", ["arrange", "bus-edit", "print"].every((a) => root.querySelector(`#instHead .ul-onlyphone [data-bv-act="${a}"]`)), true);
+    expect("the menu of phones holds the reload", !!root.querySelector('#instHead .ul-onlyphone [data-in-act="refresh"]'), true);
+    expect("arranging sits with the drawing, not in the title", `${!!root.querySelector('#instHead [data-bv-act="arrange"]')} ${!!root.querySelector('#installation .ul-chips [data-bv-act="arrange"]')}`, "false true");
     await view("installation");
     expect("the device list is a tab of its own", root.querySelector('#installation [data-in-tab="devices"]').getAttribute("aria-selected"), "true");
     expect("the devices table names its device count", /\d/.test(root.querySelector("#installation .ul-card .ul-foot")?.textContent ?? ""), true);
@@ -388,7 +390,12 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-tab="cabinets"]').click();
     await settle();
     const busText = () => root.querySelector("#instBody").textContent;
-    expect("the bus line names the master and the radio gateway as access", !!root.querySelector("#installation .bv-line [data-bv-go='module|m_fam']") && root.querySelector("#installation .bv-line").textContent.includes("FAM-USB Keller"), true);
+    expect("the bus line names the master", !!root.querySelector("#installation .bv-line [data-bv-go='module|m_fam']"), true);
+    root.querySelector('#installation [data-in-main="read"]').click();
+    await settle();
+    expect("reading the bus says how Home Assistant reaches it", root.querySelector("#installation .bv-busdata")?.textContent.includes("FAM-USB Keller"), true);
+    root.querySelector('#installation [data-in-main="cabinets"]').click();
+    await settle();
     root.querySelector('#installation [data-in-tab="devices"]').click();
     await settle();
     // a way into a list is remembered: from the cabinets the list tab comes back to it
@@ -508,7 +515,7 @@ for (const lang of ["en", "de"]) {
     root.querySelector('#installation [data-in-main="addresses"]').click();
     await settle();
     expect("the address plan has 126 cells, the used ones open their channel", root.querySelectorAll("#installation .bv-cell").length === 126 && root.querySelectorAll("#installation button.bv-cell[data-bv-go]").length > 5, true);
-    root.querySelector('#installation [data-bv-sub="checks"]').click();
+    root.querySelector('#installation [data-in-main="checks"]').click();
     await settle();
     expect("the checks show the duplicate address as an error", root.querySelectorAll("#installation .bv-check.error").length > 0 && busText().length > 0, true);
     root.querySelector('#installation [data-in-main="cabinets"]').click();
@@ -756,7 +763,7 @@ for (const lang of ["en", "de"]) {
     await settle();
     expect("the bus is read with the opt-in", fake.sent.some((m) => m.type === "enocean_eltako/installation/listen" && m.opt_in === true), true);
     expect("the addresses heard are listed, an undocumented one can be documented", root.querySelectorAll("#installation [data-bv-docaddr]").length >= 1 && root.querySelectorAll("#installation [data-bv-adddev]").length > 0, true);
-    root.querySelector('#installation [data-bv-sub="checks"]').click();
+    root.querySelector('#installation [data-in-main="checks"]').click();
     await settle();
     expect("the checks compare heard and documented", busText().includes("30"), true);
     root.querySelector('#installation [data-in-main="supplies"]').click();

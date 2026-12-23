@@ -132,7 +132,7 @@ devices on the bus (address, number of channels, type, version).
 1. Connect the mini USB port of the FAM14 to Home Assistant and add the gateway **Eltako FAM14**.
    Close the PCT14 completely, also when it is connected through a network proxy.
 2. Document the bus with this gateway as one of its connections.
-3. Open **Installation → Cabinets → Bus → Read the bus**, tick the confirmation and choose **Read from the
+3. Open **Installation → Cabinets → Read the bus**, tick the confirmation and choose **Read from the
    FAM14**.
 
 **Taught-in senders.** With the second box ticked, Home Assistant also reads which senders are
@@ -590,19 +590,16 @@ count in the command statistics.
 
 **Installation view:** the **Installation** tab gathers the documentation in one place, in six
 tabs: **Cabinets**, **Device list**, **Buttons & senders**, **Links**, **Sender IDs** and **Log**. The
-tables are the same rows as in the printout. The **⋮** menu beside the tabs reloads, prints, exports
-and imports.
+tables are the same rows as in the printout. Beside the tabs an icon reloads the view, and **Print & export** prints (**Print
+documentation**, **Print cabinets / PDF**), exports and imports.
 
 All tabs are built alike: a title row with a subline and at most one primary action, a hint strip
 when something is to do, one filter row (chips with counts, lists to choose from, the search on the
-right) and one table card, paged from 26 rows on. On phones the further actions of a tab sit in the
-**⋮** menu.
+right) and one table card, paged from 26 rows on. On phones the further actions of a tab and the reload sit in the menu with the printer icon.
 
-With a documented Eltako bus and cabinets the Installation opens with **Cabinets**. Below the title
-of the cabinets the bus stands in one line (master, place, base ID, access from Home Assistant; on
-phones without the last two). The most serious finding of the checks stands with **Show** in the hint
-strip, in the device list too. The title row of the cabinets has **Arrange**, the menu **Bus**
-(**Edit bus**, **Read the bus**, **All checks**, **Print cabinets / PDF**) and **Add** (**Add
+With a documented Eltako bus and cabinets the Installation opens with **Cabinets**. Below the title of the cabinets the bus stands in one line (name, master, base ID; a click on the
+name opens **Edit bus**). The most serious finding of the checks stands with **Show** in the hint
+strip, in the device list too. The title row of the cabinets has **Add** (**Add
 device**, **Add cabinet**). The device list has the same **Add**, there also with **Document a
 device**.
 Every row of the device list names its **kind** as a tag
@@ -610,8 +607,9 @@ Every row of the device list names its **kind** as a tag
 the view of that kind, and a device with sender IDs from the pool carries **Sender 1, 2**, which
 jumps to the Sender IDs tab.
 
-**Cabinets** has a switch between three looks, **Layout**, **Addresses** and **Supplies** (on
-phones **Arrange** sits in the **⋮** menu):
+**Cabinets** has a switch between five views, **Layout**, **Addresses**, **Supplies**, **Checks**
+(with the number of findings) and **Read the bus**. **Arrange** stands in the filter row of
+**Layout**:
 
 - **Layout** shows all cabinets at once as DIN rails to scale; its chip in the filter
   row hides each one (**All** brings them back). Between two
@@ -642,7 +640,8 @@ phones **Arrange** sits in the **⋮** menu):
   device, name and feedback ID.
 - **Addresses** shows the address plan 1–126, **Supplies** the supply sections with their load.
 
-**Bus → Read the bus** (tab Cabinets, on phones in the **⋮** menu) listens for answers and compares
+**Read the bus** (tab Cabinets) shows where the master sits and how Home Assistant reaches the
+bus, and listens for answers and compares
 them with the documentation; with a FAM14 gateway it can also [read the device list from
 it](#reading-the-bus-through-the-fam14).
 
@@ -709,8 +708,7 @@ matrix), and a wall switch ID without a device gets **Write down as device**. Wh
 really learned is stored in the actuator; it is known only where it was read through a FAM14 (**Read
 the bus**). A link that was never tested says "not tested". **Log** lists what happened: devices
 added or removed, senders assigned or removed, teach-ins, sender tests and imports, filtered by
-period and event. Print, the CSV and JSON exports and the notes import sit in the **⋮** menu of the
-tab.
+period and event. Print, the CSV and JSON exports and the notes import sit in the **Print & export** menu.
 
 **Outputs:** the buttons of the Installation tab (and the ⋮ menu of the Devices view) give:
 
@@ -721,7 +719,7 @@ tab.
   senders heard since the restart) and the **Log**. With several gateways it opens with an
   overview. It ends with a note on what Home Assistant cannot know. If the browser blocks the print
   window, the page is saved as a file to open and print.
-- **CSV** of the devices (one row per sender), **Links as CSV** and **Sender tables CSV** (the
+- **CSV** of the devices (one row per sender), **Links (CSV)** and **Sender tables (CSV)** (the
   tables below, one under the other).
 - Four more print sections, in the order of an installation list: **Gateway senders** (sender no. 0
   to 127 of the radio pool, which is the base ID plus the number; free numbers are folded; several

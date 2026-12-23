@@ -25,7 +25,6 @@ const LINE = {
   sending: "M21 3 3 10.500l7 3 3 7zM10 13.500 21 3",
   bus: "M3 8h18M7 8v5M12 8v5M17 8v5M5 13h4v5H5zM10 13h4v5h-4zM15 13h4v5h-4z",
   naming: "M4 4h7l9 9-7 7-9-9zM8 8h.01",
-  mark: "M5 5v14M5 5h7M5 12h5M5 19h7M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11",
   download: "M12 4v11M7 11l5 5 5-5M5 20h14",
   guide: "M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13",
   news: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
@@ -71,8 +70,8 @@ export const SETTINGS_STYLE = `
   .settabs { display: flex; flex-direction: column; gap: 2px; }
   .sethead { display: block; margin: 0; padding: 4px 12px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
   .settabs > .sethead:not(:first-child), .setside > .sethead { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .settabs button, .settings .intout { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 12px; border-radius: 10px; text-align: left; font-size: calc(14px * var(--fs)); color: var(--text); text-decoration: none; white-space: nowrap; }
-  .settabs button:hover, .intout:hover { background: var(--line); }
+  .settabs button, .settings .intout { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 12px; border-radius: 10px; text-align: left; font-size: calc(14px * var(--fs)); color: var(--tag-text); text-decoration: none; white-space: nowrap; }
+  .settabs button:hover, .intout:hover { background: var(--line); color: var(--text); }
   .settabs button[aria-selected="true"] { color: var(--on-accent); background: var(--accent); font-weight: 500; }
   .intout svg { width: 16px; height: 16px; }
   #setPane { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -83,9 +82,9 @@ export const SETTINGS_STYLE = `
   .setbox { display: flex; flex-direction: column; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
   .setbox h3 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 500; }
   .setbox > h3 { padding-bottom: 8px; }
-  .chead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
-  .chead > i { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
-  .lineico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .settings .chead { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .settings .chead > i { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
+  .settings .lineico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .setrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; min-height: 44px; padding: 10px 0; }
   .setrow + .setrow { border-top: 1px solid var(--line-2); }
   .setname { flex: 1 1 220px; min-width: 0; }
@@ -96,14 +95,14 @@ export const SETTINGS_STYLE = `
   .setnum { display: flex; align-items: center; gap: 8px; }
   .setunit { min-width: 40px; color: var(--muted); }
   /* the choices of this page: equal segments, the chosen one filled with the accent */
-  .seg, .setchips { gap: 1px; background: var(--input-line); border: 1px solid var(--input-line); border-radius: var(--control-radius); overflow: hidden; }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 0 1 calc(480px * var(--fs)); }
+  .settings .seg, .settings .setchips { gap: 1px; background: var(--input-line); border: 1px solid var(--input-line); border-radius: var(--control-radius); overflow: hidden; }
+  .settings .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 0 1 calc(480px * var(--fs)); }
   .settings .seg button, .settings .setchips button.chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 0; background: var(--surface); color: var(--text); font-size: calc(13px * var(--fs)); font-weight: 500; }
   .settings .seg button[aria-checked="true"], .settings .setchips button.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
   .settings .seg button:focus-visible, .settings .setchips button.chip:focus-visible { outline-offset: -3px; }
   .settings .seg button[aria-checked="true"]:focus-visible, .settings .setchips button.chip[aria-pressed="true"]:focus-visible { outline-color: var(--on-accent); }
-  .seg .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .seg button[aria-checked="true"] .dot { box-shadow: 0 0 0 2px var(--on-accent); }
+  .settings .seg .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .settings .seg button[aria-checked="true"] .dot { box-shadow: 0 0 0 2px var(--on-accent); }
   .switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--input-line); }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 30%); transition: left .15s; }
   .switch[aria-checked="true"] { background: var(--accent); }
@@ -123,8 +122,7 @@ export const SETTINGS_STYLE = `
   .setstatus:not(:empty) { padding-block: 4px; }
   .setstatus.bad { color: var(--bad); }
   .abouthead { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
-  .abouttile { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
-  .abouttile svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .abouthead .logo { flex: none; width: 52px; height: 52px; border-radius: 14px; }
   .abouthead a { color: inherit; }
   .abouthead h2 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 500; }
   .abouthead p { margin: 4px 0 0; color: var(--muted); }
@@ -214,7 +212,7 @@ export const settingsView = {
       : "";
     const extra = diagnostics ? `${diagnostics}<small class="helpnote">${esc(t.diagnosticsHint)}</small><span class="setstatus" id="setDiagStatus" role="status"></span>` : "";
     const support = `<p>${esc(t.hobby)}</p><div class="supbtns">${repo ? external(repo, t.star, "star", "supbtn") : ""}${SUPPORT.map(([href, text, icon]) => external(href, text, icon, "supbtn")).join("")}</div>`;
-    return `<div class="setbox abouthead"><span class="abouttile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LINE.mark}"/></svg></span><div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}${source}</p></div></div><div class="aboutgrid">${box(t.help, help + extra)}${box(t.support, support)}</div>`;
+    return `<div class="setbox abouthead">${this._logo}<div><h2>EnOcean Eltako</h2><p id="setFacts">${esc(facts)}${source}</p></div></div><div class="aboutgrid">${box(t.help, help + extra)}${box(t.support, support)}</div>`;
   },
 
   _setGatewaysHtml() {

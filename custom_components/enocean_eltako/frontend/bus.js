@@ -11,7 +11,7 @@ const { esc, svg, ICON } = await import(`./shared.js${VERSION}`);
 const { SENDERS_STYLE, sendersView } = await import(`./senders.js${VERSION}`);
 const { BW_STYLE, writeView } = await import(`./bus_write.js${VERSION}`);
 
-const MAIN = ["cabinets", "addresses", "supplies"]; // the looks at the cabinets
+const MAIN = ["cabinets", "addresses", "supplies", "checks", "read"]; // the views of the cabinets tab
 const LISTEN = [0, 30, 60, 120]; // seconds a reading of the bus may listen
 const ADDRESSES = 126;
 const RESERVE = 2 / 3; // the mark of the load bar: from here another supply is advised
@@ -775,25 +775,22 @@ export const busView = {
     }
     // the cabinets tab: the bus in one line, its looks, what adds to it and what works on it
     const body = { addresses: () => this._bvAddresses(v), supplies: () => this._bvSupplies(v), checks: () => this._bvChecksView(v), cabinets: () => this._bvCabinets(v), read: () => this._bvRead(v) }[state.sub]();
-    const menus = this._bvMenus(v);
-    const arrange = state.sub === "cabinets" && v.data.cabinets.some((c) => v.data.cabinets.length < 2 || !state.hidden.has(c.id))
-      ? `<button class="chip" data-bv-act="arrange" aria-pressed="${Boolean(state.arrange)}">${esc(state.arrange ? B.arrangeDone : B.arrange)}</button>`
-      : "";
     return {
       sub: this._bvLine(v),
-      views: this._bvViewSwitch(state.sub),
-      second: `${arrange}${menus.bus}`,
-      more: `${arrange}${menus.items}`,
-      main: menus.add,
-      hint: this._bvHint(v),
+      bar: this._bvViewSwitch(state.sub),
+      main: this._bvAddMenu(),
+      // the list of all checks already says what the hint would
+      hint: state.sub === "checks" ? "" : this._bvHint(v),
       body: `${this._bvFrame(v)}${body}${this._bvDrawer(v)}`,
     };
   },
 
-  // the cabinets and their other looks: addresses and power supplies
-  _bvViewSwitch(main) {
+  // the views of the tab, side by side: none of them hides in a menu
+  _bvViewSwitch(current) {
     const B = this._t.inst.busv;
-    const seg = MAIN.map((m) => `<button data-in-main="${m}" aria-pressed="${main === m}">${esc(B.main[m])}</button>`).join("");
+    const found = this._bvFound(this._bv()).length;
+    const label = (m) => (m === "read" ? esc(B.readBus) : m === "checks" ? `${esc(B.subs.checks)}${found ? ` <b class="bv-n">${found}</b>` : ""}` : esc(B.main[m]));
+    const seg = MAIN.map((m) => `<button data-in-main="${m}" aria-pressed="${current === m}">${label(m)}</button>`).join("");
     return `<div class="seg bv-viewseg" role="group" aria-label="${esc(B.views)}">${seg}</div>`;
   },
 
@@ -818,17 +815,11 @@ export const busView = {
     return `<div class="bv-hint ${found[0].level}"><i aria-hidden="true"></i><p><span class="sr-only">${esc(B.levels[found[0].level])}: </span><b>${esc(this._bvFindingTitle(found[0]))}</b></p>${jump}</div>`;
   },
 
-  _bvMenus(v) {
+  _bvAddMenu() {
     const B = this._t.inst.busv;
-    const found = this._bvFound(v).length;
     const item = (attrs, label) => `<button ${attrs}>${esc(label)}</button>`;
     const add = item('data-bv-act="module-new"', B.addModule) + item('data-bv-act="cabinet-new"', B.addCabinet);
-    const bus = item(`data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}"`, B.editBus) + item('data-in-main="read"', B.readBus) + item('data-bv-sub="checks"', found ? B.allChecks(found) : B.subs.checks) + item('data-bv-act="print"', B.print);
-    return {
-      add: `<details class="imenu bv-addmenu"><summary class="chip primary">+ ${esc(B.addMenu)}</summary><div class="items">${add}</div></details>`,
-      bus: `<details class="imenu bv-busmenu"><summary class="chip">${esc(B.busMenu)} <span aria-hidden="true">▾</span></summary><div class="items">${bus}</div></details>`,
-      items: bus,
-    };
+    return `<details class="imenu bv-addmenu"><summary class="chip primary">+ ${esc(B.addMenu)}</summary><div class="items">${add}</div></details>`;
   },
 
   _bvFindingTitle(item) {
@@ -854,16 +845,22 @@ export const busView = {
   },
 
   _bvLine(v) {
-    // the bus in one line: its master and where it sits, the base ID, how Home Assistant reaches it
+    // the bus in one line: its name opens its data, then its master and the base ID
+    const B = this._t.inst.busv;
+    const master = v.byId.get(v.bus.master ?? "");
+    const who = master ? this._bvL("module", master.id, esc(this._bvTitle(v, master))) : `<span class="tag bad">${esc(B.noMaster)}</span>`;
+    return `<div class="bv-line"><p><button class="bv-lnk bv-busname" data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}" title="${esc(B.editBus)}">${esc(this._bvBusName(v, v.bus))}</button> · ${who} <span class="bv-base">· ${esc(B.baseId)} <span class="mono">${esc(v.bus.base_id || "–")}</span></span></p></div>`;
+  },
+
+  _bvBusData(v) {
+    // above reading the bus: where the master sits and how Home Assistant reaches it
     const B = this._t.inst.busv;
     const master = v.byId.get(v.bus.master ?? "");
     const place = master ? this._bvPlace(v, master) : "";
-    const who = master
-      ? `${this._bvL("module", master.id, esc(this._bvTitle(v, master)))} · ${place ? this._bvL("place", master.id, esc(place)) : `<span class="tag warn">${esc(B.noPlace)}</span>`}`
-      : `<span class="tag bad">${esc(B.noMaster)}</span>`;
     const access = v.bus.access.map((a) => `${v.gws.get(a.entry_id)?.title ?? B.gatewayGone} (${a.via === "wired" ? B.wired : B.radio})`).join(", ");
     const path = v.bus.access.some((a) => a.via === "wired") ? B.wiredPath : B.radioPath;
-    return `<div class="bv-line"><p><b>${esc(this._bvBusName(v, v.bus))}</b> ${who} <span class="bv-base">· ${esc(B.baseId)} <span class="mono">${esc(v.bus.base_id || "–")}</span></span> <span class="bv-access" title="${esc(path)}">· ${esc(access || B.noAccess)}</span></p></div>`;
+    const where = !master ? "" : place ? `${this._bvL("place", master.id, esc(place))} · ` : `<span class="tag warn">${esc(B.noPlace)}</span> · `;
+    return `<div class="bv-box bv-busdata"><p>${where}<span class="bv-access" title="${esc(path)}">${esc(access || B.noAccess)}</span></p><button class="chip" data-bv-act="bus-edit" data-bv-id="${esc(v.bus.id)}">${esc(B.editBus)}</button></div>`;
   },
 
   // ---- list: module, then its channels ----------------------------------------------------------
@@ -1397,7 +1394,9 @@ export const busView = {
     const any = cabinets.some(shown);
     const find = cabinets.length ? `<input class="isearch ul-search" type="search" data-bv-find placeholder="${esc(B.find)}" aria-label="${esc(B.find)}" autocomplete="off">` : "";
     const live = any ? `<button class="ul-chip" data-bv-act="live" aria-pressed="${state.live}">${esc(B.showState)}</button>` : "";
-    const chips = `${showAll}${switches}${several && live ? '<span class="ul-sep" aria-hidden="true"></span>' : ""}${live}`;
+    // arranging belongs to the drawing, not to the title: there it would move the other views' buttons
+    const arrange = any ? `<button class="ul-chip" data-bv-act="arrange" aria-pressed="${Boolean(state.arrange)}">${esc(state.arrange ? B.arrangeDone : B.arrange)}</button>` : "";
+    const chips = `${showAll}${switches}${several && live ? '<span class="ul-sep" aria-hidden="true"></span>' : ""}${live}${arrange}`;
     const hits = cabinets.length ? `<div class="bv-hits idle" data-bv-hits><span role="status" data-bv-count></span><span class="bv-hitlist" data-bv-list></span></div>` : "";
     // the explanation of places and air waits below the cabinets; what the arrows do shows while they do it
     const arrangeNote = state.arrange ? `<p class="bv-note">${esc(B.arrangeHint)}</p>` : "";
@@ -2076,7 +2075,7 @@ export const busView = {
   // ---- reading the bus: only listening, the server sends nothing -------------------
 
   _bvRead(v) {
-    return `${this._bvFam(v)}${this._bvListenView(v)}`;
+    return `${this._bvBusData(v)}${this._bvFam(v)}${this._bvListenView(v)}`;
   },
 
   _bvListenView(v) {

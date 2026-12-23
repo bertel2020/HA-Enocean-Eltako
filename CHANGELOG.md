@@ -93,9 +93,16 @@
 
 ### Changed
 
+- **Header of the cabinet view**
+  - Five views in one bar: Layout, Addresses, Supplies, Checks and Read the bus; the "Bus" menu is gone
+  - The first finding stands beside the bar, the bus name opens its data
+  - "Print & export" replaces the three-dot menu of the installation and holds both printouts
+- **Menu of the installation view**: exports are grouped under one heading and named alike
+- **Cabinet view**: "Arrange" moved to the filter row, so the title no longer shifts between the views
 - **Settings page in the style of Device Proxy**
   - Page title, sidebar with the chosen page filled and lines between its groups
   - Cards one below the other with an icon head, choices as equal segments
+  - "Help and info" shows the icon of the integration
 - **Panel width**: wide screens are used up to 1600 px instead of 1200 px
 - **Panel header:** the views have line icons beside their names; search and settings match them
 - **One layout for the six tabs of the Installation view**

@@ -291,6 +291,7 @@ export const INSTALLATION_STYLE = `
   .installation .imenu summary.iconbtn:hover { background: var(--soft); }
   .installation .imenu .items button { display: flex; align-items: center; gap: 10px; }
   .installation .imenu .items button svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+  .installation .imenu .items .ihead { padding: 4px 10px 2px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .installation .imenu .items hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
   .installation .itable td.num, .installation .itable th.num { text-align: right; white-space: nowrap; }
   .installation .itable tr.free td { color: var(--muted); background: var(--soft); font-size: calc(12px * var(--fs)); padding: 3px 8px 3px 0; }
@@ -656,6 +657,19 @@ export const INSTALLATION_STYLE = `
   /* cabinets: the same header band and corners as the tables */
   .installation .ul .bv-cab { border-radius: 12px; box-shadow: none; }
   .installation .ul .bv-cab > .bv-cabhead { margin: -12px -14px 0; padding: 10px 14px; background: var(--soft); border-radius: 11px 11px 0 0; }
+  .installation .ul-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .installation .ul-bar .bv-hint { flex: 1 1 280px; min-width: 0; box-sizing: border-box; }
+  .installation .ul-bar .seg button { min-height: 38px; white-space: nowrap; }
+  .installation .bv-viewseg .bv-n { margin-left: 4px; font-weight: 600; color: var(--warn); }
+  .installation .bv-busname { font-weight: 600; }
+  .installation .bv-busdata { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .installation .bv-busdata p { margin: 0; min-width: 0; }
+  .installation .itools .ul-more > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; white-space: nowrap; }
+  .installation .itools .ul-more > summary svg { width: 18px; height: 18px; }
+  .installation .itools .ul-more > .items { min-width: min(300px, calc(100vw - 40px)); }
+  /* the printer alone where the label would push the tabs into a second line */
+  @media (max-width: 1100px) { .installation .ul-morelabel { display: none; } }
+  .installation .imenu .items button small { display: block; font-size: calc(12px * var(--fs)); color: var(--muted); }
   .installation .ul-onlyphone { display: none; }
   .installation .ul-sub > summary { cursor: pointer; padding: 7px 10px; font-size: calc(13px * var(--fs)); }
   .installation .ul-sub > div { display: grid; gap: 2px; padding: 2px 10px 6px; }
@@ -663,6 +677,13 @@ export const INSTALLATION_STYLE = `
   .installation .ul-more > .items { max-height: 70vh; overflow-y: auto; }
   @media (max-width: 720px) {
     .installation .ul-onlyphone { display: grid; }
+    .installation .ul-reload, .installation .ul-morelabel { display: none; }
+    .installation .itools .ul-more > summary { min-height: 44px; }
+    /* five views in two rows: three and two */
+    .installation .ul-bar .seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 1px; background: var(--line); }
+    .installation .ul-bar .seg button { grid-column: span 2; min-height: 44px; border: 0; background: var(--surface); }
+    .installation .ul-bar .seg button:nth-child(n + 4) { grid-column: span 3; }
+    .installation .ul-bar .seg button[aria-pressed="true"] { background: var(--accent-soft); }
     .installation .ul-2nd { display: none; }
     .installation .ul-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
     .installation .ul-name, .installation .ul-acts { display: contents; }
@@ -810,13 +831,18 @@ export const installation = {
     const groups = TABS.filter((name) => name !== "cabinets" || state.doc.installation).map((name) => tab(name, t.inst.tabNames[name], current === name, name === "gwsenders" ? blocked : 0)).join("");
     const page = { devices: () => this._instDevicesTab(), senders: () => this._slTab(), gwsenders: () => this._instSenders(), links: () => this._instLinks(), log: () => this._instLog() }[state.tab]();
     const item = (act, icon, label) => `<button data-in-act="${act}">${icon ? svg(icon) : ""}${esc(label)}</button>`;
-    // on phones the secondary actions of the title row move into this menu
+    // on phones the secondary actions of the title row and the reload move into this menu
     const own = page.more ? `<div class="ul-onlyphone">${page.more}<hr></div>` : "";
-    const tools = `<details class="imenu ul-more"${state.moreOpen ? " open" : ""}><summary class="iconbtn" title="${esc(t.more)}" aria-label="${esc(t.more)}">${svg(ICON.more)}</summary><div class="items">${own}${item("refresh", ICON.refresh, t.refresh)}${item("print", ICON.print, t.inst.print)}${item("csv", ICON.download, t.inst.csvDevices)}${item("csv-tables", ICON.download, t.inst.links.tablesCsv)}${item("csv-links", ICON.download, t.inst.links.csvShort)}${item("json", ICON.download, "JSON")}<hr>${item("import", ICON.upload, t.inst.import)}</div></details>`;
+    // the two printouts side by side, each saying what is on the paper
+    const printout = (attrs, name, note) => `<button ${attrs}>${svg(ICON.print)}<span>${esc(name)}<small>${esc(note)}</small></span></button>`;
+    const prints = printout('data-in-act="print"', t.inst.print, t.inst.printNote) + (state.doc.installation && this._bv().bus ? printout('data-bv-act="print"', t.inst.busv.print, t.inst.printCabinetsNote) : "");
+    const exports = item("csv", ICON.download, t.inst.csvDevices) + item("csv-tables", ICON.download, t.inst.links.tablesCsv) + item("csv-links", ICON.download, t.inst.links.csvShort) + item("json", ICON.download, t.inst.jsonExport);
+    const reload = `<button class="iconbtn ul-reload" data-in-act="refresh" title="${esc(t.refresh)}" aria-label="${esc(t.refresh)}">${svg(ICON.refresh)}</button>`;
+    const tools = `${reload}<details class="imenu ul-more"${state.moreOpen ? " open" : ""}><summary class="chip" title="${esc(t.inst.outputMenu)}" aria-label="${esc(t.inst.outputMenu)}">${svg(ICON.print)}<span class="ul-morelabel">${esc(t.inst.outputMenu)}</span></summary><div class="items">${own}${prints}<hr><span class="ihead">${esc(t.inst.exportHead)}</span>${exports}<hr>${item("import", ICON.upload, t.inst.import)}<div class="ul-onlyphone"><hr>${item("refresh", ICON.refresh, t.refresh)}</div></div></details>`;
     this._setManage();
     const back = state.back ? `<button class="chip text" data-in-back>← ${esc(t.inst.back)}</button>` : "";
     this._replace(head, `<div class="itop"><div class="groups" role="tablist">${groups}</div><div class="itools">${back}${tools}</div></div>`);
-    this._replace(top, `<div class="ul ul-top">${this._ulTitle(current, page)}${page.hint ?? ""}</div>`);
+    this._replace(top, `<div class="ul ul-top">${this._ulTitle(current, page)}${page.bar ? `<div class="ul-bar">${page.bar}${page.hint ?? ""}</div>` : page.hint ?? ""}</div>`);
     this._replace(el, `<div class="ul ul-main">${page.body}</div>`);
     this._bvDecorate();
     this._syncUrl();

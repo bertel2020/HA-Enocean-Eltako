@@ -99,9 +99,16 @@
 
 ### Geändert
 
+- **Kopf der Schrankansicht**
+  - Fünf Ansichten in einer Leiste: Einbau, Adressen, Netzteile, Prüfungen und Bus lesen; das Menü „Bus“ entfällt
+  - Der erste Befund steht neben der Leiste, der Busname öffnet seine Daten
+  - „Drucken & Export“ ersetzt das Drei-Punkte-Menü der Anlage und enthält beide Ausdrucke
+- **Menü der Anlagenansicht**: Exporte stehen unter einer Überschrift und heißen einheitlich
+- **Schrankansicht**: „Anordnen“ steht in der Filterzeile, die Kopfzeile verschiebt sich zwischen den Ansichten nicht mehr
 - **Einstellungsseite im Stil von Device Proxy**
   - Seitentitel, Seitenleiste mit ausgefüllter Auswahl und Trennlinien zwischen den Gruppen
   - Karten untereinander mit Icon-Kopf, Auswahlen als gleich breite Segmente
+  - „Hilfe und Info“ zeigt das Logo der Integration
 - **Panelbreite**: Breite Bildschirme werden bis 1600 px statt 1200 px genutzt
 - **Kopf des Panels:** Die Ansichten haben Linien-Symbole neben dem Namen; Suche und
   Einstellungen passen dazu

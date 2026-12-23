@@ -140,7 +140,7 @@ und den Geräten am Bus (Adresse, Zahl der Kanäle, Typ, Version).
 1. Den Mini-USB-Port des FAM14 mit Home Assistant verbinden und das Gateway **Eltako FAM14**
    anlegen. Das PCT14 wirklich schließen, auch wenn es über einen Netzwerk-Proxy verbunden ist.
 2. Den Bus mit diesem Gateway als einer seiner Verbindungen dokumentieren.
-3. **Anlage → Schränke → Bus → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
+3. **Anlage → Schränke → Bus lesen** öffnen, die Bestätigung anhaken und **Aus dem FAM14 lesen**
    wählen.
 
 **Eingelernte Sender.** Mit dem zweiten Häkchen liest Home Assistant auch, welche Sender in den
@@ -621,27 +621,25 @@ umschaltender Wipptaster wird nicht getestet. Ein Dimmer bekommt seine aktuelle 
 
 **Ansicht Anlage:** Der Reiter **Anlage** bündelt Dokumentation und Verwaltung an einer Stelle,
 in sechs Reitern: **Schränke**, **Geräteliste**, **Taster & Sender**, **Verbindungen**, **Sender-IDs** und
-**Protokoll**. Die Tabellen sind dieselben Zeilen wie im Ausdruck. Das **⋮**-Menü neben den Reitern
-aktualisiert, druckt, exportiert und importiert.
+**Protokoll**. Die Tabellen sind dieselben Zeilen wie im Ausdruck. Neben den Reitern aktualisiert ein Symbol die Ansicht, und **Drucken & Export** druckt
+(**Dokumentation drucken**, **Schaltschrank drucken / PDF**), exportiert und importiert.
 
 Alle Reiter sind gleich aufgebaut: eine Titelzeile mit Unterzeile und höchstens einer
 Hauptaktion, ein Hinweisstreifen, wenn etwas zu tun ist, eine Filterzeile (Chips mit Zähler,
-Auswahllisten, rechts die Suche) und eine Tabellenkarte, bei mehr als 25 Zeilen seitenweise. Am
-Handy stehen die weiteren Aktionen des Reiters im **⋮**-Menü.
+Auswahllisten, rechts die Suche) und eine Tabellenkarte, bei mehr als 25 Zeilen seitenweise. Am Handy stehen die weiteren Aktionen des Reiters und Aktualisieren im Menü mit dem
+Drucker-Symbol.
 
-Mit dokumentiertem Eltako-Bus und Schränken öffnet die Anlage mit **Schränke**. Unter dem Titel der
-Schränke steht der Bus in einer Zeile (Master, Einbauort, Basis-ID, Zugang aus Home Assistant; am
-Handy ohne die letzten beiden). Der schwerwiegendste Befund der Prüfungen steht mit **Ansehen** im
-Hinweisstreifen, auch in der Geräteliste. Die Titelzeile der Schränke hat **Anordnen** und das Menü
-**Bus** (**Bus bearbeiten**, **Bus lesen**, **Alle Prüfungen**, **Schaltschrank drucken / PDF**)
-sowie **Hinzufügen** (**Gerät hinzufügen**, **Schrank anlegen**). Die Geräteliste hat dasselbe
+Mit dokumentiertem Eltako-Bus und Schränken öffnet die Anlage mit **Schränke**. Unter dem Titel der Schränke steht der Bus in einer Zeile (Name, Master, Basis-ID; ein Klick auf
+den Namen öffnet **Bus bearbeiten**). Der schwerwiegendste Befund der Prüfungen steht mit **Ansehen** im
+Hinweisstreifen, auch in der Geräteliste. Die Titelzeile der Schränke hat **Hinzufügen** (**Gerät hinzufügen**, **Schrank anlegen**). Die Geräteliste hat dasselbe
 **Hinzufügen**, dort auch mit **Gerät dokumentieren**. Jede Zeile der Geräteliste nennt ihre **Art**
 als Kennzeichen (Eltako-Bus, Funk Sensor, Funk Taster, Funk Aktor, Virtuell, Netzteil); ein Klick
 darauf öffnet die Ansicht dieser Art, und ein Gerät mit Sender-IDs aus dem Pool trägt **Sender 1,
 2**, das in den Reiter Sender-IDs springt.
 
-**Schränke** hat einen Umschalter zwischen drei Blicken, **Einbau**, **Adressen** und **Netzteile** (am
-Handy liegt **Anordnen** im **⋮**-Menü):
+**Schränke** hat einen Umschalter zwischen fünf Ansichten, **Einbau**, **Adressen**,
+**Netzteile**, **Prüfungen** (mit der Zahl der Befunde) und **Bus lesen**. **Anordnen** steht in
+der Filterzeile von **Einbau**:
 
 - **Einbau** zeigt alle Schränke gleichzeitig als maßstäbliche Hutschienen; jeder lässt sich mit
   seinem Chip in der Filterzeile ausblenden (**Alle** zeigt wieder alle). Zwischen zwei Schränken
@@ -671,7 +669,8 @@ Handy liegt **Anordnen** im **⋮**-Menü):
   hängt. Der Dialog eines Kanals ändert dessen Gerät, Name und Rückmelde-ID.
 - **Adressen** zeigt den Adressplan 1–126, **Netzteile** die Speiseabschnitte mit ihrer Auslastung,
 
-**Bus → Bus lesen** (Reiter Schränke, am Handy im **⋮**-Menü) kann mithören: Es hört auf Antworten
+**Bus lesen** (Reiter Schränke) zeigt, wo der Master sitzt und wie Home Assistant den Bus
+erreicht, und kann mithören: Es hört auf Antworten
 und vergleicht sie mit der Dokumentation; mit einem
   FAM14-Gateway kann es auch [die Geräteliste aus ihm lesen](#den-bus-über-den-fam14-lesen).
 
@@ -742,7 +741,7 @@ Gerät notieren**. Was ein Aktor wirklich gelernt hat, steckt im Aktor; bekannt 
 über einen FAM14 gelesen wurde (**Bus lesen**). Eine nie getestete Verbindung heißt „nicht
 getestet“. **Protokoll** listet, was passiert ist: Geräte hinzugefügt oder entfernt, Sender vergeben
 oder entfernt, Einlernen, Sendertests und Importe, wählbar nach Zeitraum und Ereignis. Drucken, die
-Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **⋮** des Reiters.
+Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **Drucken & Export**.
 
 **Ausgaben:** Die Knöpfe des Reiters Anlage (und das ⋮-Menü der Geräteansicht) liefern:
 
@@ -754,7 +753,7 @@ Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **⋮** des Rei
   **Protokoll**. Bei mehreren Gateways beginnt sie mit einer Übersicht. Am Ende steht ein Hinweis,
   was Home Assistant nicht wissen kann. Blockiert der Browser das Druckfenster, wird die Seite als
   Datei gespeichert, die du öffnest und druckst.
-- **CSV** der Geräte (eine Zeile pro Sender), **Verbindungen als CSV** und **Sender-Tabellen-CSV**
+- **CSV** der Geräte (eine Zeile pro Sender), **Verbindungen (CSV)** und **Sender-Tabellen (CSV)**
   (die folgenden Tabellen untereinander).
 - Vier weitere Druckabschnitte, in der Reihenfolge einer Installationsliste: **Gateway-Sender**
   (Sender-Nr. 0 bis 127 des Funk-Pools, also Basis-ID plus Nummer; freie Nummern sind zusammengefasst;
