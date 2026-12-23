@@ -712,7 +712,8 @@ added or removed, senders assigned or removed, teach-ins, sender tests and impor
 period and event. Print, the CSV and JSON exports and the notes import sit in the **Print & export** menu.
 
 A **+** in the matrix asks first: **Write down** notes the link with its role, and **Teach in …**
-(where the actuator can be written over the bus) writes the sender into it. A cell marked ✎ was
+(where the actuator can be written over the bus) writes the sender into that channel, with the rocker
+chosen as role as its button; where it cannot, the reason is named there. A cell marked ✎ was
 written down by hand; a click changes its role or removes it.
 
 **Outputs:** the buttons of the Installation tab (and the ⋮ menu of the Devices view) give:

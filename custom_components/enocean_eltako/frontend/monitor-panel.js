@@ -2076,6 +2076,7 @@ class EnOceanEltakoPanel extends HTMLElement {
       view = "installation";
     }
     this._view = view;
+    if (this._in) this._in.mx = null; // an open choice of the matrix does not come back with the view
     if (view !== "settings") this._lastView = view; // the panel opens on a list, not on the settings
     this._offset = 0;
     this._release(); // an open telegram holds only the telegram list

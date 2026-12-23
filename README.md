@@ -37,7 +37,7 @@ EnOcean Eltako brings Eltako devices (series 14 bus and wireless) and other EnOc
 - **[Device Proxy app](https://github.com/bertel2020/HA-Device-Proxy):** shares one gateway between Home Assistant and other programs, replays the telegrams missed during a restart and is set up from its announcement.
 - **Takeover** of the devices of the old `eltako` integration without teaching the actuators in again.
 - **Installation documentation** in the panel: places, circuits, fuses, sender IDs and links, and the **Eltako bus** by its master (FAM14) with each DIN rail device and its channels, cabinets drawn as DIN rails to scale with label strips to print, the address plan 1–126, the load of the power supplies and checks (duplicate addresses, missing ones, devices not in Home Assistant); a cabinet view with the bus connectors as they are plugged; reading the bus by listening compares the addresses that answer with the documentation, and with a FAM14 on USB its base ID, device list, feedback list and the senders taught into the actuators are read from it.
-- **Buttons & senders:** every sender of all gateways and buses in one list, with what it switches, where that is known from and a note of your own, e.g. where it is mounted.
+- **Buttons & senders:** every sender of all gateways and buses in one list, with what it switches and where that is known from; buttons and radio senders also take a note of your own, e.g. where they are mounted.
 - **Teaching in over the bus (experimental):** write new senders through the FAM14 into FSB14, FSR14-2x/-4x, FUD14 and FMS14 (only versions whose memory layout is known). It permanently changes actuator memory and is not yet tested on real hardware, see the [User Guide](docs/USER-GUIDE.md#teaching-in-over-the-bus-experimental).
 - **Safety stays in the actuator:** wind, rain, frost and lock-out protection are never replaced.
 
@@ -64,6 +64,22 @@ The screenshots show sample data from the **EnOcean** sidebar panel.
 | Installation: device list | Installation: links |
 | --- | --- |
 | ![Installation devices](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/installation-devices-desktop-light.png) | ![Installation links](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/installation-links-desktop-light.png) |
+
+| Cabinets: address plan | Cabinets: power supplies |
+| --- | --- |
+| ![Address plan](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/cabinets-addresses-desktop-light.png) | ![Power supplies](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/cabinets-supplies-desktop-light.png) |
+
+| Cabinets: checks | Cabinets: read the bus |
+| --- | --- |
+| ![Checks](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/cabinets-checks-desktop-light.png) | ![Read the bus](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/cabinets-read-desktop-light.png) |
+
+| Installation: buttons & senders | Installation: link matrix |
+| --- | --- |
+| ![Buttons and senders](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/installation-buttons-desktop-light.png) | ![Link matrix](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/installation-matrix-desktop-light.png) |
+
+| Installation: log |
+| --- |
+| ![Log](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase-en/installation-log-desktop-light.png) |
 
 | Device details | Installation documentation (print) |
 | --- | --- |

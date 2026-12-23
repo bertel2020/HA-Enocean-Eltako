@@ -37,7 +37,7 @@ EnOcean Eltako bindet Eltako-Geräte (Baureihe 14 am Bus und Funk) und andere En
 - **[App Device Proxy](https://github.com/bertel2020/HA-Device-Proxy):** teilt ein Gateway zwischen Home Assistant und anderen Programmen, liefert die beim Neustart verpassten Telegramme nach und wird anhand ihrer Meldung eingerichtet.
 - **Übernahme** der Geräte der alten Integration `eltako`, ohne die Aktoren neu einzulernen.
 - **Installationsdokumentation** im Panel: Einbauorte, Stromkreise, Sicherungen, Sender-IDs und Verbindungen, dazu der **Eltako-Bus** nach seinem Master (FAM14) mit jedem Reiheneinbaugerät und seinen Kanälen, Schränken als maßstäbliche Hutschienen mit Etikettenstreifen zum Drucken, dem Adressplan 1–126, der Last der Netzteile und Prüfungen (doppelte und fehlende Adressen, Geräte, die nicht in Home Assistant sind); eine Schrankansicht mit den Busverbindern, wie sie gesteckt sind; das Lesen des Busses durch Mithören gleicht die antwortenden Adressen mit der Dokumentation ab, und mit einem FAM14 an USB werden dessen Basis-ID, Geräteliste, Rückmeldeliste und die in die Aktoren eingelernten Sender aus ihm gelesen.
-- **Taster & Sender:** jeder Sender aller Gateways und Busse in einer Liste, mit dem, was er schaltet, woher das bekannt ist, und einer eigenen Notiz, z. B. zum Einbauort.
+- **Taster & Sender:** jeder Sender aller Gateways und Busse in einer Liste, mit dem, was er schaltet und woher das bekannt ist; Taster und Funksender bekommen außerdem eine eigene Notiz, z. B. zum Einbauort.
 - **Einlernen über den Bus (experimentell):** neue Sender über das FAM14 in FSB14, FSR14-2x/-4x, FUD14 und FMS14 (nur Versionen mit bekanntem Speicheraufbau) schreiben. Ändert den Aktorspeicher dauerhaft und ist noch nicht an echter Hardware getestet, siehe [Benutzerhandbuch](docs/USER-GUIDE.de.md#einlernen-über-den-bus-experimentell).
 - **Sicherheit bleibt im Aktor:** Wind-, Regen-, Frost- und Aussperrschutz werden nie ersetzt.
 
@@ -64,6 +64,22 @@ Die Screenshots zeigen Beispieldaten aus dem Seitenleisten-Panel **EnOcean**.
 | Anlage: Geräteliste | Anlage: Verbindungen |
 | --- | --- |
 | ![Anlage Geräteliste](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-devices-desktop-light.png) | ![Anlage Verbindungen](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-links-desktop-light.png) |
+
+| Schränke: Adressplan | Schränke: Netzteile |
+| --- | --- |
+| ![Adressplan](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/cabinets-addresses-desktop-light.png) | ![Netzteile](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/cabinets-supplies-desktop-light.png) |
+
+| Schränke: Prüfungen | Schränke: Bus lesen |
+| --- | --- |
+| ![Prüfungen](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/cabinets-checks-desktop-light.png) | ![Bus lesen](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/cabinets-read-desktop-light.png) |
+
+| Anlage: Taster & Sender | Anlage: Verbindungsmatrix |
+| --- | --- |
+| ![Taster und Sender](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-buttons-desktop-light.png) | ![Verbindungsmatrix](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-matrix-desktop-light.png) |
+
+| Anlage: Protokoll |
+| --- |
+| ![Protokoll](https://raw.githubusercontent.com/bertel2020/HA-Enocean-Eltako/main/screenshots/showcase/installation-log-desktop-light.png) |
 
 | Gerätedetails | Installationsdokumentation (Druck) |
 | --- | --- |

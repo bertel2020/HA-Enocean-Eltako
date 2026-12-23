@@ -833,6 +833,8 @@ export const installation = {
     if (!el || this._view !== "installation") return;
     const t = this._t;
     const state = this._in;
+    // the choice of a matrix cell does not outlive the matrix
+    if (state.mx && !(state.tab === "links" && state.linkView === "matrix")) state.mx = null;
     if (state.error || !state.doc) {
       this._replace(head, "");
       this._replace(top, "");
@@ -1977,21 +1979,35 @@ export const installation = {
     const actuator = model.actuators.find((a) => a.key === mx.a);
     const sender = model.senders.find((x) => x.key === mx.s);
     const link = mx.id ? gw.links.find((l) => l.id === mx.id) : null;
-    return actuator && sender && (!mx.id || link) ? { mx, actuator, sender, link } : null;
+    // a cell that got its link meanwhile (a bus read) offers no second one
+    const taken = !mx.id && actuator?.links.some((l) => (l.from_id ? model.plain(l.from_id) : `name|${l.from_name}`) === mx.s);
+    return actuator && sender && !taken && (!mx.id || link) ? { mx, actuator, sender, link } : null;
   },
 
   _instMxTeach(gw, actuator, sender) {
-    // the channel of a read actuator this sender can be written into over the bus; null: not possible
-    if (!actuator.device || !/^[0-9a-f]{2}(-?[0-9a-f]{2}){3}$/i.test(sender.id ?? "") || this._bwBlock(sender.id)) return null;
+    // the channel of a read actuator this sender can be written into over the bus, or why not
+    const M = this._t.inst.links.mx;
+    const W = this._t.inst.busv.write;
+    if (!/^[0-9a-f]{2}(-?[0-9a-f]{2}){3}$/i.test(sender.id ?? "")) return { why: M.noId };
+    const blocked = this._bwBlock(sender.id);
+    if (blocked) return { why: W.blocked[blocked] };
     const own = this._bwOwn(sender.id);
-    for (const busId of this._bwBuses()) {
+    let why = M.onDevice;
+    for (const busId of actuator.device ? this._bwBuses() : []) {
       for (const d of this._in.doc.installation_fam14[busId].devices) {
-        const match = d.write && d.matches?.find((m) => m.entry_id === gw.entry_id && m.device_key === actuator.key);
-        // a sender of Home Assistant only goes into its own actuator
-        if (match && (!own.length || own.some((x) => x.bus?.bus_id === busId && x.bus.address === d.address))) return { busId, row: `${d.address}:${1 << (match.n - 1)}` };
+        for (const match of d.write ? (d.matches ?? []) : []) {
+          if (match.entry_id !== gw.entry_id || match.device_key !== actuator.key) continue;
+          const bit = 1 << (match.n - 1);
+          const type = d.model || d.code;
+          if (!own.length) return { busId, type, row: `${d.address}:${bit}` };
+          // a sender of Home Assistant goes only into the channel of its own device
+          const mine = own.find((x) => x.bus?.bus_id === busId && x.bus.address === d.address && x.bus.channels & bit && d.write.functions.some((f) => f.id === x.bus.function));
+          if (mine) return { busId, type, row: `${d.address}:${mine.bus.channels}` };
+          why = M.ownSender;
+        }
       }
     }
-    return null;
+    return { why };
   },
 
   _instMxPopover(gw, model) {
@@ -2005,10 +2021,10 @@ export const installation = {
     const roles = ["", ...L.roles, ...(mx.role && !L.roles.includes(mx.role) ? [mx.role] : [])];
     const role = `<label><span>${esc(L.role)}</span><select data-in-mxrole>${roles.map((r) => `<option value="${esc(r)}"${r === mx.role ? " selected" : ""}>${esc(r || M.none)}</option>`).join("")}</select></label>`;
     const head = `<div><p><b>${esc(actuator.name)}</b> ← ${esc(from)}</p>${link ? `<p class="isub">${esc(M.byHand)}</p>` : ""}</div>`;
-    const teach = !link && this._instMxTeach(gw, actuator, sender);
+    const teach = link ? null : this._instMxTeach(gw, actuator, sender);
     const body = link
       ? `<div>${role}<div class="mxp-actions"><button class="chip danger" data-in-act="mx-remove">${esc(M.remove)}</button><button class="chip primary" data-in-act="mx-save">${esc(M.save)}</button></div><p class="isub">${esc(M.removeHint)}</p></div>`
-      : `<div><b>${esc(M.noteTitle)}</b><p class="isub">${esc(M.noteText)}</p>${role}<div><button class="chip primary" data-in-act="mx-note">${esc(M.note)}</button></div></div>${teach ? `<div><b>${esc(M.teachTitle)}</b><p class="isub">${esc(M.teachText)}</p><div><button class="chip" data-in-mxteach data-in-act="mx-teach">${esc(M.teach)}</button></div></div>` : `<div><p class="isub mxp-noteach">${esc(M.onDevice)}</p></div>`}`;
+      : `<div><b>${esc(M.noteTitle)}</b><p class="isub">${esc(M.noteText)}</p>${role}<div><button class="chip primary" data-in-act="mx-note">${esc(M.note)}</button></div></div>${teach.row ? `<div><b>${esc(M.teachTitle)}</b><p class="isub">${esc(M.teachText)}</p><div><button class="chip" data-in-mxteach data-in-act="mx-teach">${esc(M.teach)}</button></div></div>` : `<div><p class="isub mxp-noteach">${esc(teach.why)}</p></div>`}`;
     queueMicrotask(() => this._instPlaceMx());
     return `<div class="mxp-scrim" data-in-act="dialog-dismiss"></div><aside class="mxp" data-in-dialog="mx" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1">${head}${body}</aside>`;
   },
@@ -2053,12 +2069,15 @@ export const installation = {
     if (act === "mx-note") await this._instMatrixAdd(gw, actuator, sender, mx.role);
     else if (act === "mx-save") await this._instLinkWrite(gw.entry_id, (entered) => entered.map((l) => (l.id === link.id ? { ...l, role: mx.role } : l)));
     else if (act === "mx-remove") await this._instRemoveLink(gw.entry_id, link.id);
-    else if (teach) {
+    else if (teach?.row) {
       // the same dialog as from the sender, with this channel ticked
       this._bwOpen(sender.id, this.shadowRoot.querySelector(`#installation [data-in-mxkey="${CSS.escape(`${mx.gw}|${mx.a}|${mx.s}`)}"]`));
       if (!this._bw) return;
       if (this._bw.busId !== teach.busId) this._bwChooseBus(teach.busId);
       this._bw.on.add(teach.row);
+      // the rocker chosen in the cell is the button to write
+      const rocker = this._t.inst.links.roles.indexOf(mx.role);
+      if (rocker === 0 || rocker === 1) this._bw.key[teach.type] = 5 + rocker;
       this._bwRender();
     }
   },
@@ -3067,7 +3086,8 @@ export const installation = {
 
   async _instMatrixAdd(gw, actuator, sender, role) {
     const link = { id: Math.random().toString(36).slice(2, 10), from_id: sender.id ?? "", from_name: sender.name ?? "", to_key: actuator.device ? actuator.key : "", to_name: actuator.device ? "" : actuator.name, role, learn: "" };
-    await this._instLinkWrite(gw.entry_id, (entered) => [...entered, link]);
+    // checked again against the list the link is added to: two clicks must not write it twice
+    await this._instLinkWrite(gw.entry_id, (entered) => (entered.some((l) => l.from_id === link.from_id && l.from_name === link.from_name && l.to_key === link.to_key && l.to_name === link.to_name) ? null : [...entered, link]));
   },
 
   async _instTest(entryId, key) {

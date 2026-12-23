@@ -747,7 +747,8 @@ oder entfernt, Einlernen, Sendertests und Importe, wählbar nach Zeitraum und Er
 Ausgaben als CSV und JSON und der Notizen-Import stehen im Menü **Drucken & Export**.
 
 Ein **+** in der Matrix fragt erst: **Notieren** hält die Verbindung mit ihrer Rolle fest, und
-**Einlernen …** (wo der Aktor über den Bus beschreibbar ist) schreibt den Sender hinein. Eine mit ✎
+**Einlernen …** (wo der Aktor über den Bus beschreibbar ist) schreibt den Sender in diesen Kanal, mit
+der als Rolle gewählten Wippe als Taste; wo das nicht geht, steht dort der Grund. Eine mit ✎
 markierte Zelle ist von Hand notiert; ein Klick ändert ihre Rolle oder entfernt sie.
 
 **Ausgaben:** Die Knöpfe des Reiters Anlage (und das ⋮-Menü der Geräteansicht) liefern:
