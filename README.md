@@ -2,6 +2,8 @@
 
 <h1 align="center">EnOcean Eltako for Home Assistant</h1>
 
+<p align="center"><a href="https://bertel2020.github.io/en/projects/enocean-eltako.html">Project page</a> · <a href="https://bertel2020.github.io/en/">All Home Assistant projects</a></p>
+
 <p align="center">
   Eltako and EnOcean devices in Home Assistant, configured entirely through the UI.
 </p>
