@@ -61,6 +61,11 @@ jobs:
       - name: Append the support footer
         if: steps.version.outputs.exists != 'true'
         run: cat .github/release-footer.md >> notes.md
+      - name: Verify bilingual release notes
+        if: steps.version.outputs.exists != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python3 .github/check_release.py "$VERSION" --notes notes.md
       - name: Create the release
         if: steps.version.outputs.exists != 'true'
         run: |
