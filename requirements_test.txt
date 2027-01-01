@@ -4,8 +4,8 @@ pytest-homeassistant-custom-component==0.13.375
 aiousbwatcher==1.1.2
 serialx==1.15.1
 # as pinned by Home Assistant's bluetooth integration; newer ones break the test harness
-habluetooth==7.1.2
-bluetooth-auto-recovery==1.6.4
-ruff==0.17.6
-mypy==2.4.1
-hypothesis==6.170.23
+habluetooth==10.0.1
+bluetooth-auto-recovery==1.7.2
+ruff==0.17.8
+mypy==2.5.0
+hypothesis==6.179.0
